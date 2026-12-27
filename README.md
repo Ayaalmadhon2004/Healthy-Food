@@ -210,7 +210,7 @@ CI (`.github/workflows/ci.yml`) runs lint, typecheck, tests and a build against 
 | **Auth** | Supabase Auth with session cookies. Roles: `USER`, `ORG`, `ADMIN`, `DOCTOR` |
 | **Assistant** | Retrieval-augmented answers: BM25 plus character n-gram similarity over a Postgres knowledge base, safety triage before any retrieval, fixed replies for emergencies, greetings and out-of-scope questions, streamed over Server-Sent Events. No model required (`lib/rag/`) |
 | **State and validation** | Zustand, Zod |
-| **Icons and fonts** | Lucide, Inter, Poppins, and Cairo for Arabic (all bundled, no network at build time) |
+| **Icons and fonts** | Lucide, Alexandria and IBM Plex Sans Arabic (all bundled, no network at build time) |
 | **PWA** | Serwist service worker (`app/sw.ts`), generated at build time and disabled in dev |
 
 ### A few decisions worth knowing about
