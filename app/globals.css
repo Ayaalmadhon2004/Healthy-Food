@@ -436,7 +436,7 @@ body {
 h1, h2, h3, h4, h5, h6 {
   font-family: var(--font-display);
   font-weight: 600;
-  letter-spacing: -0.015em;
+  letter-spacing: -0.01em;
   line-height: 1.2;
   text-wrap: balance;
 }
@@ -445,21 +445,20 @@ p {
   text-wrap: pretty;
 }
 
-/* Arabic gets Cairo throughout, with no tracking (tracking breaks letter joins) */
+/* Arabic puts the Arabic files first, with no tracking (tracking breaks letter joins) */
 html[lang="ar"] body,
-html[lang="ar"] h1, html[lang="ar"] h2, html[lang="ar"] h3,
-html[lang="ar"] h4, html[lang="ar"] h5, html[lang="ar"] h6,
 html[lang="ar"] button, html[lang="ar"] input, html[lang="ar"] textarea, html[lang="ar"] select {
   font-family: var(--font-arabic), var(--font-main), ui-sans-serif, system-ui, sans-serif;
   letter-spacing: 0;
 }
+html[lang="ar"] h1, html[lang="ar"] h2, html[lang="ar"] h3,
+html[lang="ar"] h4, html[lang="ar"] h5, html[lang="ar"] h6,
+html[lang="ar"] .font-display {
+  font-family: var(--font-arabic-headings), var(--font-headings), var(--font-main), ui-sans-serif, system-ui, sans-serif;
+  letter-spacing: 0;
+}
 html[lang="ar"] body { line-height: 1.75; }
 html[lang="ar"] h1, html[lang="ar"] h2, html[lang="ar"] h3 { line-height: 1.45; }
-
-/* Large numerals set in Poppins Medium; the 500 file is not preloaded (see app/layout.tsx) */
-.font-display.font-medium {
-  font-family: var(--font-headings-medium), var(--font-headings), var(--font-main), ui-sans-serif, system-ui, sans-serif;
-}
 
 i { font-style: normal !important; }
 

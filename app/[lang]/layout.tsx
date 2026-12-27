@@ -12,45 +12,47 @@ import { UserInitializer } from "@/components/UserInitializer";
 import localFont from "next/font/local";
 
 // Fonts are committed under app/fonts so the build does not need network access
-// (next/font/google intermittently failed in CI).
-const inter = localFont({
-  src: "../fonts/inter-latin-wght-normal.woff2",
-  weight: "400 600",
+// (next/font/google intermittently failed in CI). The Latin and Arabic files are separate families,
+// ordered per language in globals.css.
+const body = localFont({
+  src: [
+    { path: "../fonts/ibm-plex-sans-arabic-latin-400-normal.woff2", weight: "400" },
+    { path: "../fonts/ibm-plex-sans-arabic-latin-500-normal.woff2", weight: "500" },
+    { path: "../fonts/ibm-plex-sans-arabic-latin-600-normal.woff2", weight: "600" },
+  ],
   variable: "--font-main",
   display: "swap",
 });
 
-// Headings are always weight 600 (the h1-h6 rule in globals.css wins over font-* utilities), so
-// that is the only Poppins file preloaded. Weight 500 only appears on a few large numerals
-// (.font-display.font-medium) and is fetched when one of them is on the page.
-const poppins = localFont({
-  src: "../fonts/poppins-latin-600-normal.woff2",
-  weight: "600",
+const headings = localFont({
+  src: "../fonts/alexandria-latin-wght-normal.woff2",
+  weight: "500 700",
   variable: "--font-headings",
   display: "swap",
 });
 
-const poppinsMedium = localFont({
-  src: "../fonts/poppins-latin-500-normal.woff2",
-  weight: "500",
-  variable: "--font-headings-medium",
-  display: "swap",
-  preload: false,
-});
-
-// The site only uses weights 400 to 600 (Tailwind's bold/extrabold/black are mapped to 600 in
-// globals.css), so the variable fonts are cut to that range and Poppins ships only 500 and 600.
-
-// Arabic font. Not preloaded: the preload would be sent on every page, English included, and
-// Cairo is only requested by the browser when the page is Arabic (see html[lang="ar"] in globals.css).
-const cairo = localFont({
-  src: "../fonts/cairo-arabic-wght-normal.woff2",
-  weight: "400 600",
+// Arabic files. Not preloaded: the preload would be sent on every page, English included.
+// No adjusted fallback, so that Latin characters inside Arabic text reach the Latin family above.
+const bodyArabic = localFont({
+  src: [
+    { path: "../fonts/ibm-plex-sans-arabic-arabic-400-normal.woff2", weight: "400" },
+    { path: "../fonts/ibm-plex-sans-arabic-arabic-500-normal.woff2", weight: "500" },
+    { path: "../fonts/ibm-plex-sans-arabic-arabic-600-normal.woff2", weight: "600" },
+  ],
   variable: "--font-arabic",
   display: "swap",
   preload: false,
+  adjustFontFallback: false,
 });
 
+const headingsArabic = localFont({
+  src: "../fonts/alexandria-arabic-wght-normal.woff2",
+  weight: "500 700",
+  variable: "--font-arabic-headings",
+  display: "swap",
+  preload: false,
+  adjustFontFallback: false,
+});
 
 const COPY = {
   ar: {
@@ -120,7 +122,7 @@ export default async function RootLayout({ children, params }: { children: React
     <html
       lang={lang}
       dir={dirOf(lang)}
-      className={`${inter.variable} ${poppins.variable} ${poppinsMedium.variable} ${cairo.variable}`}
+      className={`${body.variable} ${headings.variable} ${bodyArabic.variable} ${headingsArabic.variable}`}
     >
       <body className="min-h-screen bg-paper text-ink antialiased">
         <a
