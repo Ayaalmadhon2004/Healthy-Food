@@ -55,14 +55,14 @@ export default function Navbar() {
 
   return (
     <>
-      <header className="fixed top-0 left-0 w-full bg-paper border-b border-line z-50">
+      <header className="fixed top-0 left-0 w-full bg-white border-b border-line z-50">
       <nav aria-label={t.menu}>
         <div className="max-w-7xl mx-auto px-5 md:px-8 h-16 flex items-center justify-between">
 
           <Logo />
 
           {/* Desktop navigation */}
-          <div className="hidden md:flex items-center gap-6">
+          <div className="hidden xl:flex items-center gap-5 whitespace-nowrap">
             <NavbarLinks
               userRole={resolvedRole}
               className="text-[0.9375rem] text-ink-soft hover:text-ink"
@@ -80,7 +80,7 @@ export default function Navbar() {
             {user?.role === "USER" && <NotificationBell />}
 
             {shown ? (
-              <div className="flex items-center gap-4 ps-6 border-s border-line">
+              <div className="flex items-center gap-4 ps-5 border-s border-line">
                 <span className="text-[0.9375rem] font-medium text-ink">
                   {shown.name || shown.email?.split('@')[0]}
                 </span>
@@ -89,7 +89,7 @@ export default function Navbar() {
                 </button>
               </div>
             ) : (
-              <div className="flex items-center gap-4 ps-6 border-s border-line">
+              <div className="flex items-center gap-4 ps-5 border-s border-line">
                 <Link href="/login" className="inline-flex items-center min-h-11 text-[0.9375rem] font-medium text-ink hover:text-olive-700">{t.signIn}</Link>
                 <Link href="/signup" className="btn btn-primary !py-1.5 min-h-10 whitespace-nowrap">{t.signUp}</Link>
               </div>
@@ -103,7 +103,7 @@ export default function Navbar() {
             aria-label={t.toggle}
             aria-expanded={open}
             aria-controls="mobile-menu"
-            className="md:hidden inline-flex items-center justify-center w-11 h-11 -me-2 text-ink"
+            className="xl:hidden inline-flex items-center justify-center w-11 h-11 -me-2 text-ink"
             onClick={() => setOpen(!open)}
           >
             {open ? <X size={26} strokeWidth={1.75} aria-hidden="true" /> : <Menu size={26} strokeWidth={1.75} aria-hidden="true" />}
@@ -112,7 +112,7 @@ export default function Navbar() {
 
         {/* Mobile menu */}
         {open && (
-          <div id="mobile-menu" className="md:hidden absolute top-full left-0 w-full bg-paper border-b border-line px-5 pt-2 pb-5 flex flex-col [&>a]:py-3 [&>a]:border-b [&>a]:border-line">
+          <div id="mobile-menu" className="xl:hidden absolute top-full left-0 w-full bg-white border-b border-line px-5 pt-2 pb-5 flex flex-col [&>a]:py-3 [&>a]:border-b [&>a]:border-line">
             <NavbarLinks
               userRole={resolvedRole}
               onClick={() => setOpen(false)}
