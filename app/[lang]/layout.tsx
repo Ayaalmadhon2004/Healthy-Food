@@ -111,7 +111,7 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   // Matches the navbar background so the mobile browser chrome blends in.
-  themeColor: "#f6f0e3",
+  themeColor: "#ffffff",
 };
 
 export default async function RootLayout({ children, params }: { children: ReactNode } & LangParams) {
