@@ -119,9 +119,9 @@ export default async function LandingPage({ params }: LangParams) {
       <HomeAnimatedSections isAr={isAr} />
 
       {/* Featured recipe: one dish, given room */}
-      <section className="bg-paper-deep border-y border-line">
+      <section className="bg-olive-800 text-white">
         <div className="max-w-7xl mx-auto px-5 md:px-8 py-16 md:py-24 grid md:grid-cols-[1fr_1.1fr] gap-10 md:gap-16 items-center">
-          <Reveal className="relative aspect-[4/3] w-full overflow-hidden rounded-lg border border-line bg-paper">
+          <Reveal className="relative aspect-[4/3] w-full overflow-hidden rounded-xl bg-olive-900">
             <SafeImage
               src="/assets/Lentil Soup.jpg"
               alt={isAr ? "وعاء شوربة عدس ساخنة" : "A bowl of hot lentil soup"}
@@ -133,10 +133,10 @@ export default async function LandingPage({ params }: LangParams) {
             />
           </Reveal>
           <Reveal step={2}>
-            <p className="kicker">{t.featuredLabel}</p>
-            <h2 className="mt-2 text-3xl md:text-4xl font-medium text-ink">{t.featuredTitle}</h2>
-            <p className="mt-4 text-lg text-ink-soft leading-relaxed max-w-lg">{t.featuredText}</p>
-            <Link href="/recipes" className="text-link mt-6 inline-flex items-center gap-2">
+            <p className="kicker !text-ochre-400">{t.featuredLabel}</p>
+            <h2 className="mt-2 text-3xl md:text-4xl text-white">{t.featuredTitle}</h2>
+            <p className="mt-4 text-lg text-olive-100 leading-relaxed max-w-lg">{t.featuredText}</p>
+            <Link href="/recipes" className="text-link !text-white mt-6 inline-flex items-center gap-2">
               {t.featuredLink} {arrow}
             </Link>
           </Reveal>
