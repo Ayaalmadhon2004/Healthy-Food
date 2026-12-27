@@ -12,11 +12,11 @@ export function LogoMark({ size = 32, className = "" }: { size?: number; classNa
       focusable="false"
       className={className}
     >
-      <path d="M6.5 22.5c.4 9.6 7.2 17 17.6 17 10.2 0 17.1-7.4 17.6-17.2-11.7.5-23.6.4-35.2.2Z" fill="#4d5a2c" />
-      <path d="M5 22.4c11.8.3 25.6.5 38.1-.1" stroke="#2b261f" strokeWidth="2.4" strokeLinecap="round" />
-      <path d="M24.3 21.5c-.4-5.2.3-9.4 2.6-13.4" stroke="#2b261f" strokeWidth="2.2" strokeLinecap="round" />
-      <path d="M26.6 9.2c4.6-.9 8.2.4 10.1 3.1-3.9 2.3-7.9 1.9-10.1-3.1Z" fill="#b5613c" />
-      <path d="M24.6 15.6c-3.6-2.2-7.3-2.1-10-.2 1.7 3.7 6 4.4 10 .2Z" fill="#8a9654" />
+      <path d="M6.5 22.5c.4 9.6 7.2 17 17.6 17 10.2 0 17.1-7.4 17.6-17.2-11.7.5-23.6.4-35.2.2Z" fill="#1e5b43" />
+      <path d="M5 22.4c11.8.3 25.6.5 38.1-.1" stroke="#15211b" strokeWidth="2.4" strokeLinecap="round" />
+      <path d="M24.3 21.5c-.4-5.2.3-9.4 2.6-13.4" stroke="#15211b" strokeWidth="2.2" strokeLinecap="round" />
+      <path d="M26.6 9.2c4.6-.9 8.2.4 10.1 3.1-3.9 2.3-7.9 1.9-10.1-3.1Z" fill="#b0302a" />
+      <path d="M24.6 15.6c-3.6-2.2-7.3-2.1-10-.2 1.7 3.7 6 4.4 10 .2Z" fill="#428466" />
     </svg>
   );
 }
