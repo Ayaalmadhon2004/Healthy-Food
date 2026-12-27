@@ -79,36 +79,36 @@ export default async function LandingPage({ params }: LangParams) {
       />
 
       {/* Hero */}
-      <section className="max-w-7xl mx-auto px-5 md:px-8 pt-10 md:pt-20 pb-14 md:pb-24 grid lg:grid-cols-[1.15fr_0.85fr] gap-10 lg:gap-16 items-center">
-        <div>
+      <section className="bg-white grid lg:grid-cols-2 lg:min-h-[35rem]">
+        <div className="order-2 lg:order-1 self-center w-full max-w-2xl lg:justify-self-end px-5 md:px-10 pt-8 pb-12 lg:py-16">
           <p className="kicker settle">{t.kicker}</p>
-          <h1 className="settle-2 mt-3 text-4xl sm:text-5xl lg:text-[3.5rem] font-medium leading-[1.12] text-ink max-w-[18ch]">
+          <h1 className="settle-2 mt-3 text-3xl sm:text-4xl lg:text-5xl leading-[1.3] text-ink max-w-xl">
             {t.title}
           </h1>
-          <p className="settle-3 mt-6 text-lg md:text-xl text-ink-soft leading-relaxed max-w-xl">
+          <p className="settle-3 mt-5 text-lg md:text-xl text-ink-soft leading-relaxed max-w-xl">
             {t.sub}
           </p>
-          <div className="settle-3 mt-9 flex flex-wrap items-center gap-x-8 gap-y-4">
-            <Link href="/gaza-kitchen" className="btn btn-primary !px-6 !py-3 !text-base">
+          <div className="settle-3 mt-8 flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-x-8 gap-y-4">
+            <Link href="/gaza-kitchen" className="btn btn-primary !px-7 !py-3 !text-base">
               {t.primary} {arrow}
             </Link>
-            <Link href="/recipes" className="text-link">
+            <Link href="/recipes" className="text-link self-center">
               {t.secondary}
             </Link>
           </div>
         </div>
 
-        <div className="settle-3 float-slow relative mx-auto w-full max-w-md lg:max-w-none">
+        <div className="order-1 lg:order-2 relative h-60 sm:h-80 lg:h-auto bg-paper-deep">
           <SafeImage
-            src="/assets/placeholders/hero-tray.svg"
-            alt={isAr ? "صينية طعام مشتركة تتوسطها أطباق صغيرة وغصن زيتون" : "A shared tray of food with small dishes around it and an olive branch"}
+            src="/assets/Lentil Soup.jpg"
+            alt={isAr ? "وعاء شوربة عدس ساخنة" : "A bowl of hot lentil soup"}
             kind="dish"
-            width={600}
-            height={600}
+            seed="lentil-soup"
+            fill
             priority
             fetchPriority="high"
-            sizes="(min-width: 1024px) 40vw, 90vw"
-            className="w-full h-auto"
+            sizes="(min-width: 1024px) 50vw, 100vw"
+            className="object-cover"
           />
         </div>
       </section>

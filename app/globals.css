@@ -630,13 +630,6 @@ i { font-style: normal !important; }
   .modal-backdrop { animation: modal-fade 180ms ease-out both; }
   .modal-panel { animation: modal-rise 240ms var(--ease-out) both; }
 
-  /* Slow drift for the hero illustration */
-  @keyframes float-slow {
-    0%, 100% { transform: translateY(0) rotate(0deg); }
-    50% { transform: translateY(-6px) rotate(0.4deg); }
-  }
-  .float-slow { animation: float-slow 6s ease-in-out infinite; }
-
   /* Cards: small lift and a slow image zoom, mouse pointers only */
   @media (hover: hover) {
     .card-lift {
