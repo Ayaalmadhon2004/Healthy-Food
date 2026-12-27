@@ -538,13 +538,13 @@ i { font-style: normal !important; }
   }
   .text-link:hover { color: var(--color-clay-700); }
 
-  /* Cross-stitch inspired band, used as a quiet divider */
+  /* Cross-stitch (tatreez) band used as a divider */
   .band {
-    height: 14px;
+    height: 42px;
     background-image: url("/assets/art/band.svg");
     background-repeat: repeat-x;
-    background-size: auto 14px;
-    opacity: 0.9;
+    background-position: center;
+    background-size: auto 42px;
   }
 
   /* Pick-list chips for filters */
