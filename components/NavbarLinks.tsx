@@ -111,7 +111,7 @@ export default function NavbarLinks({ className, userRole, onClick, mobile = fal
             changeLanguage(otherLocale(lang));
             onClick?.();
           }}
-          className="inline-flex items-center gap-2 px-3 min-h-10 rounded-md border border-line-strong text-sm text-ink-soft hover:text-ink hover:bg-paper-deep transition-colors"
+          className="inline-flex items-center gap-2 px-3 min-h-10 rounded-full border border-line-strong text-sm text-ink-soft hover:text-ink hover:bg-paper-deep transition-colors"
         >
           <Languages size={15} strokeWidth={1.75} aria-hidden="true" />
           <span>{t.langName}</span>
