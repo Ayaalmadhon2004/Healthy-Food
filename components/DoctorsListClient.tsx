@@ -107,7 +107,7 @@ export default function DoctorsListClient({ initialDoctors, lang: langProp }: { 
             )}
 
             <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-2">
-              <Link href={`/doctors/book?doctor=${doctor.id}`} className="btn min-h-11">
+              <Link href={`/doctors/book?doctor=${doctor.id}`} className="btn btn-primary min-h-11">
                 {isAr ? "اطلب موعداً" : "Request an appointment"}
               </Link>
               <a
