@@ -25,3 +25,7 @@ Append-only. Newest entries at the bottom.
   `reference/{environment-variables,npm-scripts-and-ci}`, `operations/local-setup-and-deploy`.
 - Updated `index.md` (reading order, categories). Assistant pages untouched.
 - Unverified in pages: how ORG/ADMIN roles are assigned, who calls the keep-alive cron, Vercel config, build behaviour on an empty database.
+
+## [2026-12-27] sync | new colors, fonts and home page
+
+- `architecture/overview`: added a "Look and fonts" section.
