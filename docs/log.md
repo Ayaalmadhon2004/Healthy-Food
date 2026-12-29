@@ -47,3 +47,7 @@ Append-only. Newest entries at the bottom.
 
 - Corrected `nutrition-assistant`, `knowledge-base` (ingest does prune), `assistant-evaluation`, `environment-variables`, `npm-scripts-and-ci`, `local-setup-and-deploy`.
 - `assistant-setup`, `free-by-default-assistant`, `overview`: checked, no body change.
+
+## [2026-12-29] sync | pantry pests removed, intent words, bullet share
+
+- Updated `knowledge-base`, `nutrition-assistant`, `assistant-evaluation`. Code changes were uncommitted, so `verified_at` is unchanged.

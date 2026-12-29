@@ -101,12 +101,11 @@ user or IP, then `runChat` (`lib/rag/chat.ts`) does, in order:
 > lookalikes can close the `<context>` block.
 
 > ⚠️ The in-memory retriever's calibration (`relevanceOf`, the thin-match guard and the synonym weight in
-> `lib/rag/memoryIndex.ts`) was measured on 90 answerable and 39 unanswerable questions over the 29 curated
-> documents (`tests/eval/retrieval-cases.json`): right document in the top 3 for 90 of 90 and first for 84, 89 of the
-> answerable ones accepted, 36 of the others rejected. The sample is small and some failures are real: three
-> unanswerable questions are still accepted ("best diet to lose belly fat", an asthma question, "build muscle and gain
-> weight fast"), and one answerable one is declined ("is my kid too skinny":
-> a symptom is deliberately not mapped to a condition). The n-gram vectors measure
+> `lib/rag/memoryIndex.ts`) was measured on 85 answerable and 44 unanswerable questions over the 28 curated
+> documents (`tests/eval/retrieval-cases.json`): right document in the top 3 for 84 of 85 and first for 79, 84 of the
+> answerable ones accepted, all 44 others rejected. The sample is small and the guards were tuned on it, so new
+> off-topic questions can still get through ("there are weevils in my flour" is answered from the dry-storage document),
+> and one answerable question is declined ("is my kid too skinny": a symptom is deliberately not mapped to a condition). The n-gram vectors measure
 > shared spelling, not meaning; a truly semantic model is better where it can run. Re-measure after adding recipes,
 > tips and kitchens, and add every new failure to the cases file.
 
@@ -115,6 +114,13 @@ user or IP, then `runChat` (`lib/rag/chat.ts`) does, in order:
 > "best protein for muscle building" (only "building" matched). Coverage counts typed words plus their synonyms and
 > allows a leading و/ب/ل/ك/ف, otherwise colloquial questions are wrongly declined. A coverage-ratio rule was tried and
 > dropped because it lost real questions.
+
+> ⚠️ Intent words (`INTENT_WORDS` in `memoryIndex.ts`: diet, treatment, lose, gain, fast, علاج, رجيم...) say what is
+> wanted, not about what, so the thin-match guard does not count them as backing. Without this "diet ... fat" answered a
+> belly-fat question from the diabetes document. Add only words that never name a subject.
+
+> ⚠️ `MIN_SCORE_SHARE` (`lib/rag/extractive.ts`) is 0.7: at 0.6 a bleach question quoted breastfeeding ("safe drinking
+> water"). The margin is small (that passage sits just under 0.7), and 0.75 dropped a real answer.
 
 > ⚠️ Exceptions, all narrow: a typed word in `SPECIFIC_TOPIC_WORDS` (insulin) lifts the thin-match cap (exempting
 > every rare word accepted up to four more unanswerable questions); "where is the nearest takiya" is answered only from

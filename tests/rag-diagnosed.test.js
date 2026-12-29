@@ -63,12 +63,6 @@ test("without cooking gas, a disinfecting question leads with chlorine, not boil
   assert.match(answer("كيف اعقم المي اذا ما في غاز").split("\n")[0], /الكلور/);
 });
 
-test("an insects-in-food question leads with throwing the food away", () => {
-  for (const [q, lang, word] of [["العدس فيه حشرات، أرميه؟", "ar", /^تخلّص/], ["الطحين فيه سوس، بنفع آكله؟", "ar", /^تخلّص/], ["there are weevils in my flour, can i eat it", "en", /^Throw away/]]) {
-    assert.match(buildExtractiveAnswer({ passages: searchMemoryIndex(index, q, { lang }), question: q, lang, disclaimer: "D" }), word, q);
-  }
-});
-
 test("a bulging can reaches the when-in-doubt document and a nursing mother gets her own nutrition", async () => {
   const { buildMemoryIndex, searchMemoryIndex } = await import("../lib/rag/memoryIndex.ts");
   const { curatedChunks } = await import("../lib/rag/sources.ts");
@@ -80,4 +74,19 @@ test("a bulging can reaches the when-in-doubt document and a nursing mother gets
   assert.doesNotMatch(top("بطني منفوخ شو اكل") ?? "", /safety-food-when-in-doubt/);
   const history = [{ role: "user", content: "متى ابدا الاكل للرضيع؟" }];
   assert.equal(buildSearchQuestion("انا مرضعة شو اكل", history), "انا مرضعة شو اكل");
+});
+
+test("intent words such as diet, treatment or fast do not count as evidence for another subject", () => {
+  for (const q of ["best diet to lose belly fat", "علاج الربو", "علاج الربو عند الأطفال", "how do i build muscle and gain weight fast"]) {
+    assert.deepEqual(search(q), [], q);
+  }
+  for (const q of ["علاج الاسهال", "what is the treatment for diarrhoea", "diet for diabetes"]) assert.ok(search(q).length > 0, q);
+});
+
+test("a bleach question carries no breastfeeding bullet, in both languages", () => {
+  for (const [q, lang] of [["How do I disinfect drinking water with bleach?", "en"], ["كيف أعقم مي الشرب بالكلور؟", "ar"]]) {
+    const text = buildExtractiveAnswer({ passages: searchMemoryIndex(index, q, { lang }), question: q, lang, disclaimer: "D" });
+    assert.match(text, lang === "en" ? /bleach/ : /الكلور/, q);
+    assert.doesNotMatch(text, /breastfeed|الرضاعة|الإرضاع/i, q);
+  }
 });

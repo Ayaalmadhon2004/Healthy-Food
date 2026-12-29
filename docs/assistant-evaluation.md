@@ -110,16 +110,16 @@ How the scoring works (heuristics, so read failures by hand):
 ## Retrieval quality (default in-memory retriever)
 
 `tests/rag-memory.test.js` measures retrieval over the curated documents with `tests/eval/retrieval-cases.json`
-(90 answerable questions in Arabic and English, 39 unanswerable, as of 2026-12-29). It asserts: the right document in the
+(85 answerable questions in Arabic and English, 44 unanswerable, as of 2026-12-29). It asserts: the right document in the
 top 3 for at least 57 answerable questions, in first place for at least 50, at least 88% of answerable questions pass the
 cutoff, and at least 84% of the unanswerable ones do not. The two counts are absolute, so they loosen as cases are added.
-Measured on 2026-12-29 (29 documents): top 3 for 90/90, first place for 84/90, 89/90 accepted, 36/39 unanswerable rejected. The corpus and
+Measured on 2026-12-29 (28 documents): top 3 for 84/85, first place for 79/85, 84/85 accepted, 44/44 unanswerable rejected. The corpus and
 case file are still growing, so re-measure after changing either.
 
 The infant-feeding safety reply (including an age given in an earlier turn) and the newborn fever or cold emergency are
 checked by `tests/rag-infant-feeding.test.js`. Failures found in use are pinned in `tests/rag-diagnosed.test.js`:
 answer sentences, takiya, follow-up and repair questions, cooking from the foods at home, bleach amounts, no cooking
-gas, insects in food, bulging cans and a nursing mother's own food.
+gas, bulging cans, a nursing mother's own food, intent words as false evidence and stray bullets under a bleach answer.
 
 Alternatives tried for the free embedding replacement (same cases): the earlier full-text search alone (hit@3 23/25, but
 the colloquial Arabic diarrhoea and breastfeeding questions were declined), hashed n-grams alone (hit@3 25/25 but they

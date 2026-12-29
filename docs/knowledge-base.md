@@ -20,7 +20,7 @@ The nutrition assistant answers only from passages stored in the `KnowledgeChunk
 
 ## Status
 
-`data/knowledge/` holds 29 documents. Most were gathered from web search summaries (see below); those added on 2026-12-29 were written from the fetched pages.
+`data/knowledge/` holds 28 documents. Most were gathered from web search summaries (see below); those added on 2026-12-29 were written from the fetched pages.
 
 ## Run
 
@@ -138,7 +138,7 @@ Collected the same way (web search summaries only; `sourceDate` reads "accessed 
 | `breastfeeding-women-micronutrients-unicef` | UNICEF (Arabic maternal nutrition page) | supplements for breastfeeding women exist; ask a health worker, no amounts |
 | `dry-food-storage-usda` | USDA FSIS shelf-stable food page | where to keep rice, flour, pasta, cans; general, not Gaza-specific, no spoilage signs |
 
-Still uncovered or only partly covered: fuel-saving cooking (no official text found), vitamin A/D through food (no official text found; iron was added on 2026-12-29), how to recognise spoiled flour, rice and lentils beyond insect infestation, a WHO/IDF statement on insulin without refrigeration (a CDC emergency page is used instead), and the cup-feeding steps of the WHO leaflet. The salt limit (under 5 g a day for adults) is already in `safety-healthy-diet-variety`.
+Still uncovered or only partly covered: fuel-saving cooking (no official text found), vitamin A/D through food (no official text found; iron was added on 2026-12-29), how to recognise spoiled flour, rice and lentils, insects in stored food (a pantry-pests document was removed on the owner's decision), a WHO/IDF statement on insulin without refrigeration (a CDC emergency page is used instead), and the cup-feeding steps of the WHO leaflet. The salt limit (under 5 g a day for adults) is already in `safety-healthy-diet-variety`.
 
 ## Gap documents added 2026-12-29 (read on the fetched page)
 
@@ -147,8 +147,7 @@ Still uncovered or only partly covered: fuel-saving cooking (no official text fo
 | `iron-rich-foods-anaemia-pregnancy` | WHO anaemia fact sheet | iron-rich foods including legumes and dark leafy greens, vitamin C, what slows absorption, supplements via a health worker |
 | `water-chlorine-disinfection-no-fuel` | CDC "How to Make Water Safe in an Emergency" | bleach amount per litre at 1% and 5-9%, double if cloudy, 30 minutes, tablets by their label |
 | `insulin-storage-medlineplus` | CDC "Managing Insulin in an Emergency" | keep cool, do not freeze, no direct heat or sun, switching with a doctor, discard afterwards. The id is historical and kept so ingestion overwrites the old rows |
-| `pantry-pests-stored-food` | University of Minnesota Extension, pantry pests | throw away infested food, check the rest, clean, no insecticides, tight containers |
 
-No page was found for starch or thickeners as a milk substitute, so it is not covered. The UMN page is marked "All rights reserved" and no reuse policy for it was found: the document is a short own-words paraphrase, and the owner should decide whether to keep it. The page says nothing about illness from eating infested food; the document adds none. The ARS handbook 500 (grain insects) was read and not used.
+No page was found for starch or thickeners as a milk substitute, so it is not covered.
 
 > ⚠️ MedlinePlus encyclopedia pages (A.D.A.M.) carry a notice forbidding use in retrieval systems. None was used on 2026-12-29; `insulin-storage-medlineplus` was rewritten from a CDC page for that reason.
