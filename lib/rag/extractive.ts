@@ -1,7 +1,8 @@
 // A free, key-less "generator": it builds the answer straight from the retrieved passages, so nothing can be
 // invented. It keeps only the sentences that share words with the question, so unrelated passages that were
 // retrieved by a weak match add nothing. Same shape as the model's answer (one line, short bullets, caution, [n]).
-import { toSearchText, toTsQueryTerms } from "@/lib/rag/normalize";
+import { queryTerms } from "@/lib/rag/memoryIndex";
+import { toSearchText } from "@/lib/rag/normalize";
 import type { Lang, RetrievedChunk } from "@/lib/rag/types";
 
 const MAX_BULLETS = 4;
@@ -10,7 +11,7 @@ const MAX_SENTENCE_CHARS = 240;
 const MIN_SENTENCE_CHARS = 25;
 const HEAD_SENTENCES = 2;
 /** A passage scoring below this share of the best one is left out of the bullets (it matched on a stray word). */
-const MIN_SCORE_SHARE = 0.6;
+const MIN_SCORE_SHARE = 0.7;
 
 // Sentence ends in Latin or Arabic punctuation, or a line break: matches the gap after "a. B" and "a؟ ب", rejects "a b".
 // https://regex101.com/?regex=(%3F%3C%3D%5B.!%3F%D8%9F%5D)%5Cs%2B%7C%5Cs*%5Cn%5Cs*&flags=g
@@ -18,6 +19,15 @@ const SENTENCE_BREAK = /(?<=[.!?؟])\s+|\s*\n\s*/;
 // Letters and digits: matches the words of "boil, then drink", rejects punctuation.
 // https://regex101.com/?regex=%5B%5Cp%7BL%7D%5Cp%7BN%7D%5D%2B&flags=gu
 const WORD = /[\p{L}\p{N}]+/gu;
+
+// Words of a question that do not name its topic (normalised form). A sentence sharing only these says nothing about it.
+const FILLER_WORDS: ReadonlySet<string> = new Set([
+  "اجيب", "الاقي", "بلاقي", "لازم", "بدون", "اقرب", "اليوم", "يوم", "اكل", "طريقه", "عمل", "كتير", "استني",
+  "find", "today", "near", "without", "take",
+]);
+// An opening sentence must stand on its own: "After boiling, ..." answers nothing when it comes first.
+// https://regex101.com/?regex=%5E(%3F%3Aبعد%7Cكما%7Cلذلك%7CAfter%7CAlso%7CSo)(%3F!%5Cp%7BL%7D)&flags=u
+const CONTINUATION = /^(?:بعد|كما|لذلك|After|Also|So)(?!\p{L})/u;
 
 /** Sentences of a passage with the repeated title line removed, trimmed to a readable length. */
 export function sentencesOf(chunk: Pick<RetrievedChunk, "title" | "content">): string[] {
@@ -52,15 +62,15 @@ interface Candidate {
   overlap: number;
 }
 
-/** How many distinct question terms a sentence contains (articles and spelling variants normalised away). */
-function overlapOf(sentence: string, terms: ReadonlySet<string>): number {
+/** The weight of the distinct question terms a sentence contains (articles and spelling variants normalised away). */
+function overlapOf(sentence: string, terms: ReadonlyMap<string, number>): number {
   const words = new Set(toSearchText("", sentence).match(WORD) ?? []);
   let count = 0;
-  for (const term of terms) if (words.has(term)) count += 1;
+  for (const [term, weight] of terms) if (words.has(term)) count += weight;
   return count;
 }
 
-function candidatesFor(passages: readonly RetrievedChunk[], terms: ReadonlySet<string>): Candidate[] {
+function candidatesFor(passages: readonly RetrievedChunk[], terms: ReadonlyMap<string, number>): Candidate[] {
   const all: Candidate[] = [];
   const best = Math.max(...passages.map((p) => p.score));
   passages.forEach((passage, index) => {
@@ -82,19 +92,21 @@ function candidatesFor(passages: readonly RetrievedChunk[], terms: ReadonlySet<s
 export function buildExtractiveAnswer({ passages, question, lang, disclaimer }: ExtractiveInput): string {
   const first = passages[0];
   if (!first) return "";
-  const terms = new Set(question ? toTsQueryTerms(question) : []);
+  // The typed words and their synonyms (at the retriever's lower weight), without the words that name no topic.
+  const terms = new Map(queryTerms(question ?? "").filter((t) => !FILLER_WORDS.has(t.term)).map((t) => [t.term, t.weight]));
   const ranked = candidatesFor(passages, terms);
 
   // No sentence shares a word with the question (or there was no question): fall back to the top passage's opening.
   if (ranked.length === 0) {
     const opening = sentencesOf(first).slice(0, HEAD_SENTENCES).join(" ") || first.title;
-    return [`${opening} [1]`, `${CAUTION_LABEL[lang]} ${disclaimer}`].join("\n");
+    return [`${opening} [1]`, "", `${CAUTION_LABEL[lang]} ${disclaimer}`].join("\n");
   }
 
   // The opening line comes from the highest-ranked passage that has a matching sentence: retrieval (vectors plus
   // full-text) judged that passage the best fit, which is a better signal than a sentence that merely shares more words.
   const leadPassage = Math.min(...ranked.map((c) => c.passage));
-  const head = ranked.find((c) => c.passage === leadPassage) ?? ranked[0];
+  const inLead = ranked.filter((c) => c.passage === leadPassage);
+  const head = inLead.find((c) => !CONTINUATION.test(c.text)) ?? inLead[0];
   const headLine = [head.text];
   const neighbour = sentencesOf(passages[head.passage])[head.position + 1];
   if (neighbour && ranked.some((c) => c.passage === head.passage && c.position === head.position + 1)) headLine.push(neighbour);
@@ -109,7 +121,7 @@ export function buildExtractiveAnswer({ passages, question, lang, disclaimer }: 
     perPassage.set(c.passage, (perPassage.get(c.passage) ?? 0) + 1);
     bullets.push(`- ${c.text} [${c.passage + 1}]`);
   }
-  return [`${headLine.join(" ")} [${head.passage + 1}]`, ...bullets, `${CAUTION_LABEL[lang]} ${disclaimer}`].join("\n");
+  return [`${headLine.join(" ")} [${head.passage + 1}]`, ...bullets, "", `${CAUTION_LABEL[lang]} ${disclaimer}`].join("\n");
 }
 
 export interface OverviewInput {

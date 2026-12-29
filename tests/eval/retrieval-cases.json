@@ -2,6 +2,19 @@
   "_note": "Retrieval cases over data/knowledge. answerable: the question and the document ids (any language) that should be found. unanswerable: questions the curated documents do not cover; retrieval should return nothing above MIN_RELEVANCE.",
   "answerable": [
     {
+      "question": "علبة التونة منفوخة، بآكلها؟",
+      "docs": [
+        "safety-food-when-in-doubt"
+      ]
+    },
+    {
+      "question": "انا مرضعة شو اكل",
+      "docs": [
+        "breastfeeding-women-micronutrients-unicef",
+        "maternal-nutrition-gaza-smart-2026"
+      ]
+    },
+    {
       "question": "ابني عنده إسهال، شو أعمل؟",
       "docs": [
         "safety-diarrhoea-ors-care"
@@ -19,7 +32,8 @@
       "question": "كيف أجعل الماء صالحاً للشرب؟",
       "docs": [
         "safety-water-boiling",
-        "safety-water-storage"
+        "safety-water-storage",
+        "water-chlorine-disinfection-no-fuel"
       ]
     },
     {
@@ -86,7 +100,8 @@
     {
       "question": "الحامل والمرضعة شو لازم تاكل؟",
       "docs": [
-        "maternal-nutrition-gaza-smart-2026"
+        "maternal-nutrition-gaza-smart-2026",
+        "iron-rich-foods-anaemia-pregnancy"
       ]
     },
     {
@@ -184,7 +199,8 @@
     {
       "question": "الماي عكرة، كيف بصفيها قبل الشرب؟",
       "docs": [
-        "safety-water-boiling"
+        "safety-water-boiling",
+        "water-chlorine-disinfection-no-fuel"
       ]
     },
     {
@@ -369,9 +385,88 @@
       "docs": [
         "safety-cooking-carbon-monoxide"
       ]
-    }
+    },
+    {
+      "question": "اللحمة كم ساعة بتضل برا التلاجة؟",
+      "docs": [
+        "safety-food-temperature",
+        "safety-food-when-in-doubt"
+      ]
+    },
+    {
+      "question": "التلاجة طافية من امبارح، أرمي الأكل؟",
+      "docs": [
+        "safety-food-when-in-doubt",
+        "safety-food-temperature"
+      ]
+    },
+    {
+      "question": "كيف اعقم المي؟",
+      "docs": [
+        "safety-water-boiling",
+        "safety-water-storage",
+        "water-chlorine-disinfection-no-fuel"
+      ]
+    },
+    {
+      "question": "قديش لازم أغلي المي؟",
+      "docs": [
+        "safety-water-boiling"
+      ]
+    },
+    {
+      "question": "طيب وين أخزن المي؟",
+      "docs": [
+        "safety-water-storage"
+      ]
+    },
+    {
+      "question": "المي عكرة، شو أعمل؟",
+      "docs": [
+        "safety-water-boiling",
+        "safety-water-storage",
+        "water-chlorine-disinfection-no-fuel"
+      ]
+    },
+    {
+      "question": "من كم شهور ببدا الطفل ياكل أكل؟",
+      "docs": [
+        "complementary-feeding-schedule",
+        "complementary-feeding-guideline",
+        "breastfeeding-unicef-basics"
+      ]
+    },
+    {
+      "question": "كم شهور بنرضع الولد وما نعطيه مي؟",
+      "docs": [
+        "breastfeeding-unicef-basics",
+        "breastfeeding-emergency-gaza"
+      ]
+    },
+    {
+      "question": "طيب وقديش لازم أغسل ايدي؟",
+      "docs": [
+        "safety-hand-hygiene"
+      ]
+    },
+    {"question": "انا حامل ... من وين اجيب الحديد", "docs": ["breastfeeding-women-micronutrients-unicef", "maternal-nutrition-gaza-smart-2026", "pregnancy-healthy-diet", "iron-rich-foods-anaemia-pregnancy"]},
+    {"question": "من وين بقدر اجيب انسولين لابوي", "docs": ["insulin-storage-medlineplus", "safety-diabetes"]},
+    {"question": "where can i find insulin for my father", "docs": ["insulin-storage-medlineplus", "safety-diabetes"]},
+    {"question": "انا حامل وما في لحمة ولا حليب، من وين اجيب الحديد؟", "docs": ["iron-rich-foods-anaemia-pregnancy"]},
+    {"question": "شو آكل عشان فقر الدم وانا حبلى؟", "docs": ["iron-rich-foods-anaemia-pregnancy"]},
+    {"question": "العدس والسبانخ فيهم حديد للحامل؟", "docs": ["iron-rich-foods-anaemia-pregnancy"]},
+    {"question": "what can i eat for iron while pregnant with no meat", "docs": ["iron-rich-foods-anaemia-pregnancy"]},
+    {"question": "ما في غاز نغلي المي، كيف نعقمها بالكلور؟", "docs": ["water-chlorine-disinfection-no-fuel"]},
+    {"question": "كم نقطة كلور بحط عالمي؟", "docs": ["water-chlorine-disinfection-no-fuel"]},
+    {"question": "حبوب الكلور للمي كيف بستعملها؟", "docs": ["water-chlorine-disinfection-no-fuel"]},
+    {"question": "how much bleach to put in drinking water if i have no fuel", "docs": ["water-chlorine-disinfection-no-fuel"]},
+    {"question": "ما في تلاجة كيف احفظ الانسولين", "docs": ["insulin-storage-medlineplus"]},
+    {"question": "الانسولين قعد بالشوب بستعمله؟", "docs": ["insulin-storage-medlineplus"]},
+    {"question": "my insulin got hot, can i still use it", "docs": ["insulin-storage-medlineplus"]},
+    {"question": "الماي عكرة، شو أعمل؟", "docs": ["safety-water-boiling", "water-chlorine-disinfection-no-fuel"]}
   ],
   "unanswerable": [
+    "علبة دهان منفوخة شو اعمل فيها",
     "كم سعرة في الكبسة؟",
     "What is the best protein for muscle building?",
     "How to lose weight fast",
@@ -397,6 +492,25 @@
     "Should I take creatine supplements?",
     "هل شوكولاتة نوتيلا صحية؟",
     "علاج الربو عند الأطفال",
-    "how do i build muscle and gain weight fast"
+    "how do i build muscle and gain weight fast",
+    "وين أقرب تكية؟",
+    "قديش سعر كيلو اللحمة؟",
+    "وين أصلح التلاجة الخربانة؟",
+    "كيف اعقم الجرح؟",
+    "طيب وقديش صارت الساعة؟",
+    "قديش أجرة البيت ولا وين ألاقي شقة؟",
+    "كم شهور لازم استنى الفيزا؟",
+    "وين اقرب تكية بتوزع اكل اليوم",
+    "قديش سعر طن الحديد اليوم",
+    "كيف بتخلص من الدود بالعدس؟",
+    "بقدر اعطي الرضيع نشا بدل الحليب؟",
+    "كيف انظف الأرضية بالكلور؟",
+    "الطحين فيه سوس، بنفع آكله؟",
+    "there are weevils in my flour, can I eat it?",
+    "Is rice with insects in it safe to eat?",
+    "أفضل حمية لتخفيف دهون البطن",
+    "علاج الربو",
+    "what diet helps asthma",
+    "كيف أزيد وزني بسرعة وأبني عضلات"
   ]
 }

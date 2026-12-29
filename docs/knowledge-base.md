@@ -2,13 +2,13 @@
 title: Knowledge base: adding and verifying documents
 type: operation
 created: 2026-11-04
-updated: 2026-11-06
+updated: 2026-12-29
 sources:
   - code: scripts/ingest-knowledge.ts
   - code: lib/rag/chunking.ts
   - code: tests/rag-chunking.test.js
   - code: data/knowledge
-verified_at: 0a5c587
+verified_at: 76a6dfe
 ---
 
 # Knowledge base (RAG)
@@ -20,7 +20,7 @@ The nutrition assistant answers only from passages stored in the `KnowledgeChunk
 
 ## Status
 
-`data/knowledge/` is currently EMPTY. The session that built the ingestion could not reach any official site (who.int, unicef.org, ipcinfo.org: DNS failure, host not in the network allow-list), and the rule is to include nothing that was not read on a fetched page. Allow those hosts and fetch the pages listed under "Not verified", then add the documents.
+`data/knowledge/` holds 28 documents. Most were gathered from web search summaries (see below); those added on 2026-12-29 were written from the fetched pages.
 
 ## Run
 
@@ -36,7 +36,7 @@ npm run ingest                # build chunks and upsert (needs DATABASE_URL). Wi
 npm run ingest -- --dry-run --dir path/to/other/folder
 ```
 
-Ingestion only upserts (keyed by `sourceKey`); it never deletes. If a recipe is deleted or a document id is renamed, remove its stale rows by hand. If the embedder is unavailable, chunks are still stored (without a vector) and found by full-text search only; run `npm run ingest` again later to add vectors.
+Ingestion upserts by `sourceKey`, then deletes stored chunks that this run no longer produced, only for the kinds that produced chunks (a deleted recipe or a renamed document id is removed; a kind with no rows at all is left as it was). In `pgvector` mode, if the embedder is unavailable, chunks are still stored (without a vector) and found by full-text search only; run `npm run ingest` again later to add vectors.
 
 ## Chunking
 
@@ -96,7 +96,7 @@ Rules (checked by `validateCuratedDocument` and `tests/rag-contracts.test.js`):
 
 ## Not verified (to do once the hosts are reachable)
 
-No claim has been verified yet. Topics still to be researched and written, with the intended source:
+The documents gathered from search summaries have not been checked against their pages; only those listed under "Gap documents added 2026-12-29" were written from fetched pages. Topics from the first plan, with the intended source:
 
 | Topic | Intended source |
 | --- | --- |
@@ -134,9 +134,20 @@ Collected the same way (web search summaries only; `sourceDate` reads "accessed 
 | `formula-safe-preparation` | WHO powdered infant formula guidelines (who.int) | powder is not sterile; make each feed fresh; no fridge means no feeds in advance; discard leftovers after two hours |
 | `complementary-feeding-schedule` | WHO complementary feeding page (who.int) | start at 6 months with breastfeeding continuing; meals per day by age; textures |
 | `complementary-feeding-guideline` | WHO 2023 complementary feeding guideline (who.int) | diverse diet, animal source foods daily, responsive feeding |
-| `insulin-storage-medlineplus` | MedlinePlus Medical Encyclopedia | unopened vs opened insulin, temperatures, 28 days, product differences |
 | `pregnancy-healthy-diet` | WHO ELENA (who.int) | foods for a healthy diet in pregnancy; nutrition education in undernourished populations |
 | `breastfeeding-women-micronutrients-unicef` | UNICEF (Arabic maternal nutrition page) | supplements for breastfeeding women exist; ask a health worker, no amounts |
 | `dry-food-storage-usda` | USDA FSIS shelf-stable food page | where to keep rice, flour, pasta, cans; general, not Gaza-specific, no spoilage signs |
 
-Still uncovered or only partly covered: fuel-saving cooking (no official text found), iron and vitamin A/D through food (no official text found; only the UNICEF supplement statement above), how to recognise spoiled flour, rice and lentils, a WHO/IDF statement on insulin without refrigeration (the only hit was an MSF study, not used), and the cup-feeding steps of the WHO leaflet. The salt limit (under 5 g a day for adults) is already in `safety-healthy-diet-variety`.
+Still uncovered or only partly covered: fuel-saving cooking (no official text found), vitamin A/D through food (no official text found; iron was added on 2026-12-29), how to recognise spoiled flour, rice and lentils, insects in stored food (a pantry-pests document was removed on the owner's decision), a WHO/IDF statement on insulin without refrigeration (a CDC emergency page is used instead), and the cup-feeding steps of the WHO leaflet. The salt limit (under 5 g a day for adults) is already in `safety-healthy-diet-variety`.
+
+## Gap documents added 2026-12-29 (read on the fetched page)
+
+| Document id | Source | What it says |
+| --- | --- | --- |
+| `iron-rich-foods-anaemia-pregnancy` | WHO anaemia fact sheet | iron-rich foods including legumes and dark leafy greens, vitamin C, what slows absorption, supplements via a health worker |
+| `water-chlorine-disinfection-no-fuel` | CDC "How to Make Water Safe in an Emergency" | bleach amount per litre at 1% and 5-9%, double if cloudy, 30 minutes, tablets by their label |
+| `insulin-storage-medlineplus` | CDC "Managing Insulin in an Emergency" | keep cool, do not freeze, no direct heat or sun, switching with a doctor, discard afterwards. The id is historical and kept so ingestion overwrites the old rows |
+
+No page was found for starch or thickeners as a milk substitute, so it is not covered.
+
+> ⚠️ MedlinePlus encyclopedia pages (A.D.A.M.) carry a notice forbidding use in retrieval systems. None was used on 2026-12-29; `insulin-storage-medlineplus` was rewritten from a CDC page for that reason.

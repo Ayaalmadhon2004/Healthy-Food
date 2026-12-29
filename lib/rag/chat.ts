@@ -11,6 +11,9 @@ import { buildPrompt, uniqueChunks } from "@/lib/rag/prompt";
 import { hasInjection, triage } from "@/lib/rag/safety";
 import type { ChatEvent, ChatRequest, Citation, Lang, RetrieveOptions, RetrievedChunk } from "@/lib/rag/types";
 
+/** How many earlier user turns triage may read for a baby's age. */
+const RECENT_USER_TURNS = 3;
+
 export type Retriever = (question: string, options: RetrieveOptions) => Promise<RetrievedChunk[]>;
 
 export interface ChatDeps {
@@ -27,15 +30,27 @@ const defaultGetMessages = async (lang: Lang): Promise<ServerMessages["chat"]> =
 // A database error code (Prisma "P2010", Postgres "42P01"): letters and digits only, so no request text can leak in.
 // https://regex101.com/?regex=%5E%5BA-Z0-9%5D%7B3%2C6%7D%24
 const ERROR_CODE = /^[A-Z0-9]{3,6}$/;
+// A driver adapter error kind ("TableDoesNotExist", "DatabaseNotReachable"): letters only.
+// https://regex101.com/?regex=%5E%5BA-Za-z%5D%7B1%2C40%7D%24
+const ERROR_KIND = /^[A-Za-z]{1,40}$/;
 
-/** What went wrong, safe for the server log: error names and database codes, never messages or the question. */
+/** The parts of a Prisma error that are read here. With a driver adapter the database's code is under driverAdapterError. */
+interface DatabaseErrorFields {
+  code?: unknown;
+  meta?: { code?: unknown; driverAdapterError?: { cause?: { originalCode?: unknown; kind?: unknown } } };
+}
+
+/** What went wrong, safe for the server log: error names, kinds and database codes, never messages or the question. */
 export function describeFailure(error: unknown): string {
   const parts: string[] = [];
   let current: unknown = error;
   for (let depth = 0; depth < 3 && current instanceof Error; depth++) {
-    const { code, meta } = current as { code?: unknown; meta?: { code?: unknown } };
-    const codes = [code, meta?.code].filter((c): c is string => typeof c === "string" && ERROR_CODE.test(c));
-    parts.push([current.name, ...codes].join(" "));
+    const { code, meta } = current as DatabaseErrorFields;
+    const adapter = meta?.driverAdapterError?.cause;
+    const codes = [code, meta?.code, adapter?.originalCode].filter((c): c is string => typeof c === "string" && ERROR_CODE.test(c));
+    // The kind tells apart failures that have no database code, such as an unreachable server.
+    const kind = typeof adapter?.kind === "string" && ERROR_KIND.test(adapter.kind) ? [adapter.kind] : [];
+    parts.push([current.name, ...codes, ...kind].join(" "));
     current = current.cause;
   }
   return parts.length ? parts.join(" <- ") : typeof error;
@@ -70,7 +85,7 @@ export function encodeSseEvent(event: ChatEvent): string {
   return `data: ${JSON.stringify(event)}\n\n`;
 }
 
-function* fixedReply(mode: "emergency" | "out_of_scope" | "no_context" | "greeting", text: string): Generator<ChatEvent> {
+function* fixedReply(mode: "emergency" | "out_of_scope" | "no_context" | "greeting" | "infant_feeding", text: string): Generator<ChatEvent> {
   yield { type: "meta", mode, citations: [] };
   yield { type: "delta", text };
   yield { type: "done" };
@@ -83,9 +98,14 @@ export async function* runChat(req: ChatRequest, deps: ChatDeps = {}): AsyncGene
   const m = await getMessages(lang);
 
   // 1. Safety first: fixed replies, no retrieval and no model call.
-  const verdict = triage(question, lang);
+  const recentUserTurns = history.filter((turn) => turn.role === "user").slice(-RECENT_USER_TURNS).map((turn) => turn.content);
+  const verdict = triage(question, lang, recentUserTurns);
   if (verdict === "emergency") {
     yield* fixedReply("emergency", `${m.emergency}\n\n${m.emergencyDoctors}`);
+    return;
+  }
+  if (verdict === "infant_feeding") {
+    yield* fixedReply("infant_feeding", m.infantFeeding);
     return;
   }
   if (verdict === "out_of_scope") {

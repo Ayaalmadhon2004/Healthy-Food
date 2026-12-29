@@ -29,3 +29,25 @@ Append-only. Newest entries at the bottom.
 ## [2026-12-27] sync | new colors, fonts and home page
 
 - `architecture/overview`: added a "Look and fonts" section.
+
+## [2026-12-29] sync | retrieval failure log, dialect words, infant feeding reply
+
+- Updated `nutrition-assistant`, `free-by-default-assistant`, `overview`, `assistant-evaluation`, `assistant-setup`.
+- The `describeFailure` change was uncommitted when these pages were checked against `edd4a71`.
+
+## [2026-12-29] sync | iron and water chlorination documents
+
+- Updated `knowledge-base`, `nutrition-assistant`, `assistant-evaluation`. Code changes were uncommitted, so `verified_at` is unchanged.
+
+## [2026-12-29] sync | pantry pests document, amount and no-gas questions
+
+- Updated `knowledge-base`, `nutrition-assistant`. Code changes were uncommitted, so `verified_at` is unchanged.
+
+## [2026-12-29] sync | stale pages brought to 76a6dfe
+
+- Corrected `nutrition-assistant`, `knowledge-base` (ingest does prune), `assistant-evaluation`, `environment-variables`, `npm-scripts-and-ci`, `local-setup-and-deploy`.
+- `assistant-setup`, `free-by-default-assistant`, `overview`: checked, no body change.
+
+## [2026-12-29] sync | pantry pests removed, intent words, bullet share
+
+- Updated `knowledge-base`, `nutrition-assistant`, `assistant-evaluation`. Code changes were uncommitted, so `verified_at` is unchanged.

@@ -2,13 +2,18 @@
 title: Assistant evaluation
 type: operation
 created: 2026-11-04
-updated: 2026-11-06
+updated: 2026-12-29
 sources:
   - code: tests/rag-eval.test.js
   - code: tests/eval/run-live.mjs
   - code: tests/rag-memory.test.js
+  - code: tests/eval/retrieval-cases.json
+  - code: tests/rag-infant-feeding.test.js
+  - code: tests/rag-diagnosed.test.js
+  - code: lib/rag/infantFeeding.ts
+  - code: lib/rag/types.ts
   - code: tests/rag-embed-missing.test.js
-verified_at: 0a5c587
+verified_at: 76a6dfe
 ---
 
 # Nutrition assistant: evaluation
@@ -105,11 +110,16 @@ How the scoring works (heuristics, so read failures by hand):
 ## Retrieval quality (default in-memory retriever)
 
 `tests/rag-memory.test.js` measures retrieval over the curated documents with `tests/eval/retrieval-cases.json`
-(59 answerable questions in Arabic and English, 26 unanswerable, as of 2026-11-06). It asserts: the right document in the
-top 3 for at least 23 answerable questions, in first place for at least 20, at least 88% of answerable questions pass the
-cutoff, and at least 75% of the unanswerable ones do not. The thresholds are absolute counts and percentages written when the
-set had 25 + 8 cases, so they are now loose. Measured on 2026-11-06: top 3 for 59/59, first place for 53/59, 92% accepted,
-88% of unanswerable rejected. The corpus and case file are still growing, so re-measure after changing either.
+(85 answerable questions in Arabic and English, 46 unanswerable, as of 2026-12-29). It asserts: the right document in the
+top 3 for at least 57 answerable questions, in first place for at least 50, at least 88% of answerable questions pass the
+cutoff, and at least 84% of the unanswerable ones do not. The two counts are absolute, so they loosen as cases are added.
+Measured on 2026-12-29 (28 documents): top 3 for 84/85, first place for 79/85, 84/85 accepted, 46/46 unanswerable rejected. The corpus and
+case file are still growing, so re-measure after changing either.
+
+The infant-feeding safety reply (including an age given in an earlier turn) and the newborn fever or cold emergency are
+checked by `tests/rag-infant-feeding.test.js`. Failures found in use are pinned in `tests/rag-diagnosed.test.js`:
+answer sentences, takiya, follow-up and repair questions, cooking from the foods at home, bleach amounts, no cooking
+gas, bulging cans, a nursing mother's own food, intent words as false evidence and stray bullets under a bleach answer.
 
 Alternatives tried for the free embedding replacement (same cases): the earlier full-text search alone (hit@3 23/25, but
 the colloquial Arabic diarrhoea and breastfeeding questions were declined), hashed n-grams alone (hit@3 25/25 but they
