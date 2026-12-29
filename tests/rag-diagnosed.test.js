@@ -101,3 +101,14 @@ test("insects in stored food are not answered with general storage advice", asyn
     assert.deepEqual(searchMemoryIndex(index, question, { lang }), [], question);
   }
 });
+
+test("a sentence shared by several kitchens is written once", async () => {
+  const { buildExtractiveAnswer } = await import("../lib/rag/extractive.ts");
+  const shared = "Today's meal and the places left are on the kitchens page of the app.";
+  const passages = ["North", "South", "East"].map((name, i) => ({
+    id: i + 1, sourceKey: `kitchen:${i + 1}:en`, kind: "KITCHEN", lang: "en", title: name,
+    content: `${name}\n${shared}`, sourceName: null, sourceUrl: null, sourceDate: null, score: 0.8,
+  }));
+  const text = buildExtractiveAnswer({ passages, question: "today's meal kitchens", lang: "en", disclaimer: "D" });
+  assert.equal(text.split(shared).length - 1, 1, text);
+});

@@ -81,7 +81,14 @@ function candidatesFor(passages: readonly RetrievedChunk[], terms: ReadonlyMap<s
     });
   });
   // Best match first; ties keep passage order, then the order inside the passage.
-  return all.sort((a, b) => b.overlap - a.overlap || a.passage - b.passage || a.position - b.position);
+  const sorted = all.sort((a, b) => b.overlap - a.overlap || a.passage - b.passage || a.position - b.position);
+  // Passages can share a sentence word for word (every kitchen ends with the same one): keep its best copy only.
+  const written = new Set<string>();
+  return sorted.filter((c) => {
+    if (written.has(c.text)) return false;
+    written.add(c.text);
+    return true;
+  });
 }
 
 /**
