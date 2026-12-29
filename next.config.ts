@@ -57,6 +57,21 @@ const nextConfig: NextConfig = {
     optimizePackageImports: ["lucide-react"],
   },
   outputFileTracingRoot: process.cwd(),
+  // Vercel caps a function at 250 MB and the local embedding model's runtime alone goes past it. Only
+  // `RAG_RETRIEVER=pgvector` uses the model (without it, search falls back to full text), so leave it out otherwise.
+  outputFileTracingExcludes:
+    process.env.RAG_RETRIEVER === "pgvector"
+      ? {}
+      : {
+          "/api/chat": [
+            "./node_modules/onnxruntime-node/**/*",
+            "./node_modules/onnxruntime-web/**/*",
+            "./node_modules/onnxruntime-common/**/*",
+            "./node_modules/@huggingface/**/*",
+            "./node_modules/@img/**/*",
+            "./node_modules/sharp/**/*",
+          ],
+        },
   async headers() {
     return [
       { source: "/:path*", headers: securityHeaders },
