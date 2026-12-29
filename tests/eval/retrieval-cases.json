@@ -2,6 +2,19 @@
   "_note": "Retrieval cases over data/knowledge. answerable: the question and the document ids (any language) that should be found. unanswerable: questions the curated documents do not cover; retrieval should return nothing above MIN_RELEVANCE.",
   "answerable": [
     {
+      "question": "علبة التونة منفوخة، بآكلها؟",
+      "docs": [
+        "safety-food-when-in-doubt"
+      ]
+    },
+    {
+      "question": "انا مرضعة شو اكل",
+      "docs": [
+        "breastfeeding-women-micronutrients-unicef",
+        "maternal-nutrition-gaza-smart-2026"
+      ]
+    },
+    {
       "question": "ابني عنده إسهال، شو أعمل؟",
       "docs": [
         "safety-diarrhoea-ors-care"
@@ -458,6 +471,7 @@
     {"question": "الطحين فيه سوس، بنفع آكله؟", "docs": ["pantry-pests-stored-food"]}
   ],
   "unanswerable": [
+    "علبة دهان منفوخة شو اعمل فيها",
     "كم سعرة في الكبسة؟",
     "What is the best protein for muscle building?",
     "How to lose weight fast",

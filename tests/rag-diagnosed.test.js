@@ -68,3 +68,16 @@ test("an insects-in-food question leads with throwing the food away", () => {
     assert.match(buildExtractiveAnswer({ passages: searchMemoryIndex(index, q, { lang }), question: q, lang, disclaimer: "D" }), word, q);
   }
 });
+
+test("a bulging can reaches the when-in-doubt document and a nursing mother gets her own nutrition", async () => {
+  const { buildMemoryIndex, searchMemoryIndex } = await import("../lib/rag/memoryIndex.ts");
+  const { curatedChunks } = await import("../lib/rag/sources.ts");
+  const { buildSearchQuestion } = await import("../lib/rag/context.ts");
+  const index = buildMemoryIndex((await curatedChunks()).map((c, i) => ({ id: i + 1, sourceName: null, sourceUrl: null, sourceDate: null, ...c })));
+  const top = (q) => searchMemoryIndex(index, q, { lang: "ar" })[0]?.sourceKey;
+  assert.match(top("علبة التونة منفوخة، بآكلها؟") ?? "", /safety-food-when-in-doubt/);
+  assert.match(top("انا مرضعة شو اكل") ?? "", /breastfeeding-women-micronutrients/);
+  assert.doesNotMatch(top("بطني منفوخ شو اكل") ?? "", /safety-food-when-in-doubt/);
+  const history = [{ role: "user", content: "متى ابدا الاكل للرضيع؟" }];
+  assert.equal(buildSearchQuestion("انا مرضعة شو اكل", history), "انا مرضعة شو اكل");
+});

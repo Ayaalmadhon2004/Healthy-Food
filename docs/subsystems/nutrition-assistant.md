@@ -57,7 +57,9 @@ user or IP, then `runChat` (`lib/rag/chat.ts`) does, in order:
    A question about giving a baby under 6 months water, starch, herbs, juice or food gets a fixed reply (mode
    `infant_feeding`, `lib/rag/infantFeeding.ts`), after the emergency and injection checks. It needs the baby's age (or
    رضيع, newborn, infant) and a give-to-the-baby phrase; formula preparation, oral rehydration solution and a mother
-   asking about her own drink stay normal questions. Earlier turns are not read, so an age given only before is missed.
+   asking about her own drink stay normal questions. An age given only earlier is read from the last three user turns,
+   and then the current question must point at the child ("اعطيها", "give her"). Fever or feeling cold in a newborn
+   (first 28 days, WHO newborn mortality fact sheet) is an emergency.
 2. **Retrieve** (`lib/rag/retrieve.ts`): by default (`RAG_RETRIEVER` unset) an in-memory index (`lib/rag/memoryIndex.ts`)
    scores every passage with BM25 plus hashed character n-gram similarity (`lib/rag/ngram.ts`); no model, no pgvector.
    `RAG_RETRIEVER=pgvector` switches to the database-side hybrid search (e5 vectors plus Postgres full-text, merged by
@@ -101,7 +103,7 @@ user or IP, then `runChat` (`lib/rag/chat.ts`) does, in order:
 > documents (`tests/eval/retrieval-cases.json`): right document in the top 3 for 88 of 88 and first for 82, 86 of the
 > answerable ones accepted, 35 of the others rejected. The sample is small and some failures are real: three
 > unanswerable questions are still accepted ("best diet to lose belly fat", an asthma question, "build muscle and gain
-> weight fast"), and two answerable ones are declined (a bulging tuna can asked as "بآكلها؟", "is my kid too skinny":
+> weight fast"), and one answerable one is declined ("is my kid too skinny":
 > a symptom is deliberately not mapped to a condition). The n-gram vectors measure
 > shared spelling, not meaning; a truly semantic model is better where it can run. Re-measure after adding recipes,
 > tips and kitchens, and add every new failure to the cases file.

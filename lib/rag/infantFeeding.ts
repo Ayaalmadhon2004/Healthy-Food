@@ -70,10 +70,61 @@ const REHYDRATION = any(ar("محلول|املاح"), en("ors|oral rehydration|re
 // The mother is the one drinking: "اشربه وانا برضع".
 const MOTHER_HERSELF = any(ar("(?:انا|وانا) (?:عم )?(?:برضع|بارضع|ارضع|مرضع|مرضعه)"));
 
+// Used when the age was only given in an earlier turn: the current question must point at the child itself (object
+// suffix, "her/him", or a child word), so "بصير اكل تونه؟" (the mother) does not match.
+const GIVE_CHILD = any(
+  ar("(?:ا|ب|ن|بن|ي|بي|ت|بت)?عطي(?:ها|ه|لها|له|يها|يه)"),
+  ar("(?:ا|ب|ن|بن)?(?:سقي|طعمي)(?:ها|ه|لها|له)"),
+  ar("(?:ا|ب|ن|بن)(?:شرب|طعم|وكل)(?:ها|ه)"),
+  ar("(?:ا|ب|ن|بن)?(?:حط|عمل)ل(?:ها|ه)"),
+  `${AR_CHILD} (?:يشرب|تشرب|ياكل|تاكل|يحتاج|تحتاج|بيحتاج|بتحتاج|محتاج|محتاجه)`,
+  en("(?:give|giving|feed|feeding) (?:her|him)"),
+  en("(?:can|should|may|does|will) (?:she|he) (?:drink|have|eat|need|take)"),
+);
+
+// The question is about an adult, so an earlier turn's baby age does not apply.
+const OTHER_PERSON = any(ar("امي|ابوي|ابي|جدتي|جدي|ستي|سيدي|زوجي|زوجتي|مرتي|اختي|اخوي"), en("mum|mom|mother|dad|father|grandm[a-z]+|grandpa|grandfather|husband|wife"));
+
+// Newborn (first 28 days), the group WHO's danger signs "fever" and "feels cold" are written for.
+const NEWBORN = any(
+  ar("مولود|مولوده|مولودي|مولودتي|حديث الولاده|حديثه الولاده"),
+  `${AR_START}${AR_AGE_CUE} (?:(?:(?:[1-9]|1[0-9]|2[0-8]) ?|(?:${AR_COUNT}) )?(?:يوم|يومين|ايام)|(?:(?:[1-4] ?|(?:تلت|تلات|تلاته|ثلاث|ثلاثه|اربع|اربعه) )?(?:اسبوع|اسبوعين|اسابيع)))${AR_END}`,
+  en("newborns?"),
+  en("(?:[1-9]|1[0-9]|2[0-8]|one|two|three|four|five|six|seven|a few) days? old"),
+  en("(?:[1-4]|one|two|three|four) weeks? old"),
+);
+
+const AR_NOT = "(?<!(?:ما|مش|مو|بدون) )";
+const FEVER_OR_COLD = any(
+  `${AR_NOT}${ar("(?:عنده|عندها|معه|معها|فيه|فيها) (?:حمي|حراره|سخونه|سخونيه)")}`,
+  `${AR_NOT}${ar("حرارت(?:ه|ها) (?:كتير )?(?:عاليه|مرتفعه|طالعه)")}`,
+  `${AR_NOT}${ar("مسخن|مسخنه|بردان|بردانه")}`,
+  `${AR_NOT}${ar(`(?:${AR_CHILD}|جسمه|جسمها) (?:كتير )?(?:سخن|سخنه|بارد|بارده)`)}`,
+  `(?<!(?:no|not) )${en("(?:has|have|had|got|running|with) (?:a )?(?:high )?(?:fever|temperature)|feverish")}`,
+  en("(?:baby|newborn|infant|son|daughter|he|she|body|skin) (?:feels?|is|seems|looks) (?:very |so )?(?:cold|hot)"),
+  en("(?:feels?|is) cold to (?:the )?touch"),
+);
+
+/** The newest recent user turn that states an age decides; `young` says which ages count. */
+function ageFromEarlier(text: string, earlier: readonly string[], young: RegExp): boolean {
+  if (OLDER.test(text) || OTHER_PERSON.test(text)) return false;
+  const stated = [...earlier].reverse().find((turn) => young.test(turn) || UNDER_SIX.test(turn) || OLDER.test(turn));
+  return stated !== undefined && young.test(stated);
+}
+
+/** True for fever or feeling cold in a newborn. `earlier` holds recent user turns, oldest first, normalised. */
+export function isNewbornDangerSign(text: string, earlier: readonly string[] = []): boolean {
+  if (!FEVER_OR_COLD.test(text)) return false;
+  return (NEWBORN.test(text) && !OLDER.test(text)) || ageFromEarlier(text, earlier, NEWBORN);
+}
+
+const YOUNG = any(UNDER_SIX.source, YOUNG_BABY.source);
+
 /** True for a question about giving a baby under 6 months anything besides breast milk or formula. */
-export function isInfantFeedingQuestion(text: string): boolean {
+export function isInfantFeedingQuestion(text: string, earlier: readonly string[] = []): boolean {
   const young = UNDER_SIX.test(text) || (YOUNG_BABY.test(text) && !OLDER.test(text));
-  if (!young || !GIVE.test(text) || !ITEM.test(text)) return false;
+  const direct = young && GIVE.test(text);
+  if (!ITEM.test(text) || !(direct || (GIVE_CHILD.test(text) && ageFromEarlier(text, earlier, YOUNG)))) return false;
   if (REHYDRATION.test(text) || MOTHER_HERSELF.test(text)) return false;
   return !(FORMULA.test(text) && PREPARE.test(text));
 }
