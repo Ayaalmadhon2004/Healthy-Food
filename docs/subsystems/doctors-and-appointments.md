@@ -2,7 +2,7 @@
 title: Doctors and appointments
 type: subsystem
 created: 2026-11-04
-updated: 2026-11-04
+updated: 2026-12-29
 sources:
   - code: app/actions/appointmentActions.ts
   - code: lib/appointments.ts
@@ -16,7 +16,7 @@ sources:
   - code: components/NotificationBell.tsx
   - code: prisma/schema.prisma
   - code: tests/appointments.test.js
-verified_at: 8b565be
+verified_at: 1ed4b5a
 ---
 
 # Doctors and appointments
@@ -25,7 +25,7 @@ verified_at: 8b565be
 
 ## Booking
 
-`requestAppointmentAction` takes a doctor id, a day string `YYYY-MM-DD` and a note (max 500 chars). `parseAppointmentDate` accepts real days from tomorrow (Gaza) up to 60 days ahead ([[gaza-time-and-reservation-day]]). A doctor cannot book with themself. Appointments carry a day, not a time, so each doctor accepts at most 10 active (`PENDING` or `CONFIRMED`) requests per day. `Appointment` is unique on patient, doctor and day, which surfaces as "duplicate".
+`requestAppointmentAction` takes a doctor id, a day string `YYYY-MM-DD` and a note (max 500 chars). `parseAppointmentDate` accepts real days from tomorrow (Gaza) up to 60 days ahead ([[gaza-time-and-reservation-day]]). A doctor cannot book with themself. Appointments carry a day, not a time, so each doctor accepts at most 10 active (`PENDING` or `CONFIRMED`) requests per day. `Appointment` is unique on patient, doctor and day, which surfaces as "duplicate". One account may send 10 requests an hour (`appointment:<userId>`).
 
 > ⚠️ The per-day count and the insert must stay in the same `Serializable` transaction (`app/actions/appointmentActions.ts:42`), retried on Prisma `P2034`. Without it two patients can both take the last slot.
 
