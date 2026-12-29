@@ -52,3 +52,19 @@ test("naming the foods at home and asking what to cook surfaces the recipe that 
   const withRecipe = buildMemoryIndex([...rows, ...recipe]);
   for (const q of ["ما عندي الا عدس ورز شو اطبخ؟", "معي بس رز وعدس شو اعمل غدا"]) assert.equal(search(q, withRecipe)[0]?.sourceKey, "recipe:7:ar", q);
 });
+
+test("a question about the amount of bleach leads with the amounts, in both languages", () => {
+  const first = (q, lang) => buildExtractiveAnswer({ passages: searchMemoryIndex(index, q, { lang }), question: q, lang, disclaimer: "D" }).split("\n")[0];
+  assert.match(first("how much bleach should I add to water", "en"), /2 drops.*10 drops/);
+  assert.match(first("كم نقطة كلور بحط على المي", "ar"), /نقطتان.*10 نقاط/);
+});
+
+test("without cooking gas, a disinfecting question leads with chlorine, not boiling", () => {
+  assert.match(answer("كيف اعقم المي اذا ما في غاز").split("\n")[0], /الكلور/);
+});
+
+test("an insects-in-food question leads with throwing the food away", () => {
+  for (const [q, lang, word] of [["العدس فيه حشرات، أرميه؟", "ar", /^تخلّص/], ["الطحين فيه سوس، بنفع آكله؟", "ar", /^تخلّص/], ["there are weevils in my flour, can i eat it", "en", /^Throw away/]]) {
+    assert.match(buildExtractiveAnswer({ passages: searchMemoryIndex(index, q, { lang }), question: q, lang, disclaimer: "D" }), word, q);
+  }
+});

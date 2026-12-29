@@ -1,0 +1,20 @@
+[
+  {
+    "id": "pantry-pests-stored-food",
+    "title": {
+      "ar": "السوس والحشرات في الطحين والأرز والبقول المخزنة",
+      "en": "Weevils and insects in stored flour, rice and beans"
+    },
+    "content": {
+      "ar": "هذه المعلومات من إرشادات جامعة مينيسوتا (UMN Extension). تصيب حشرات المؤونة، ومنها السوس والخنافس والعث، الطحين والأرز والمعكرونة ومنتجات الحبوب والبقول المجففة وغيرها من الأطعمة الجافة. هذه الحشرات لا تلسع ولا تعض الناس، لكنها تلوّث من الطعام أكثر مما تأكل. وكل طعام مصاب، إذا كان فيه سوس أو حشرات أخرى من هذه، يجب أن تتخلّص منه. ومن علاماتها خنافس صغيرة في الأطعمة الجافة أو خيوط حريرية ويرقات داخل العبوة. وإذا وجدت إصابة فافحص كل الأطعمة المعرّضة لها، فقد يكون هناك أكثر من مصدر. نظّف الخزائن والرفوف جيداً، خاصة الشقوق والزوايا. غسل الرفوف بالمنظفات أو الكلور لا يمنع رجوع الحشرات. لا يُنصح بالمبيدات الحشرية، وأي طعام لامسها يجب رميه. خزّن الأطعمة السليمة في أوعية محكمة الإغلاق من الزجاج أو المعدن أو البلاستيك السميك، واستعمل الأقدم أولاً.",
+      "en": "UMN Extension says: when you find food that is infested with insects, throw it away. Pantry pests, including weevils, beetles and moths, infest flour, rice, pasta, cereal products, dried beans and other dry foods. They do not bite or sting people, but they contaminate more food than they eat. Signs include small beetles in dry food, or silk webbing and caterpillars inside packages. If you find an infestation, check all foods that could be affected, as there may be more than one source. Clean cupboards and shelves thoroughly, especially cracks and corners. Washing shelves with detergent or bleach will not stop them returning. Insecticides are not recommended, and any food that touches insecticide must be thrown away. Store good food in tightly closed glass, metal or heavy plastic containers, and use the oldest first."
+    },
+    "summary": {
+      "ar": "تخلّص من الطحين أو الأرز أو البقول إذا كان فيها سوس أو حشرات أخرى.",
+      "en": "Throw away flour, rice, beans or other dry food that has weevils or other insects in it."
+    },
+    "sourceName": "University of Minnesota Extension",
+    "sourceUrl": "https://extension.umn.edu/garden-and-home/home-maintenance/household-insects/pantry-pests-insects-found-in-stored-food",
+    "sourceDate": "Reviewed in 2024 (accessed 2026-12-29)"
+  }
+]

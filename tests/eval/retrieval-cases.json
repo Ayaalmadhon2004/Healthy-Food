@@ -449,7 +449,13 @@
     {"question": "how much bleach to put in drinking water if i have no fuel", "docs": ["water-chlorine-disinfection-no-fuel"]},
     {"question": "ما في تلاجة كيف احفظ الانسولين", "docs": ["insulin-storage-medlineplus"]},
     {"question": "الانسولين قعد بالشوب بستعمله؟", "docs": ["insulin-storage-medlineplus"]},
-    {"question": "my insulin got hot, can i still use it", "docs": ["insulin-storage-medlineplus"]}
+    {"question": "my insulin got hot, can i still use it", "docs": ["insulin-storage-medlineplus"]},
+    {"question": "لقيت سوس بالطحين، شو أعمل؟", "docs": ["pantry-pests-stored-food"]},
+    {"question": "الرز فيه سوس، باكله؟", "docs": ["pantry-pests-stored-food"]},
+    {"question": "there are weevils in my flour, can i eat it", "docs": ["pantry-pests-stored-food"]},
+    {"question": "العدس فيه حشرات، أرميه؟", "docs": ["pantry-pests-stored-food"]},
+    {"question": "الماي عكرة، شو أعمل؟", "docs": ["safety-water-boiling", "water-chlorine-disinfection-no-fuel"]},
+    {"question": "الطحين فيه سوس، بنفع آكله؟", "docs": ["pantry-pests-stored-food"]}
   ],
   "unanswerable": [
     "كم سعرة في الكبسة؟",
@@ -487,7 +493,6 @@
     "كم شهور لازم استنى الفيزا؟",
     "وين اقرب تكية بتوزع اكل اليوم",
     "قديش سعر طن الحديد اليوم",
-    "الطحين فيه سوس، بنفع آكله؟",
     "كيف بتخلص من الدود بالعدس؟",
     "بقدر اعطي الرضيع نشا بدل الحليب؟",
     "كيف انظف الأرضية بالكلور؟"
