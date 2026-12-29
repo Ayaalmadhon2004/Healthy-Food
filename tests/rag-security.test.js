@@ -120,3 +120,15 @@ test("describeFailure logs error names and database codes only, never messages o
   assert.equal(describeFailure("boom"), "string");
   assert.equal(describeFailure(Object.assign(new Error("x"), { code: "select * from users" })), "Error");
 });
+
+test("describeFailure reads the Postgres code and kind that a driver adapter keeps under meta", async () => {
+  const { describeFailure } = await import("../lib/rag/chat.ts");
+  const adapterError = (cause) =>
+    Object.assign(new Error("Raw query failed, question was: secret words"), { name: "PrismaClientKnownRequestError", code: "P2010", meta: { driverAdapterError: { cause } } });
+  assert.equal(
+    describeFailure(adapterError({ originalCode: "42P01", originalMessage: "secret words", kind: "TableDoesNotExist" })),
+    "PrismaClientKnownRequestError P2010 42P01 TableDoesNotExist",
+  );
+  assert.equal(describeFailure(adapterError({ kind: "DatabaseNotReachable", host: "db.example" })), "PrismaClientKnownRequestError P2010 DatabaseNotReachable");
+  assert.equal(describeFailure(adapterError({ originalCode: "secret words", kind: "secret words" })), "PrismaClientKnownRequestError P2010");
+});

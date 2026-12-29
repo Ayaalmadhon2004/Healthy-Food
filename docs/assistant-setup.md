@@ -2,11 +2,12 @@
 title: Assistant: free setup
 type: operation
 created: 2026-11-04
-updated: 2026-11-04
+updated: 2026-12-29
 sources:
   - code: lib/rag/providers.ts
   - code: prisma/rag-setup.sql
-verified_at: d45844d
+  - code: lib/rag/chat.ts
+verified_at: edd4a71
 ---
 
 # Nutrition assistant: free setup
@@ -45,14 +46,16 @@ See `docs/knowledge-base.md` for adding documents and `docs/assistant-evaluation
 
 ## Troubleshooting: "The assistant is not available right now"
 
-That message means retrieval failed, not that the question was refused. Find the server log line `chat: retrieval failed:` (Vercel: Logs, filter on `/api/chat`). It ends with the error name and database codes:
+That message usually means retrieval failed, not that the question was refused. Find the server log line `chat: retrieval failed:` (Vercel: Logs, filter on `/api/chat`). It holds only error names, kinds and codes, for example `KnowledgeStoreUnavailableError <- PrismaClientKnownRequestError P2010 42P01 TableDoesNotExist`. `P2010` alone only says that a query failed; read what follows it. Prisma's own `prisma:error` lines next to it carry the full database message.
 
 | Log line contains | Meaning | Fix |
 | --- | --- | --- |
-| `42P01` | table `knowledge_chunks` does not exist | run `prisma/rag-setup.sql`, then `npx prisma db push` |
-| `P1001` or `Can't reach database server` | `DATABASE_URL` missing or wrong on the host | set `DATABASE_URL` (and `DIRECT_URL`) in the host's environment variables, then redeploy |
-| `42704` or `type "vector"` | the `vector` extension is missing | `CREATE EXTENSION vector;` (rag-setup.sql) |
-| none, and the answer is "no reliable information" | the table exists but is empty | run `npm run ingest` against that database |
-| `retrieval timed out` | database too slow or unreachable from the host | check the connection string (use the pooled one on serverless) |
+| `42P01 TableDoesNotExist` | table `knowledge_chunks` does not exist | run `prisma/rag-setup.sql`, then `npx prisma db push` |
+| `DatabaseNotReachable` | `DATABASE_URL` is missing or its host or port is wrong or unreachable | set `DATABASE_URL` (and `DIRECT_URL`) in the host's environment variables, then redeploy |
+| `28P01`, `28000` or `3D000` | wrong password, user or database name | correct `DATABASE_URL`, then redeploy |
+| `42704` (`pgvector` mode) | the `vector` extension is missing | `CREATE EXTENSION vector;` (rag-setup.sql) |
+| `Error` and nothing else | usually the retrieval timeout (`RETRIEVE_TIMEOUT_MS`): database too slow to answer | check the connection string (use the pooled one on serverless) |
+
+If there is no log line and every question gets "no reliable information", the table may exist but be empty: run `npm run ingest` against that database.
 
 A preview deployment needs its own environment variables; a production-only variable is not visible to previews.

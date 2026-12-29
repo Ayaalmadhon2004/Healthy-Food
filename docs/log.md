@@ -29,3 +29,8 @@ Append-only. Newest entries at the bottom.
 ## [2026-12-27] sync | new colors, fonts and home page
 
 - `architecture/overview`: added a "Look and fonts" section.
+
+## [2026-12-29] sync | retrieval failure log, dialect words, infant feeding reply
+
+- Updated `nutrition-assistant`, `free-by-default-assistant`, `overview`, `assistant-evaluation`, `assistant-setup`.
+- The `describeFailure` change was uncommitted when these pages were checked against `edd4a71`.
