@@ -9,6 +9,7 @@
 // Colloquial words are bridged by synonyms.ts (query side, half weight); a long question backed by one passage word only
 // is capped below the cutoff (THIN_MATCH_CAP_SHARE). Intent words (diet, treatment, fast) do not count as backing.
 import { LANG_BONUS, dedupeByStem } from "@/lib/rag/fusion";
+import { asksForKitchen, kitchenFacts, kitchensInPlace } from "@/lib/rag/kitchens";
 import { dot, hashEmbed } from "@/lib/rag/ngram";
 import { normalizeArabic, stripArabicArticle, toSearchText, toTsQueryTerms } from "@/lib/rag/normalize";
 import { expandSynonyms } from "@/lib/rag/synonyms";
@@ -34,6 +35,13 @@ const THIN_COVERAGE = 1;
 const THIN_MATCH_CAP_SHARE = 0.85;
 /** Added to a recipe whose ingredients hold the foods of a "what can I cook" question. */
 const RECIPE_BOOST = 0.2;
+/** Added to a passage whose TITLE names a specific topic the visitor typed: that document is about it. */
+const TITLE_BOOST = 0.1;
+// Water and salt are in nearly every recipe, so naming them says nothing about which dish is wanted.
+const PANTRY_WORDS: ReadonlySet<string> = new Set(["ماء", "مياه", "ملح", "water", "salt"]);
+// "I only have lentils and rice" asks what to cook without saying so. Matched on normalised text.
+// https://regex101.com/?regex=(%3F%3A%D8%B9%D9%86%D8%AF%D9%8A%7C%D9%85%D8%B9%D9%8A)+(%3F%3A%D8%A7%D9%84%D8%A7%7C%D8%BA%D9%8A%D8%B1%7C%D8%A8%D8%B3)%7Conly+have&flags=u
+const ONLY_HAVE = /(?:عندي|معي|عنا) (?:الا|غير|بس)(?!\p{L})|(?<!\p{L})بس (?:عندي|معي|عنا)(?!\p{L})|\b(?:only have|have only|just have|only got)\b/u;
 const MIN_INGREDIENTS_NAMED = 2;
 // Normalised words: cooking, and the meals people name when asking what to make.
 const COOKING_WORDS = ["اطبخ", "نطبخ", "بطبخ", "طبخه", "غدا", "عشا", "cook", "recipe"];
@@ -52,10 +60,6 @@ const INTENT_WORDS: ReadonlySet<string> = new Set([
   "diet", "treat", "treatment", "lose", "gain", "build", "fast", "quickly",
   "رجيم", "علاج", "بسرعه", "سريع",
 ]);
-// Normalised words. "Where is the nearest community kitchen" is about a place, not about food advice.
-const TAKIYA_WORDS = ["تكيه", "تكايا", "تكيات"];
-const KITCHEN_WORDS = ["مطبخ", "مطابخ"];
-const PLACE_WORDS = ["وين", "ووين", "فين", "اقرب"];
 // Normalised words. Insects in stored food: whether it can be eaten must not be answered with general storage advice.
 const PEST_WORDS = ["سوس", "مسوس", "دود", "مدود", "حشرات", "weevil", "weevils", "insect", "insects", "bugs", "worms", "maggots"];
 /** A word shorter than this keeps its letters when the stemmer looks for a clitic or suffix. */
@@ -88,12 +92,15 @@ interface IndexedRow {
   vector: number[];
   /** Words of a recipe's ingredient list; empty for every other kind of passage. */
   ingredients: Set<string>;
+  titleWords: Set<string>;
 }
 
 export interface MemoryIndex {
   rows: IndexedRow[];
   df: Map<string, number>;
   averageLength: number;
+  /** Full text of split recipes by key without the part number. */
+  recipes: Map<string, string>;
 }
 
 // One Arabic clitic that is not part of the article (bi-, wa-, li-, ka-, fa-) or one English ending.
@@ -113,17 +120,35 @@ function ingredientsOf(row: IndexRow): Set<string> {
   return new Set((toSearchText("", lists).match(WORD) ?? []).map(coverageStem));
 }
 
+// A long recipe is stored as "recipe:8:en:1", ":2": matches the number of the part.
+// https://regex101.com/?regex=%5E(recipe%3A.%2B%3A(%3F%3Aar%7Cen))%3A%5Cd%2B%24
+const RECIPE_PART = /^(recipe:.+:(?:ar|en)):\d+$/;
+
+/** The whole text of every recipe that was split, so an answer never stops half way through the steps. */
+function wholeRecipes(rows: readonly IndexRow[]): Map<string, string> {
+  const lines = new Map<string, string[]>();
+  for (const row of [...rows].sort((a, b) => a.sourceKey.localeCompare(b.sourceKey, "en", { numeric: true }))) {
+    const base = RECIPE_PART.exec(row.sourceKey)?.[1];
+    if (!base) continue;
+    const kept = lines.get(base) ?? [];
+    // Each part repeats the title and the end of the part before it.
+    for (const line of row.content.split("\n")) if (!kept.some((k) => k.includes(line))) kept.push(line);
+    lines.set(base, kept);
+  }
+  return new Map([...lines].map(([base, kept]) => [base, kept.join("\n")]));
+}
+
 export function buildMemoryIndex(rows: readonly IndexRow[]): MemoryIndex {
   const indexed: IndexedRow[] = rows.map((row) => {
     const words = toSearchText(row.title, row.content).match(WORD) ?? [];
     const counts = new Map<string, number>();
     for (const word of words) counts.set(word, (counts.get(word) ?? 0) + 1);
-    return { row, words, counts, stems: new Set(words.map(coverageStem)), vector: hashEmbed(`${row.title}\n${row.content}`), ingredients: ingredientsOf(row) };
+    return { row, words, counts, stems: new Set(words.map(coverageStem)), vector: hashEmbed(`${row.title}\n${row.content}`), ingredients: ingredientsOf(row), titleWords: new Set(toSearchText("", row.title).match(WORD) ?? []) };
   });
   const df = new Map<string, number>();
   for (const { counts } of indexed) for (const word of counts.keys()) df.set(word, (df.get(word) ?? 0) + 1);
   const total = indexed.reduce((sum, r) => sum + r.words.length, 0);
-  return { rows: indexed, df, averageLength: indexed.length ? total / indexed.length : 1 };
+  return { rows: indexed, df, averageLength: indexed.length ? total / indexed.length : 1, recipes: wholeRecipes(rows) };
 }
 
 interface QueryTerm {
@@ -169,12 +194,9 @@ function isThinMatch(entry: IndexedRow, typed: readonly string[], terms: readonl
   return typed.some((term) => INTENT_WORDS.has(term)) && coverageOf(entry, topic) === 0;
 }
 
-/** Whether the question asks where to find a community kitchen; only kitchen data can answer that. */
-function asksForKitchen(question: string): boolean {
-  const words = new Set((normalizeArabic(question).match(WORD) ?? []).map(stripArabicArticle));
-  const has = (list: readonly string[]) => list.some((word) => words.has(word));
-  return (has(TAKIYA_WORDS) && has(PLACE_WORDS)) || (has(KITCHEN_WORDS) && words.has("اقرب"));
-}
+/** Kitchen names and places in the index, in Arabic and in English. */
+const TAKIYA_WORDS = ["تكيه", "تكايا", "تكيات"];
+const KITCHEN_WORDS = ["مطبخ", "مطابخ"];
 
 /** Kitchen rows, and any passage that itself speaks of community kitchens. */
 function isAboutKitchens(entry: IndexedRow): boolean {
@@ -183,14 +205,15 @@ function isAboutKitchens(entry: IndexedRow): boolean {
 
 const clamp01 = (x: number) => Math.min(1, Math.max(0, x));
 
-/** Whether the question asks what to cook. */
-function asksWhatToCook(question: string): boolean {
-  return (normalizeArabic(question).match(WORD) ?? []).map(stripArabicArticle).some((word) => COOKING_WORDS.includes(word));
+/** Whether the question asks what to cook, in words or by listing the only foods at home. */
+export function asksWhatToCook(question: string): boolean {
+  const text = normalizeArabic(question);
+  return ONLY_HAVE.test(text) || (text.match(WORD) ?? []).map(stripArabicArticle).some((word) => COOKING_WORDS.includes(word));
 }
 
 /** How many foods the question names that the recipe's ingredient list holds. */
 function ingredientsNamed(entry: IndexedRow, terms: readonly QueryTerm[]): number {
-  return new Set(terms.map((t) => coverageStem(t.term)).filter((stem) => entry.ingredients.has(stem))).size;
+  return new Set(terms.filter((t) => !PANTRY_WORDS.has(t.term)).map((t) => coverageStem(t.term)).filter((stem) => entry.ingredients.has(stem))).size;
 }
 
 /** Whether the question is about insects in food. */
@@ -216,13 +239,21 @@ export function searchMemoryIndex(index: MemoryIndex, question: string, opts: Re
   const kitchenOnly = asksForKitchen(question);
   const cooking = asksWhatToCook(question);
   const pests = asksAboutPests(question);
+  const kitchenRows = kitchenOnly ? index.rows.filter((r) => r.row.kind === "KITCHEN").map((r) => r.row) : [];
+  const inPlace = kitchensInPlace(question, kitchenRows);
+  const listed = new Set((inPlace ?? kitchenRows).map((r) => r.id));
 
   const scored: RetrievedChunk[] = index.rows.map((entry) => {
     const cosine = dot(queryVector, entry.vector);
     let relevance = relevanceOf(bm25(index, entry, terms), cosine);
     if (isThinMatch(entry, typed, terms, cosine)) relevance = Math.min(relevance, MIN_RELEVANCE * THIN_MATCH_CAP_SHARE);
     if (cooking && ingredientsNamed(entry, terms) >= MIN_INGREDIENTS_NAMED) relevance += RECIPE_BOOST;
-    if (kitchenOnly && !isAboutKitchens(entry)) relevance = 0;
+    if (typed.some((t) => SPECIFIC_TOPIC_WORDS.has(t) && entry.titleWords.has(t))) relevance += TITLE_BOOST;
+    if (kitchenOnly) {
+      // With kitchen rows the answer is the list of kitchens (of the named place); each of them is relevant.
+      if (kitchenRows.length) relevance = listed.has(entry.row.id) ? Math.max(relevance, MIN_RELEVANCE) : 0;
+      else if (!isAboutKitchens(entry)) relevance = 0;
+    }
     // Only a passage that speaks of the insects can answer; none means the assistant says it does not know.
     if (pests && !PEST_WORDS.some((word) => entry.counts.has(word))) relevance = 0;
     return {
@@ -240,8 +271,36 @@ export function searchMemoryIndex(index: MemoryIndex, question: string, opts: Re
   });
 
   scored.sort((a, b) => b.score - a.score);
-  return dedupeByStem(scored, opts.lang)
+  const ranked = dedupeByStem(scored, opts.lang)
     .filter((c) => c.score >= minScore)
-    .sort((a, b) => b.score - a.score)
-    .slice(0, topK);
+    .sort((a, b) => b.score - a.score);
+  // Without a named place, show kitchens from as many regions as fit.
+  const ordered = kitchenRows.length && !inPlace ? alternateRegions(ranked) : ranked;
+  return onePerRecipe(ordered, index.recipes).slice(0, topK);
+}
+
+/** The best kitchen of every region, then the second of every region, and so on. */
+function alternateRegions(chunks: readonly RetrievedChunk[]): RetrievedChunk[] {
+  const seen = new Map<string, number>();
+  return chunks
+    .map((chunk) => {
+      const { region } = kitchenFacts(chunk.content, chunk.lang);
+      const turn = seen.get(region) ?? 0;
+      seen.set(region, turn + 1);
+      return { chunk, turn };
+    })
+    .sort((a, b) => a.turn - b.turn)
+    .map((x) => x.chunk);
+}
+
+/** Keeps the best part of a split recipe and gives it the whole recipe's text. */
+function onePerRecipe(chunks: readonly RetrievedChunk[], recipes: ReadonlyMap<string, string>): RetrievedChunk[] {
+  const done = new Set<string>();
+  return chunks.flatMap((chunk) => {
+    const base = RECIPE_PART.exec(chunk.sourceKey)?.[1];
+    if (!base) return [chunk];
+    if (done.has(base)) return [];
+    done.add(base);
+    return [{ ...chunk, content: recipes.get(base) ?? chunk.content }];
+  });
 }
