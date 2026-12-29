@@ -32,9 +32,15 @@ function field(formData: FormData, key: string): string {
   return typeof value === "string" ? value.trim() : "";
 }
 
+const MAX_PAGE = 10_000;
+const MAX_PAGE_SIZE = 50;
+
 // 3. جلب المطابخ (مع Pagination)
 export async function getKitchensAction(page: number = 1, limit: number = 5, lang?: Lang) {
   try {
+    // Callable by anyone with any arguments: keep the page positive and the size bounded.
+    page = Math.min(Math.max(1, Math.floor(Number(page)) || 1), MAX_PAGE);
+    limit = Math.min(Math.max(1, Math.floor(Number(limit)) || 5), MAX_PAGE_SIZE);
     const skip = (page - 1) * limit;
 
     const [kitchens, totalCount] = await Promise.all([
