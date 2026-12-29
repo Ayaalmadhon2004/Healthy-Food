@@ -1,10 +1,10 @@
 // In-memory hybrid retrieval: BM25 (word evidence, rare words count more) plus hashed n-gram similarity (spelling
 // evidence). The knowledge base is a few hundred short passages, so scoring all of them per question is cheap, and it
 // needs no embedding model, no pgvector and no extra service. Pure: tests build an index from plain rows.
-// Calibration (see docs/assistant-evaluation.md and tests/eval/retrieval-cases.json): on 88 answerable questions (formal and
-// colloquial Gaza Arabic, informal English) and 38 unanswerable ones over the 29 curated documents it accepts 98% of the
-// answerable ones and rejects 92% of the others at MIN_RELEVANCE, and finds the right document in the top 3 for all 88
-// (top 1 for 82). Known misses are listed in the evaluation page. The sample is small, so treat the numbers as a sanity check.
+// Calibration (see docs/assistant-evaluation.md and tests/eval/retrieval-cases.json): on 90 answerable questions (formal and
+// colloquial Gaza Arabic, informal English) and 39 unanswerable ones over the 29 curated documents it accepts 99% of the
+// answerable ones and rejects 92% of the others at MIN_RELEVANCE, and finds the right document in the top 3 for all 90
+// (top 1 for 84). Known misses are listed in the evaluation page. The sample is small, so treat the numbers as a sanity check.
 // Colloquial words are bridged by synonyms.ts (query side, half weight); a long question backed by one passage word only
 // is capped below the cutoff (THIN_MATCH_CAP_SHARE).
 import { LANG_BONUS, dedupeByStem } from "@/lib/rag/fusion";
