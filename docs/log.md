@@ -34,3 +34,7 @@ Append-only. Newest entries at the bottom.
 
 - Updated `nutrition-assistant`, `free-by-default-assistant`, `overview`, `assistant-evaluation`, `assistant-setup`.
 - The `describeFailure` change was uncommitted when these pages were checked against `edd4a71`.
+
+## [2026-12-29] sync | iron and water chlorination documents
+
+- Updated `knowledge-base`, `nutrition-assistant`, `assistant-evaluation`. Code changes were uncommitted, so `verified_at` is unchanged.

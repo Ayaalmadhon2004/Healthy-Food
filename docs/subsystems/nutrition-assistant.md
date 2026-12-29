@@ -97,11 +97,11 @@ user or IP, then `runChat` (`lib/rag/chat.ts`) does, in order:
 > lookalikes can close the `<context>` block.
 
 > ⚠️ The in-memory retriever's calibration (`relevanceOf`, the thin-match guard and the synonym weight in
-> `lib/rag/memoryIndex.ts`) was measured on 71 answerable and 35 unanswerable questions over the 26 curated
-> documents (`tests/eval/retrieval-cases.json`): right document in the top 3 for 71 of 71 and first for 64, 90% of
-> the answerable ones accepted, 91% of the others rejected. The sample is small and some failures are real: three
+> `lib/rag/memoryIndex.ts`) was measured on 79 answerable and 39 unanswerable questions over the 28 curated
+> documents (`tests/eval/retrieval-cases.json`): right document in the top 3 for 79 of 79 and first for 72, 94% of
+> the answerable ones accepted, 92% of the others rejected. The sample is small and some failures are real: three
 > unanswerable questions are still accepted ("best diet to lose belly fat", an asthma question, "build muscle and gain
-> weight fast") because two generic words overlap, and seven answerable ones are declined. The n-gram vectors measure
+> weight fast") because two generic words overlap, and five answerable ones are declined. The n-gram vectors measure
 > shared spelling, not meaning; a truly semantic model is better where it can run. Re-measure after adding recipes,
 > tips and kitchens, and add every new failure to the cases file.
 
@@ -200,5 +200,6 @@ user or IP, then `runChat` (`lib/rag/chat.ts`) does, in order:
 > ⚠️ `@huggingface/transformers` and `onnxruntime-node` ship native binaries, so `next.config.ts` lists them
 > in `serverExternalPackages`. Remove that and the server bundle tries to pack `.node` files.
 
-> ⚠️ The curated documents were gathered from web search summaries, not full pages; their `sourceDate`
-> is the access date. Do not present them as verified quotations.
+> ⚠️ The curated documents were gathered from web search summaries, not full pages (except `iron-rich-foods-anaemia-pregnancy` and
+> `water-chlorine-disinfection-no-fuel`, read on 2026-12-29); their `sourceDate` is the access date. Do not present them
+> as verified quotations.

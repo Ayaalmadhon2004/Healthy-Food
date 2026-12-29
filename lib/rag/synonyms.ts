@@ -94,6 +94,13 @@ export const SYNONYM_RULES: readonly SynonymRule[] = [
     example: "الماي عكرة",
   },
   {
+    from: ["عالمي", "عالماي"],
+    to: ["ماء", "مياه"],
+    whenAny: ["كلور", "بحط", "أحط", "نحط"],
+    reason: "Spoken على المي written as one word (on the water). Alone, عالمي means global, so it needs chlorine or a verb of adding.",
+    example: "كم نقطة كلور بحط عالمي",
+  },
+  {
     from: ["نضيف", "نضيفة", "نضيفين"],
     to: ["نظيف", "نظيفة"],
     reason: "Levantine ض for ظ: the same word as نظيف (clean), which the water and hand-hygiene documents use.",
@@ -129,6 +136,13 @@ export const SYNONYM_RULES: readonly SynonymRule[] = [
     to: ["عكرا"],
     reason: "Cloudy water: the document has the accusative form عكرًا (إذا كان الماء عكرًا).",
     example: "الماي عكرة",
+  },
+  {
+    from: ["نقطة"],
+    to: ["نقاط", "نقطتان"],
+    whenAny: ["كلور", "الكلور"],
+    reason: "Drop: the chlorine document counts نقطتان and 10 نقاط. Only next to chlorine, since نقطة is also a health point.",
+    example: "كم نقطة كلور",
   },
   // --- Time and places ---
   {

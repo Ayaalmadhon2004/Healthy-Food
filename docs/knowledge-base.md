@@ -2,7 +2,7 @@
 title: Knowledge base: adding and verifying documents
 type: operation
 created: 2026-11-04
-updated: 2026-11-06
+updated: 2026-12-29
 sources:
   - code: scripts/ingest-knowledge.ts
   - code: lib/rag/chunking.ts
@@ -20,7 +20,7 @@ The nutrition assistant answers only from passages stored in the `KnowledgeChunk
 
 ## Status
 
-`data/knowledge/` is currently EMPTY. The session that built the ingestion could not reach any official site (who.int, unicef.org, ipcinfo.org: DNS failure, host not in the network allow-list), and the rule is to include nothing that was not read on a fetched page. Allow those hosts and fetch the pages listed under "Not verified", then add the documents.
+`data/knowledge/` holds 28 documents. Most were gathered from web search summaries (see below); the two added on 2026-12-29 were written from the fetched pages.
 
 ## Run
 
@@ -140,3 +140,14 @@ Collected the same way (web search summaries only; `sourceDate` reads "accessed 
 | `dry-food-storage-usda` | USDA FSIS shelf-stable food page | where to keep rice, flour, pasta, cans; general, not Gaza-specific, no spoilage signs |
 
 Still uncovered or only partly covered: fuel-saving cooking (no official text found), iron and vitamin A/D through food (no official text found; only the UNICEF supplement statement above), how to recognise spoiled flour, rice and lentils, a WHO/IDF statement on insulin without refrigeration (the only hit was an MSF study, not used), and the cup-feeding steps of the WHO leaflet. The salt limit (under 5 g a day for adults) is already in `safety-healthy-diet-variety`.
+
+## Gap documents added 2026-12-29 (read on the fetched page)
+
+| Document id | Source | What it says |
+| --- | --- | --- |
+| `iron-rich-foods-anaemia-pregnancy` | WHO anaemia fact sheet | iron-rich foods including legumes and dark leafy greens, vitamin C, what slows absorption, supplements via a health worker |
+| `water-chlorine-disinfection-no-fuel` | CDC "How to Make Water Safe in an Emergency" | bleach amount per litre at 1% and 5-9%, double if cloudy, 30 minutes, tablets by their label |
+
+No page was found for weevils or insects in flour, rice or legumes, or for starch or thickeners as a milk substitute, so neither is covered.
+
+> ⚠️ MedlinePlus encyclopedia pages (A.D.A.M.) carry a notice forbidding use in retrieval systems. None was used on 2026-12-29; `insulin-storage-medlineplus` still cites one.
