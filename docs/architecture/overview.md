@@ -2,7 +2,7 @@
 title: Architecture overview
 type: architecture
 created: 2026-11-04
-updated: 2026-12-27
+updated: 2026-12-29
 sources:
   - code: proxy.ts
   - code: next.config.ts
@@ -22,7 +22,7 @@ sources:
   - code: components/Navbar.tsx
   - code: tests/locales.test.js
   - code: tests/i18nRouting.test.js
-verified_at: 43022c4
+verified_at: edd4a71
 ---
 
 # Architecture overview
@@ -65,7 +65,7 @@ Read-mostly content (recipes, tips, doctors, nutrition guide) is read through `l
 
 ## PWA
 
-`next.config.ts` wraps the config with Serwist, which builds `app/sw.ts` into the worker file under `public` and is disabled in development. The worker never caches `/api/*` (network only), caches build assets and images, and for a bare navigation that fails offline falls back to a cached localized page and then the static offline page in `public`. `next.config.ts` also sets security headers and a no-cache header for the generated worker.
+`next.config.ts` wraps the config with Serwist, which builds `app/sw.ts` into the worker file under `public` and is disabled in development. The worker never caches `/api/*` (network only), caches build assets and images, and for a bare navigation that fails offline falls back to a cached localized page and then the static offline page in `public`. `next.config.ts` also sets security headers and a no-cache header for the generated worker, and keeps the embedding runtime out of the `/api/chat` function (see [[nutrition-assistant]]).
 
 > ⚠️ The generated worker file under `public` is a build artefact (git-ignored). Edit `app/sw.ts`, never the generated file, and keep API responses network-only so a shared device cannot show the previous person's data.
 

@@ -7,6 +7,10 @@ sources:
   - code: lib/rag/chat.ts
   - code: lib/rag/safety.ts
   - code: lib/rag/infantFeeding.ts
+  - code: lib/rag/types.ts
+  - code: components/assistant/types.ts
+  - code: lib/rag/extractive.ts
+  - code: tests/rag-infant-feeding.test.js
   - code: lib/rag/retrieve.ts
   - code: lib/rag/memoryIndex.ts
   - code: lib/rag/ngram.ts
@@ -33,7 +37,7 @@ sources:
   - code: components/assistant/idleTimer.ts
   - code: components/assistant/sseParser.ts
   - code: app/[lang]/assistant/loading.tsx
-verified_at: 0a5c587
+verified_at: edd4a71
 ---
 
 # Nutrition assistant (RAG)
@@ -84,20 +88,20 @@ user or IP, then `runChat` (`lib/rag/chat.ts`) does, in order:
 > The same function must build the stored `searchText` and the query terms, otherwise "المجدّرة" never
 > meets "مجدّرة". After changing normalisation, re-run `npm run ingest` so stored text is rebuilt.
 
-> ⚠️ Safety phrases in Arabic match at word starts only (`lib/rag/safety.ts:55`). A bare substring
+> ⚠️ Safety phrases in Arabic match at word starts only (`lib/rag/safety.ts:59`). A bare substring
 > match turned "اسم", "جسم" and "موسم" into emergencies. A bare leading "ب" is deliberately not allowed
 > as a prefix, so "بسم الله" stays quiet.
 
-> ⚠️ Stored passages and the question are untrusted. `clean` in `lib/rag/prompt.ts:44` strips
+> ⚠️ Stored passages and the question are untrusted. `clean` in `lib/rag/prompt.ts:50` strips
 > delimiter tags after NFKC and zero-width removal; keep that order or fullwidth and invisible-character
 > lookalikes can close the `<context>` block.
 
 > ⚠️ The in-memory retriever's calibration (`relevanceOf`, the thin-match guard and the synonym weight in
-> `lib/rag/memoryIndex.ts`) was measured on 59 answerable and 26 unanswerable questions over the 26 curated
-> documents (`tests/eval/retrieval-cases.json`): right document in the top 3 for 59 of 59 and first for 53, 92% of
-> the answerable ones accepted, 88% of the others rejected. The sample is small and some failures are real: three
+> `lib/rag/memoryIndex.ts`) was measured on 71 answerable and 35 unanswerable questions over the 26 curated
+> documents (`tests/eval/retrieval-cases.json`): right document in the top 3 for 71 of 71 and first for 64, 90% of
+> the answerable ones accepted, 91% of the others rejected. The sample is small and some failures are real: three
 > unanswerable questions are still accepted ("best diet to lose belly fat", an asthma question, "build muscle and gain
-> weight fast") because two generic words overlap, and five answerable ones are declined. The n-gram vectors measure
+> weight fast") because two generic words overlap, and seven answerable ones are declined. The n-gram vectors measure
 > shared spelling, not meaning; a truly semantic model is better where it can run. Re-measure after adding recipes,
 > tips and kitchens, and add every new failure to the cases file.
 
@@ -134,7 +138,7 @@ user or IP, then `runChat` (`lib/rag/chat.ts`) does, in order:
 > (`lib/rag/fusion.ts:13`) are estimates, not measured; tune them on real ingested data.
 
 > ⚠️ Ingest prunes stale chunks only for kinds that produced chunks in that run
-> (`lib/rag/store.ts:66`). Never call it with an empty keep-list; it refuses on purpose so a failed
+> (`lib/rag/store.ts:67`). Never call it with an empty keep-list; it refuses on purpose so a failed
 > build cannot wipe the table.
 
 > ⚠️ `isOverviewRequest` must stay narrow: it needs a guidance word (tips, advice, نصائح...) and NO topic word from
@@ -158,7 +162,12 @@ user or IP, then `runChat` (`lib/rag/chat.ts`) does, in order:
 > ⚠️ A message counts as a greeting only when EVERY word is a greeting, thanks or filler word (`greetingKind` in
 > `lib/rag/safety.ts`). Keep it that strict: "hi, how do I boil water?" must stay a question, and the emergency and
 > injection checks run before it. A new answer mode also has to be added to `MODES` in
-> `components/assistant/sseParser.ts`, or the chat client silently drops the reply.
+> `components/assistant/sseParser.ts`, or the chat client silently drops the reply. The mode union is declared twice
+> (`lib/rag/types.ts`, `components/assistant/types.ts`); `components/assistant/MessageBubble.tsx` decides how it looks.
+
+> ⚠️ The retrieval-failure log (`describeFailure` in `lib/rag/chat.ts`) prints only error names, kinds and short
+> codes, never messages or the question. With the `pg` driver adapter the Postgres code is not in `meta.code` but in
+> `meta.driverAdapterError.cause.originalCode`, and an unreachable server has only `cause.kind`. See [[assistant-setup]].
 
 > ⚠️ Chat history comes from the browser and can be forged. `lib/rag/chat.ts` declines the whole request
 > when any earlier USER turn contains an injection phrase; assistant turns are not trusted: `buildPrompt`
