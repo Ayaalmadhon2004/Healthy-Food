@@ -2,7 +2,7 @@
 title: Nutrition assistant (RAG)
 type: subsystem
 created: 2026-11-04
-updated: 2026-11-04
+updated: 2026-12-29
 sources:
   - code: lib/rag/chat.ts
   - code: lib/rag/safety.ts
@@ -68,6 +68,10 @@ user or IP, then `runChat` (`lib/rag/chat.ts`) does, in order:
   batch was gathered.
 - Default retrieval needs no embeddings. In `pgvector` mode embeddings are local (`lib/rag/embed.ts`, multilingual-e5-small);
   if the model cannot load, search degrades to full-text only. `npm run ingest` skips embedding in the default mode.
+
+> ⚠️ Vercel caps a function at 250 MB and the embedding runtime (`onnxruntime-node`) alone goes past it, so
+> `next.config.ts` leaves it out of `/api/chat` unless `RAG_RETRIEVER=pgvector` is set at build time. That mode
+> needs Vercel's large functions (`VERCEL_SUPPORT_LARGE_FUNCTIONS=1`) to deploy with the model.
 
 ## Traps
 
