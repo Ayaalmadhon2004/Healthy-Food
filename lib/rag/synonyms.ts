@@ -42,6 +42,20 @@ const FOOD_CAN_WORDS = ["تونة", "التونة", "تونا", "سردين", "�
 const REPAIR_WORDS = ["أصلح", "نصلح", "أصلحها", "تصليح", "إصلاح", "fix", "repair"] as const;
 
 export const SYNONYM_RULES: readonly SynonymRule[] = [
+  // --- A child's fever ---
+  {
+    from: ["دوا الحرارة", "دوا للحرارة", "دوا حرارة", "دواء الحرارة", "خافض حرارة", "خافض الحرارة"],
+    to: ["خافض", "حمى", "محموم", "دواء"],
+    reason: "Fever medicine: حرارة alone is also the temperature of food, so the medicine phrase names the fever document's words.",
+    example: "دوا الحرارة",
+  },
+  {
+    from: ["حرارته", "حرارتها", "مسخن", "مسخنة", "سخونة", "سخونه"],
+    to: ["حمى", "حرارة", "محموم"],
+    whenAny: CHILD_WORDS,
+    reason: "A child running a temperature: حرارته / سخونة is what the fever document calls الحمى. Only next to a child word.",
+    example: "ابني حرارته عالية",
+  },
   // --- Food safety ---
   {
     from: ["تعفن", "تعفنت", "متعفن", "متعفنة", "معفن", "فسد", "فسدت", "فاسد", "فاسدة", "خربان", "خربانة", "بايت", "بايتة"],
@@ -276,9 +290,15 @@ export const SYNONYM_RULES: readonly SynonymRule[] = [
   },
   {
     from: ["حليبي"],
-    to: ["حليبك", "الحليب", "بقلة", "زيادته"],
+    to: ["حليبك", "الحليب", "حليب", "بقلة", "قلة", "قليلا", "زيادته"],
     reason: "My milk: the breastfeeding tip addresses the mother as حليبك and speaks of قلة الحليب.",
     example: "حليبي قليل",
+  },
+  {
+    from: ["حليب كفاية", "حليب كافي"],
+    to: ["حليبك", "قليلا", "قلة"],
+    reason: "Not enough milk: the breast milk documents say قلة حليب and حليبك قليلاً.",
+    example: "ما عندي حليب كفاية",
   },
   // --- Water ---
   {

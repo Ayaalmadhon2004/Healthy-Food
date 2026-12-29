@@ -8,7 +8,7 @@ sources:
   - code: lib/rag/chunking.ts
   - code: tests/rag-chunking.test.js
   - code: data/knowledge
-verified_at: 76a6dfe
+verified_at: c5cad4f
 ---
 
 # Knowledge base (RAG)
@@ -20,7 +20,7 @@ The nutrition assistant answers only from passages stored in the `KnowledgeChunk
 
 ## Status
 
-`data/knowledge/` holds 28 documents. Most were gathered from web search summaries (see below); those added on 2026-12-29 were written from the fetched pages.
+`data/knowledge/` holds 33 documents. Most were gathered from web search summaries (see below); those added on 2026-12-29 were written from the fetched pages.
 
 ## Run
 
@@ -138,7 +138,7 @@ Collected the same way (web search summaries only; `sourceDate` reads "accessed 
 | `breastfeeding-women-micronutrients-unicef` | UNICEF (Arabic maternal nutrition page) | supplements for breastfeeding women exist; ask a health worker, no amounts |
 | `dry-food-storage-usda` | USDA FSIS shelf-stable food page | where to keep rice, flour, pasta, cans; general, not Gaza-specific, no spoilage signs |
 
-Still uncovered or only partly covered: fuel-saving cooking (no official text found), vitamin A/D through food (no official text found; iron was added on 2026-12-29), how to recognise spoiled flour, rice and lentils, insects in stored food (a pantry-pests document was removed on the owner's decision), a WHO/IDF statement on insulin without refrigeration (a CDC emergency page is used instead), and the cup-feeding steps of the WHO leaflet. The salt limit (under 5 g a day for adults) is already in `safety-healthy-diet-variety`.
+Still uncovered or only partly covered: fuel-saving cooking methods and the dangers of burning plastic for cooking (no official text found on a reachable page), vitamin A/D through food (no official text found; iron was added on 2026-12-29), how to recognise spoiled flour, rice and lentils, whether food with insects may be eaten (the USDA pages that may answer it, `www.fsis.usda.gov` and `ask.usda.gov`, are refused by the session network), a WHO/IDF statement on insulin without refrigeration (a CDC emergency page is used instead), and the cup-feeding steps of the WHO leaflet. The salt limit (under 5 g a day for adults) is already in `safety-healthy-diet-variety`.
 
 ## Gap documents added 2026-12-29 (read on the fetched page)
 
@@ -147,6 +147,23 @@ Still uncovered or only partly covered: fuel-saving cooking (no official text fo
 | `iron-rich-foods-anaemia-pregnancy` | WHO anaemia fact sheet | iron-rich foods including legumes and dark leafy greens, vitamin C, what slows absorption, supplements via a health worker |
 | `water-chlorine-disinfection-no-fuel` | CDC "How to Make Water Safe in an Emergency" | bleach amount per litre at 1% and 5-9%, double if cloudy, 30 minutes, tablets by their label |
 | `insulin-storage-medlineplus` | CDC "Managing Insulin in an Emergency" | keep cool, do not freeze, no direct heat or sun, switching with a doctor, discard afterwards. The id is historical and kept so ingestion overwrites the old rows |
+
+Also added on 2026-12-29, each from the fetched page:
+
+| Document id | Source | What it says |
+| --- | --- | --- |
+| `low-milk-supply-signs` | CDC "Newborn Breastfeeding Basics" | feed 8-12 times a day, get help, signs the baby gets enough or not |
+| `low-milk-supply-causes` | UNICEF "5 common breastfeeding problems" | common causes of low supply and how to build it |
+| `child-fever-danger-signs` | CDC flu warning signs; aspirin warning from the MedlinePlus Fever topic | no doses, no aspirin, danger signs (the CDC list is for flu) |
+| `cooking-without-gas-safety` | CDC carbon monoxide basics; no-cook food from the CDC hurricane key messages PDF | food needing no cooking, never burn fuel indoors |
+| `flour-grain-insects-usda` | USDA ARS Agriculture Handbook 500 (farm and grain-store guidance) | insects in grain and flour, keep apart, store clean; does NOT say whether it is safe to eat |
+
+The extra pages are not in `sourceUrl`: "near doors and windows" is from the CDC carbon monoxide PSA
+<https://www.cdc.gov/natural-disasters/psa-toolkit/avoiding-carbon-monoxide-poisoning.html>, "see a health worker right
+away" from <https://www.cdc.gov/natural-disasters/response/what-to-do-protect-yourself-during-a-power-outage.html>, hurricane messages
+<https://www.cdc.gov/hurricanes/media/pdfs/338199-A_NCEH_PUB_HurricaneKeyMsgs-English-508.pdf> and MedlinePlus
+<https://medlineplus.gov/fever.html>. The WHO IMCI chart booklets (`platform.who.int`, `iris.who.int`, `cdn.who.int`)
+were refused.
 
 No page was found for starch or thickeners as a milk substitute, so it is not covered.
 

@@ -60,6 +60,11 @@ const GUARDS: readonly { asked: RegExp; unless?: RegExp; warning: RegExp }[] = [
     asked: /(?:مي|ماء|مياه|ميه).*(?:مالح|بحر|بنزين|سولار|مازوت|وقود|مجاري)|(?:sea ?water|salty water|water.*(?:sea\b|salt|petrol|gasoline|diesel|fuel|sewage|chemical))/u,
     warning: /لا يجعل|لن يجعل|ليس للشرب|\b(?:never for drinking|not make water safe|make water with fuel)\b/u,
   },
+  // Fever medicine: "حرارة" is also how warm food is, so only the sentences about a feverish child are quoted.
+  {
+    asked: /(?:دوا|دواء|خافض) ?(?:ال|لل)?حراره|\b(?:fever (?:medicine|syrup)|medicine for (?:a |the )?fever)\b/u,
+    warning: /محموم|اسبرين|خافض الحراره|دواء الحراره|\b(?:aspirin|fever medicine|child with fever)\b/u,
+  },
   // Food that looks or smells spoiled, or was left out.
   {
     asked: /عفن|ريحه|ريحت|رائحه|حامض|منفوخ|منتفخ|طول الليل|فاسد|خربان|\b(?:mou?ld(?:y)?|smells?|sour|rotten|spoil(?:ed|t)|bulging|all night|overnight)\b/u,

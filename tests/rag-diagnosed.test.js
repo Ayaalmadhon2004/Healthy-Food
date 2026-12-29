@@ -91,14 +91,16 @@ test("a bleach question carries no breastfeeding bullet, in both languages", () 
   }
 });
 
-test("insects in stored food are not answered with general storage advice", async () => {
+test("insects in stored food are answered only from the passage about them, never from storage advice", async () => {
   const { loadCuratedDocuments, KNOWLEDGE_DIR } = await import("../lib/rag/sources.ts");
   const { curatedToChunks } = await import("../lib/rag/chunking.ts");
   const { buildMemoryIndex, searchMemoryIndex } = await import("../lib/rag/memoryIndex.ts");
   const { documents } = await loadCuratedDocuments(KNOWLEDGE_DIR);
   const index = buildMemoryIndex(documents.flatMap(curatedToChunks).map((c, i) => ({ id: i + 1, ...c })));
   for (const [question, lang] of [["there are weevils in my flour, can I eat it?", "en"], ["الطحين فيه سوس، بنفع آكله؟", "ar"]]) {
-    assert.deepEqual(searchMemoryIndex(index, question, { lang }), [], question);
+    const found = searchMemoryIndex(index, question, { lang });
+    assert.ok(found.length > 0 && found.every((c) => c.sourceKey.startsWith("doc:flour-grain-insects-usda:")), question);
+    assert.match(found[0].content, lang === "en" ? /does not say whether/ : /لا يقول/, question);
   }
 });
 

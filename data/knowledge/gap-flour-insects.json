@@ -1,0 +1,20 @@
+[
+  {
+    "id": "flour-grain-insects-usda",
+    "title": {
+      "ar": "السوس والحشرات في الطحين والحبوب",
+      "en": "Weevils and other insects in flour and grain"
+    },
+    "content": {
+      "ar": "السوس (weevils) وخنافس الطحين والعث ويرقاتها (الدود) حشرات تصيب الحبوب المخزنة كالقمح والأرز ومنتجاتها مثل الطحين. لا يقول هذا المصدر إن أكل طحين فيه سوس آمن أو غير آمن، فلا أستطيع أن أؤكد لك ذلك. يذكر دليل وزارة الزراعة الأمريكية للحبوب المخزنة أن الحبوب السليمة تُصاب عندما تُحفظ قرب حبوب مصابة أو في أكياس مستعملة، لذلك أبعد الكيس المصاب عن باقي الطحين والحبوب. ولمنع الإصابة خزّن الحبوب جافة في أوعية محكمة لا تدخلها القوارض، ونظّف الوعاء من البقايا قبل ملئه، وتخلّص من الفضلات والحبوب المتناثرة. وقد كُتب الدليل لمخازن الحبوب والمزارع.",
+      "en": "Weevils, flour beetles, moths and their larvae (grubs or worms) are insects that infest stored grain such as wheat and rice, and milled products such as flour. This source does not say whether eating flour with weevils is safe or unsafe, so I cannot confirm either. The US Department of Agriculture handbook on stored-grain insects says clean grain becomes infested when kept near infested grain or in used sacks, so keep an infested bag away from your other flour and grain. To prevent insects, store grain dry in tight rodent-proof containers, clean out old residue before refilling, and throw away litter and spilled grain. The handbook was written for farm and grain stores."
+    },
+    "summary": {
+      "ar": "أبعد الطحين الذي فيه سوس عن باقي الحبوب، ولا يقول المصدر إن أكله آمن أو غير آمن.",
+      "en": "Keep flour with weevils away from your other grain; the source does not say whether it is safe to eat."
+    },
+    "sourceName": "USDA ARS (Agriculture Handbook 500)",
+    "sourceUrl": "https://www.ars.usda.gov/ARSUserFiles/2863/pdfdocuments/StoredGrainInsects.pdf",
+    "sourceDate": "Revised January 1986 (accessed 2026-12-29)"
+  }
+]

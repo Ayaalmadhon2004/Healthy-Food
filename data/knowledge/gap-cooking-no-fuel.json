@@ -1,0 +1,20 @@
+[
+  {
+    "id": "cooking-without-gas-safety",
+    "title": {
+      "ar": "الطبخ بدون غاز أو وقود: السلامة أولاً",
+      "en": "Cooking without gas or fuel: safety first"
+    },
+    "content": {
+      "ar": "إذا انقطع الغاز أو الوقود، اختر أطعمة لا تحتاج طبخاً أو تحتاج القليل منه والقليل من الماء، ولها مدة حفظ طويلة، مثل المعلبات. لا تحرق الفحم داخل البيت أو الخيمة أبداً، ولا تستعمل موقد الغاز الصغير أو المشواة أو المولد في الداخل ولا قرب الأبواب والنوافذ. فهي تطلق غاز أول أكسيد الكربون الذي لا رائحة له ولا لون وقد يقتل. وأي طهي على الفحم أو نار مكشوفة يكون في الخارج. من علامات التسمم صداع ودوخة وضعف وغثيان وتقيؤ وتشوش: اخرج إلى الهواء واطلب رعاية طبية فوراً.",
+      "en": "If there is no gas or fuel, choose foods that need little or no cooking or water and keep for a long time, such as canned food. Never burn charcoal inside a home or tent, and never use a gas camp stove, grill or generator indoors or near doors and windows. They give off carbon monoxide, a gas with no smell or colour that can kill. Cook on charcoal or any open fire only outside. Signs of poisoning include headache, dizziness, weakness, upset stomach, vomiting and confusion: get into fresh air and seek medical care right away."
+    },
+    "summary": {
+      "ar": "عند انقطاع الغاز اختر أطعمة لا تحتاج طبخاً، ولا تحرق الفحم أو أي وقود داخل البيت أو الخيمة أبداً.",
+      "en": "Without gas, choose foods that need no cooking, and never burn charcoal or other fuel inside a home or tent."
+    },
+    "sourceName": "CDC",
+    "sourceUrl": "https://www.cdc.gov/carbon-monoxide/about/index.html",
+    "sourceDate": "October 26, 2026 (accessed 2026-12-29)"
+  }
+]

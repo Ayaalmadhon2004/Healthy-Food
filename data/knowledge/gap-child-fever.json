@@ -1,0 +1,20 @@
+[
+  {
+    "id": "child-fever-danger-signs",
+    "title": {
+      "ar": "حرارة الطفل ودواء الحرارة: متى تذهب إلى الطبيب",
+      "en": "A child's fever and fever medicine: when to get care"
+    },
+    "content": {
+      "ar": "لا يعطي هذا المساعد جرعات دواء الحرارة أو خافض الحرارة، فاسأل عاملاً صحياً أو صيدلياً عن الدواء المناسب لعمر طفلك ووزنه. ولا يُعطى الأسبرين للأطفال المصابين بالحمى. قدّم للطفل ما يكفي من السوائل لمنع الجفاف. أي حرارة عند رضيع عمره أقل من 12 أسبوعاً تحتاج رعاية طبية فوراً. علامات الخطر عند طفل حرارته عالية: تنفس سريع أو صعب، أو انسحاب الأضلاع مع كل نَفَس، أو ازرقاق الشفتين أو الوجه، أو ألم في الصدر. وكذلك الجفاف (لا بول لمدة 8 ساعات، فم جاف، بكاء بلا دموع)، أو عدم الانتباه وهو مستيقظ، أو التشنجات. وأيضاً حرارة فوق 40 درجة لا تنزل بخافض الحرارة، أو حمى أو سعال يتحسنان ثم يعودان أسوأ. عند ظهور أي علامة منها اطلب الرعاية الطبية فوراً. هذه العلامات من قائمة مراكز CDC لمضاعفات الإنفلونزا وليست شاملة.",
+      "en": "This assistant does not give doses of fever medicine, so ask a health worker or pharmacist which medicine suits your child's age and weight. Children with a fever should not be given aspirin. Give the child enough to drink to prevent dehydration. Any fever in a baby younger than 12 weeks needs medical care right away. Danger signs in a child with fever: fast or troubled breathing, ribs pulling in with each breath, bluish lips or face, or chest pain. Also dehydration (no urine for 8 hours, dry mouth, no tears when crying), not being alert when awake, or seizures. Also a fever above 40 C (104 F) that fever medicine does not control, or a fever or cough that improves and then returns worse. With any of these, get medical care right away. These signs are from the CDC list for flu complications and are not complete."
+    },
+    "summary": {
+      "ar": "اسأل عاملاً صحياً عن دواء الحرارة، ولا تعطِ الأسبرين لطفل محموم، وأي حرارة عند رضيع أقل من 12 أسبوعاً تحتاج رعاية فوراً.",
+      "en": "Ask a health worker about fever medicine, never give aspirin to a child with fever, and get care right away for any fever under 12 weeks old."
+    },
+    "sourceName": "CDC / MedlinePlus",
+    "sourceUrl": "https://www.cdc.gov/flu/signs-symptoms/index.html",
+    "sourceDate": "accessed 2026-12-29"
+  }
+]
