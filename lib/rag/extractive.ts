@@ -25,7 +25,7 @@ const WORD = /[\p{L}\p{N}]+/gu;
 // Words of a question that do not name its topic (normalised form). A sentence sharing only these says nothing about it.
 const FILLER_WORDS: ReadonlySet<string> = new Set([
   "اجيب", "الاقي", "بلاقي", "لازم", "بدون", "اقرب", "اليوم", "يوم", "اكل", "طريقه", "عمل", "كتير", "استني",
-  "find", "today", "near", "without", "take",
+  "find", "today", "near", "without", "take", "لو", "صار",
 ]);
 // An opening sentence must stand on its own: "After boiling, ..." answers nothing when it comes first.
 // https://regex101.com/?regex=%5E(%3F%3Aبعد%7Cكما%7Cلذلك%7CAfter%7CAlso%7CSo)(%3F!%5Cp%7BL%7D)&flags=u
@@ -49,6 +49,25 @@ const WATER = /^(?:ماء|مياه|water)$/u;
 // An amount of chlorine: matches "2 drops", "10 نقاط" and "نقطتان".
 // https://regex101.com/?regex=%5Cd%2B%5Cs*(%3F%3Adrops%3F%7Cنقاط)%7Cنقطتان&flags=iu
 const DOSE = /\d+\s*(?:drops?|نقاط)|نقطتان/iu;
+
+/**
+ * Safety guards, matched on normalised text. When the question shows a danger sign and a passage has a sentence that
+ * warns about it, only such sentences are quoted, so "rinse canned beans" or "boil it" never answers it.
+ */
+const GUARDS: readonly { asked: RegExp; unless?: RegExp; warning: RegExp }[] = [
+  // Water that boiling or chlorine cannot make safe.
+  {
+    asked: /(?:مي|ماء|مياه|ميه).*(?:مالح|بحر|بنزين|سولار|مازوت|وقود|مجاري)|(?:sea ?water|salty water|water.*(?:sea\b|salt|petrol|gasoline|diesel|fuel|sewage|chemical))/u,
+    warning: /لا يجعل|لن يجعل|ليس للشرب|\b(?:never for drinking|not make water safe|make water with fuel)\b/u,
+  },
+  // Food that looks or smells spoiled, or was left out.
+  {
+    asked: /عفن|ريحه|ريحت|رائحه|حامض|منفوخ|منتفخ|طول الليل|فاسد|خربان|\b(?:mou?ld(?:y)?|smells?|sour|rotten|spoil(?:ed|t)|bulging|all night|overnight)\b/u,
+    // How to store food so it does not spoil, and the smell of chlorinated water, are not about spoiled food.
+    unless: /خزن|احفظ|نحفظ|حفظ|كلور|\b(?:store|storing|storage|chlorine|bleach)\b/u,
+    warning: /^(?!.*(?:تسخين|reheat)).*(?:ارم|يرم|رميه|تخلص|لا تاكل|لا تحتفظ|\b(?:throw|thrown|discard|never eat|do not keep)\b)/u,
+  },
+];
 
 const KITCHEN_TEXT: Record<Lang, { intro: string; noLocation: string }> = {
   ar: {
@@ -137,14 +156,15 @@ function overlapOf(sentence: string, terms: ReadonlyMap<string, number>): number
   return count;
 }
 
-function candidatesFor(passages: readonly RetrievedChunk[], terms: ReadonlyMap<string, number>, usable: (sentence: string) => boolean): Candidate[] {
+function candidatesFor(passages: readonly RetrievedChunk[], terms: ReadonlyMap<string, number>, usable: (sentence: string) => boolean, guarded: boolean): Candidate[] {
   const all: Candidate[] = [];
   const best = Math.max(...passages.map((p) => p.score));
   passages.forEach((passage, index) => {
     if (passage.score < best * MIN_SCORE_SHARE) return;
     sentencesOf(passage).forEach((text, position) => {
       const overlap = terms.size > 0 ? overlapOf(text, terms) : 0;
-      if (usable(text) && (terms.size === 0 || overlap > 0)) all.push({ text, passage: index, position, overlap });
+      // A warning is quoted even when it shares no word with the question.
+      if (usable(text) && (guarded || terms.size === 0 || overlap > 0)) all.push({ text, passage: index, position, overlap });
     });
   });
   // Best match first; ties keep passage order, then the order inside the passage.
@@ -178,11 +198,13 @@ export function buildExtractiveAnswer({ passages, question, lang, disclaimer }: 
   const asked = normalizeArabic(question ?? "");
   const typed = toTsQueryTerms(question ?? "");
   const noBoiling = NO_BOILING.test(asked) || (typed.some((t) => CHLORINE.test(t)) && !typed.some((t) => BOIL.test(t)));
+  const guard = GUARDS.find((g) => g.asked.test(asked) && !g.unless?.test(asked) && passages.some((p) => sentencesOf(p).some((s) => g.warning.test(normalizeArabic(s)))));
   const usable = (sentence: string) => {
     const text = normalizeArabic(sentence);
+    if (guard) return guard.warning.test(text);
     return !noBoiling || !BOIL.test(text) || CHLORINE.test(text);
   };
-  const ranked = candidatesFor(passages, terms, usable);
+  const ranked = candidatesFor(passages, terms, usable, guard !== undefined);
 
   // No sentence shares a word with the question (or there was no question): fall back to the top passage's opening.
   if (ranked.length === 0) {
@@ -205,7 +227,7 @@ export function buildExtractiveAnswer({ passages, question, lang, disclaimer }: 
   const written = [...headLine];
   // How to disinfect water with chlorine is not answered without the amounts: the sentence that states them and the
   // one after it (when to use more) come first.
-  if (noBoiling && [...terms.keys()].some((t) => WATER.test(t)) && !DOSE.test(headLine.join(" "))) {
+  if (!guard && noBoiling && [...terms.keys()].some((t) => WATER.test(t)) && !DOSE.test(headLine.join(" "))) {
     const at = passages.findIndex((p) => sentencesOf(p).some((s) => DOSE.test(s)));
     if (at >= 0) {
       const sentences = sentencesOf(passages[at]);

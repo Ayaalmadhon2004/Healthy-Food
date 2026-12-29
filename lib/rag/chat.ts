@@ -141,7 +141,7 @@ export async function* runChat(req: ChatRequest, deps: ChatDeps = {}): AsyncGene
       );
       chunks = uniqueChunks(perTopic.flat().filter((c) => c.score >= MIN_RELEVANCE)).slice(0, OVERVIEW_MAX_POINTS);
     } else {
-      const found = await withTimeout(retrieve(searchQuestion, { lang, topK: RETRIEVE_TOP_K, minScore: MIN_RELEVANCE }), RETRIEVE_TIMEOUT_MS);
+      const found = await withTimeout(retrieve(searchQuestion, { latest: question, lang, topK: RETRIEVE_TOP_K, minScore: MIN_RELEVANCE }), RETRIEVE_TIMEOUT_MS);
       chunks = uniqueChunks(found.filter((c) => c.score >= MIN_RELEVANCE)).slice(0, RETRIEVE_TOP_K);
     }
   } catch (error) {

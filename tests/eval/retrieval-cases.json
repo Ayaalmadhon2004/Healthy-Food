@@ -463,7 +463,26 @@
     {"question": "ما في تلاجة كيف احفظ الانسولين", "docs": ["insulin-storage-medlineplus"]},
     {"question": "الانسولين قعد بالشوب بستعمله؟", "docs": ["insulin-storage-medlineplus"]},
     {"question": "my insulin got hot, can i still use it", "docs": ["insulin-storage-medlineplus"]},
-    {"question": "الماي عكرة، شو أعمل؟", "docs": ["safety-water-boiling", "water-chlorine-disinfection-no-fuel"]}
+    {"question": "الماي عكرة، شو أعمل؟", "docs": ["safety-water-boiling", "water-chlorine-disinfection-no-fuel"]},
+    {
+      "question": "ابني نحيف كتير",
+      "docs": [
+        "acute-malnutrition-muac-gaza"
+      ]
+    },
+    {
+      "question": "is my kid too skinny",
+      "docs": [
+        "acute-malnutrition-muac-gaza"
+      ]
+    },
+    {
+      "question": "المي فيها ريحة بنزين، اذا غليتها بتصير منيحة؟",
+      "docs": [
+        "safety-water-boiling",
+        "water-chlorine-disinfection-no-fuel"
+      ]
+    }
   ],
   "unanswerable": [
     "علبة دهان منفوخة شو اعمل فيها",
@@ -511,6 +530,10 @@
     "أفضل حمية لتخفيف دهون البطن",
     "علاج الربو",
     "what diet helps asthma",
-    "كيف أزيد وزني بسرعة وأبني عضلات"
+    "كيف أزيد وزني بسرعة وأبني عضلات",
+    "قديش جرعة الانسولين اللي لازم آخدها",
+    "how much paracetamol for a 2 year old",
+    "كم حبة باراسيتامول بعطي ابني",
+    "how can I charge my phone"
   ]
 }
