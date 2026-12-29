@@ -51,3 +51,12 @@ Append-only. Newest entries at the bottom.
 ## [2026-12-29] sync | pantry pests removed, intent words, bullet share
 
 - Updated `knowledge-base`, `nutrition-assistant`, `assistant-evaluation`. Code changes were uncommitted, so `verified_at` is unchanged.
+
+## [2026-12-29] sync | dialect emergencies, spoiled food and water guards, doses, follow-up places
+
+- Updated `nutrition-assistant`, `assistant-evaluation`. Code changes are uncommitted, so `verified_at` is the parent commit b4befc6.
+- Weevils in flour stays declined: the ars.usda.gov, medlineplus, cdc and who search found no page saying whether infested flour can be eaten.
+
+## 2026-12-29 known gaps: blood in stool, low milk, fever, fuel, weevils, emergency wording
+- Added the `blood_in_stool` fixed reply, `lib/rag/emergencySigns.ts` and five curated documents.
+- Updated [[nutrition-assistant]] and [[knowledge-base]]; verified against c5cad4f plus the uncommitted working tree.

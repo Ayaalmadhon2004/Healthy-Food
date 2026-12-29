@@ -19,7 +19,7 @@ export const MAX_SEARCH_CHARS = 840;
 // Arabic follow-up openers, matched after normalizeArabic (alef forms, ya and ta-marbuta already unified): matches
 // "وكم مرة" and "وإذا كان" (as "واذا") and "ثم ماذا", rejects "وصفة" and "وين".
 // https://regex101.com/?regex=%5E(%3F%3Aو%5Cs*(%3F%3Aكمان%7Cكم%7Cماذا%7Cاذا%7Cهل%7Cلو%7Cايش%7Cشو%7Cليش%7Cمتي%7Cكيف%7Cلماذا%7Cاين%7Cما%7Cبعدين)%7Cثم%7Cكمان%7Cطيب%7Cطب%7Cيعني)(%3F!%5B%5Cp%7BL%7D%5D)&flags=u
-const ARABIC_CUE = /^(?:و\s*(?:كمان|كم|ماذا|اذا|هل|لو|ايش|شو|ليش|متي|كيف|لماذا|اين|ما|بعدين)|ثم|كمان|طيب|طب|يعني)(?![\p{L}])/u;
+const ARABIC_CUE = /^(?:و\s*(?:كمان|كم|ماذا|اذا|ازا|هل|لو|ايش|شو|ليش|متي|كيف|لماذا|اين|ما|بعدين)|ازا|ثم|كمان|طيب|طب|يعني)(?![\p{L}])/u;
 
 // English follow-up openers: matches "And how often?" and "what about children" and "How long should it last",
 // rejects "Android phones" and "Anything else".
@@ -29,6 +29,9 @@ const ENGLISH_CUE = /^(?:and|also|then|but|so|what about|how about|what if|how o
 // "انا مرضعه شو اكل" names who is asking, so it must not be merged with a previous question about the baby.
 // https://regex101.com/?regex=%5E%D8%A7%D9%86%D8%A7+(%D9%85%D8%B1%D8%B6%D8%B9%7C%D8%AD%D8%A7%D9%85%D9%84)&flags=u
 const ABOUT_HERSELF = /^انا (?:مرضع|حامل)/u;
+
+// Words of "and how many times": they shape a follow-up but name no topic, so they do not count against it.
+const COUNTING_WORDS: ReadonlySet<string> = new Set(["كم", "وكم", "مره", "مرات", "قديش", "اديش"]);
 
 /** True when the question opens like a follow-up ("and how often", "وكم مرة", "ثم ماذا"). */
 export function hasFollowUpCue(question: string): boolean {
@@ -47,7 +50,7 @@ export function previousUserQuestion(history: ChatRequest["history"]): string | 
 /** Whether the question needs the previous one to be searchable: a fragment, or a short question that opens with a cue. */
 export function needsContext(question: string): boolean {
   if (ABOUT_HERSELF.test(normalizeArabic(question))) return false;
-  const terms = toTsQueryTerms(question).length;
+  const terms = toTsQueryTerms(question).filter((term) => !COUNTING_WORDS.has(term)).length;
   if (terms >= MIN_STANDALONE_TERMS && !hasFollowUpCue(question)) return false;
   if (terms <= MAX_FRAGMENT_TERMS) return true;
   return terms <= MAX_CUE_FOLLOWUP_TERMS && hasFollowUpCue(question);

@@ -33,12 +33,29 @@ export interface SynonymRule {
 
 const WATER_WORDS = ["مي", "المي", "للمي", "ماي", "الماي", "ميه", "المية", "ماء", "الماء", "مياه", "المياه"] as const;
 
+/** A child, as parents here write it; some rules only apply next to one. */
+const CHILD_WORDS = ["ابني", "ابنتي", "بنتي", "ولدي", "طفلي", "طفلتي", "طفل", "الطفل", "الولد", "البنت", "البيبي", "kid", "child", "baby", "son", "daughter"] as const;
+
 const FOOD_CAN_WORDS = ["تونة", "التونة", "تونا", "سردين", "السردين", "معلبات", "المعلبات", "فول", "الفول", "لحمة", "أكلها", "آكلها", "بآكلها", "باكلها"] as const;
 
 /** Repairing an appliance is not a food-safety question, so fridge and "broken" words stay unexpanded next to these. */
 const REPAIR_WORDS = ["أصلح", "نصلح", "أصلحها", "تصليح", "إصلاح", "fix", "repair"] as const;
 
 export const SYNONYM_RULES: readonly SynonymRule[] = [
+  // --- A child's fever ---
+  {
+    from: ["دوا الحرارة", "دوا للحرارة", "دوا حرارة", "دواء الحرارة", "خافض حرارة", "خافض الحرارة"],
+    to: ["خافض", "حمى", "محموم", "دواء"],
+    reason: "Fever medicine: حرارة alone is also the temperature of food, so the medicine phrase names the fever document's words.",
+    example: "دوا الحرارة",
+  },
+  {
+    from: ["حرارته", "حرارتها", "مسخن", "مسخنة", "سخونة", "سخونه"],
+    to: ["حمى", "حرارة", "محموم"],
+    whenAny: CHILD_WORDS,
+    reason: "A child running a temperature: حرارته / سخونة is what the fever document calls الحمى. Only next to a child word.",
+    example: "ابني حرارته عالية",
+  },
   // --- Food safety ---
   {
     from: ["تعفن", "تعفنت", "متعفن", "متعفنة", "معفن", "فسد", "فسدت", "فاسد", "فاسدة", "خربان", "خربانة", "بايت", "بايتة"],
@@ -48,11 +65,18 @@ export const SYNONYM_RULES: readonly SynonymRule[] = [
     example: "الأكل المبرّد تعفّن",
   },
   {
-    from: ["ثلاجة", "تلاجة", "مبرد", "مبردة", "مبردات"],
+    from: ["ثلاجة", "مبرد", "مبردة", "مبردات"],
     to: ["براد", "تبريد"],
     unlessAny: REPAIR_WORDS,
     reason: "Refrigerator and refrigerated. The documents call the fridge البراد and the cold chain التبريد; ثلاجة (Gaza: تلاجة) never appears.",
     example: "الأكل المبرّد",
+  },
+  {
+    from: ["تلاجة"],
+    to: ["براد", "تبريد", "ثلاجة"],
+    unlessAny: REPAIR_WORDS,
+    reason: "Gaza pronunciation of ثلاجة, the spelling the insulin document uses; also the البراد and التبريد of the others.",
+    example: "ما في تلاجة",
   },
   {
     from: ["أرمي", "نرمي", "أرميه", "أرميها", "ارميهم", "نرميه", "نرميها", "ترميه", "برميه", "برميها", "رميه", "رميها", "أتخلص", "نتخلص"],
@@ -110,10 +134,171 @@ export const SYNONYM_RULES: readonly SynonymRule[] = [
     example: "رز وعدس",
   },
   {
-    from: ["تونة", "تونا", "سردين"],
+    from: ["تونة", "تونا", "سردين", "معلب", "معلبة"],
     to: ["علب", "معلبات"],
     reason: "Tuna and sardines are sold in cans here, and the documents speak of العلب / المعلبات.",
     example: "علبة التونة",
+  },
+  {
+    from: ["fridge"],
+    to: ["refrigerator", "refrigerated"],
+    unlessAny: REPAIR_WORDS,
+    reason: "Same appliance as the refrigerator / refrigerated of the insulin document.",
+    example: "insulin without a fridge",
+  },
+  // --- Spoilage, contaminated water, small injuries, a child's weight ---
+  {
+    from: ["ريحة", "ريحه", "ريحته", "ريحتها", "حامض", "حامضة", "محمض"],
+    to: ["رائحة", "برائحة", "تالفة"],
+    reason: "Smell or sourness: the food-safety tips say رائحة غريبة / رائحة عفن.",
+    example: "ريحته مش منيحة",
+  },
+  {
+    from: ["عفن", "عفنة"],
+    to: ["تلف", "تالفة", "رائحة"],
+    reason: "Mould: spoiled food; the flour tip says رائحة عفن.",
+    example: "ريحته عفنة",
+  },
+  {
+    from: ["خبز", "الخبز"],
+    to: ["خبزا", "متعفنا", "تأكل"],
+    whenAny: ["عفن", "معفن", "متعفن"],
+    reason: "Mouldy bread: the tip has the accusative خبزاً متعفناً.",
+    example: "الخبز عليه عفن",
+  },
+  {
+    from: ["طول الليل", "بايت من امبارح"],
+    to: ["التالي", "تحتفظ", "الأرز", "الطعام", "المطبوخ"],
+    whenAny: ["رز", "الرز", "أرز", "لحمة", "لحم", "بيض", "طبيخ", "طبخ", "طبخت", "أكل"],
+    reason: "Left all night: the food tip says not to keep rice, meat or eggs إلى اليوم التالي.",
+    example: "الرز ضل برا طول الليل",
+  },
+  {
+    from: ["all night"],
+    to: ["overnight"],
+    reason: "Same period of time; the food tip says overnight.",
+    example: "the rice sat out all night",
+  },
+  {
+    from: ["sour", "smells", "smelly"],
+    to: ["smell"],
+    reason: "A food that smells off: the tips say strange smell.",
+    example: "the beans smell sour",
+  },
+  {
+    from: ["بحر", "البحر"],
+    to: ["مالح"],
+    whenAny: WATER_WORDS,
+    reason: "Sea water is salty water; the water tip says الماء المالح is for washing only.",
+    example: "مي البحر",
+  },
+  {
+    from: ["sea", "seawater"],
+    to: ["salty"],
+    reason: "Sea water is salty water; the water tip says salty water is for washing only.",
+    example: "water from the sea",
+  },
+  {
+    from: ["بنزين", "سولار", "مازوت"],
+    to: ["وقود"],
+    reason: "Petrol and diesel are fuel; the boiling document says boiling does not make fuel-contaminated water safe.",
+    example: "المي فيها بنزين",
+  },
+  {
+    from: ["petrol", "gasoline", "diesel"],
+    to: ["fuel"],
+    reason: "Petrol and diesel are fuel, the word of the boiling document.",
+    example: "water smells of petrol",
+  },
+  {
+    from: ["مجاري"],
+    to: ["مجهول"],
+    whenAny: WATER_WORDS,
+    reason: "Water smelling of sewage is water of unknown safety; the tip says مجهول المصدر is for washing only.",
+    example: "المي ريحتها مجاري",
+  },
+  {
+    from: ["حرق", "حرقت", "انحرق", "انحرقت"],
+    to: ["حروق"],
+    reason: "A burn: the wound tip speaks of الحروق.",
+    example: "حرقت ايده",
+  },
+  {
+    from: ["عضه", "عضة"],
+    to: ["عضات"],
+    reason: "A bite: the wound tip says عضّات الحيوانات.",
+    example: "عضه كلب",
+  },
+  {
+    from: ["نحيف", "نحيفة", "نحفان", "نحفانة", "نحف"],
+    to: ["محيط", "ذراع", "muac"],
+    whenAny: CHILD_WORDS,
+    reason: "A thin child: not a diagnosis, only the way to check one, the arm measurement (MUAC).",
+    example: "ابني نحيف",
+  },
+  {
+    from: ["skinny", "thin"],
+    to: ["muac", "arm", "circumference"],
+    whenAny: CHILD_WORDS,
+    reason: "A thin child: not a diagnosis, only the way to check one, the arm measurement (MUAC).",
+    example: "my kid is skinny",
+  },
+  {
+    from: ["وزنه", "وزنها"],
+    to: ["محيط", "ذراع", "الشهية"],
+    whenAny: CHILD_WORDS,
+    reason: "A child's weight: checked with the arm measurement; the warning-signs tip also names loss of appetite.",
+    example: "ابني نزل وزنه",
+  },
+  {
+    from: ["يعرق", "بيعرق", "بتعرق"],
+    to: ["التعرق"],
+    reason: "Sweating: the diabetes tip lists التعرق among the low-sugar signs.",
+    example: "صار يعرق",
+  },
+  {
+    from: ["يرجف", "بيرجف", "ترجف", "بترجف"],
+    to: ["الرجفة"],
+    reason: "Shaking: the diabetes tip lists الرجفة among the low-sugar signs.",
+    example: "صار يرجف",
+  },
+  {
+    from: ["مش مركز", "مش مركزة", "ملخبط"],
+    to: ["الارتباك"],
+    reason: "Confused: the diabetes tip lists الارتباك among the low-sugar signs.",
+    example: "صار مش مركز",
+  },
+  {
+    from: ["يستفرغ", "ويستفرغ", "وبيستفرغ", "بيستفرغ", "تستفرغ", "بتستفرغ", "استفراغ", "ترجيع"],
+    to: ["قيء"],
+    reason: "Vomiting, the same symptom; the documents say قيء.",
+    example: "الولد بيستفرغ",
+  },
+  {
+    from: ["يسهل", "ويسهل", "بيسهل", "وبيسهل", "تسهل", "بتسهل"],
+    to: ["اسهال"],
+    whenAny: CHILD_WORDS,
+    reason: "Having diarrhoea. Without a child word يسهل also means it makes easy.",
+    example: "ابني بيسهل",
+  },
+  {
+    from: ["مي", "المي", "ماي", "الماي", "ميه"],
+    to: ["ماء", "مياه", "سوائل"],
+    whenAny: ["اسهال", "الاسهال"],
+    reason: "Water asked about during diarrhoea is about fluids for the sick person, the word of the diarrhoea documents.",
+    example: "عنده اسهال وكم بعطيه مي",
+  },
+  {
+    from: ["حليبي"],
+    to: ["حليبك", "الحليب", "حليب", "بقلة", "قلة", "قليلا", "زيادته"],
+    reason: "My milk: the breastfeeding tip addresses the mother as حليبك and speaks of قلة الحليب.",
+    example: "حليبي قليل",
+  },
+  {
+    from: ["حليب كفاية", "حليب كافي"],
+    to: ["حليبك", "قليلا", "قلة"],
+    reason: "Not enough milk: the breast milk documents say قلة حليب and حليبك قليلاً.",
+    example: "ما عندي حليب كفاية",
   },
   // --- Water ---
   {

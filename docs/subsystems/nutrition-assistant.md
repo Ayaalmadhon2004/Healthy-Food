@@ -6,11 +6,18 @@ updated: 2026-12-29
 sources:
   - code: lib/rag/chat.ts
   - code: lib/rag/safety.ts
+  - code: lib/rag/emergencySigns.ts
+  - code: tests/rag-known-gaps.test.js
+  - ext: https://www.cdc.gov/food-safety/signs-symptoms/index.html
+  - ext: https://www.who.int/news-room/fact-sheets/detail/diarrhoeal-disease
   - code: lib/rag/infantFeeding.ts
   - code: lib/rag/types.ts
   - code: components/assistant/types.ts
   - code: lib/rag/extractive.ts
+  - code: lib/rag/kitchens.ts
+  - code: tests/rag-live-answers.test.js
   - code: tests/rag-infant-feeding.test.js
+  - code: tests/rag-safety-gaps.test.js
   - code: lib/rag/retrieve.ts
   - code: lib/rag/memoryIndex.ts
   - code: lib/rag/ngram.ts
@@ -37,7 +44,7 @@ sources:
   - code: components/assistant/idleTimer.ts
   - code: components/assistant/sseParser.ts
   - code: app/[lang]/assistant/loading.tsx
-verified_at: 76a6dfe
+verified_at: c5cad4f
 ---
 
 # Nutrition assistant (RAG)
@@ -51,7 +58,8 @@ nutrition in Gaza. Free by default: see [[free-by-default-assistant]].
 `POST /api/chat` (`app/api/chat/route.ts`) validates the body (`lib/rag/types.ts`), rate-limits per
 user or IP, then `runChat` (`lib/rag/chat.ts`) does, in order:
 
-1. **Triage** (`lib/rag/safety.ts`): emergency, out-of-scope or prompt-injection questions get a fixed
+1. **Triage** (`lib/rag/safety.ts`): emergency (including choking, swallowed batteries or poison, fumes with symptoms,
+   stroke and pregnancy danger signs), out-of-scope or prompt-injection questions get a fixed
    reply and never reach retrieval or a model. A message that is only a greeting or a thank-you gets a fixed welcome
    (mode `greeting`) the same way.
    A question about giving a baby under 6 months water, starch, herbs, juice or food gets a fixed reply (mode
@@ -60,6 +68,10 @@ user or IP, then `runChat` (`lib/rag/chat.ts`) does, in order:
    asking about her own drink stay normal questions. An age given only earlier is read from the last three user turns,
    and then the current question must point at the child ("اعطيها", "give her"). Fever or feeling cold in a newborn
    (first 28 days, WHO newborn mortality fact sheet) is an emergency.
+   Blood with diarrhoea or in the stool that no emergency rule takes gets a fixed "see a doctor now" reply (mode
+   `blood_in_stool`): the CDC food poisoning page says see a doctor and the WHO diarrhoea fact sheet says consult a
+   health professional, so it is not worded as an emergency. A child or fever with it, and the older dialect phrases
+   ("اسهال فيه دم"), stay emergencies.
 2. **Retrieve** (`lib/rag/retrieve.ts`): by default (`RAG_RETRIEVER` unset) an in-memory index (`lib/rag/memoryIndex.ts`)
    scores every passage with BM25 plus hashed character n-gram similarity (`lib/rag/ngram.ts`); no model, no pgvector.
    `RAG_RETRIEVER=pgvector` switches to the database-side hybrid search (e5 vectors plus Postgres full-text, merged by
@@ -96,21 +108,58 @@ user or IP, then `runChat` (`lib/rag/chat.ts`) does, in order:
 > match turned "اسم", "جسم" and "موسم" into emergencies. A bare leading "ب" is deliberately not allowed
 > as a prefix, so "بسم الله" stays quiet.
 
+> ⚠️ Emergency triage is keyword and stem matching (phrase lists in `lib/rag/safety.ts`, combined signs in
+> `lib/rag/emergencySigns.ts`), and it misses a lot of new wordings. On 2026-12-29, on 40 emergencies written after the
+> fixes and not tuned to, it missed 18 (45%; 33 before the fixes), with 1 false alarm in 40 everyday questions (fixed
+> afterwards). Sets written earlier and then tuned to reach 0 misses, which says nothing about the next wording. Do not
+> describe the assistant as detecting emergencies reliably.
+
+> ⚠️ In `emergencySigns.ts` most signs need two matches, `preventable` rules are skipped for prevention questions, and
+> the Arabic "cannot" stem only takes ي/ت verbs, so "ما بقدر اصحي" (about oneself) stays quiet. Loosening any of these
+> needs a matching everyday question in `tests/rag-known-gaps.test.js`.
+
+> ⚠️ "دم" also means blood pressure and anaemia, and beetroot colours stool: `NOT_BLOOD` in `lib/rag/safety.ts` removes
+> those before the blood-in-stool match.
+
+> ⚠️ Fever medicine has its own guard and synonym rule: "حرارة" is also food temperature, and without them the answer
+> quoted how long cooked food may stay out.
+
 > ⚠️ Stored passages and the question are untrusted. `clean` in `lib/rag/prompt.ts:50` strips
 > delimiter tags after NFKC and zero-width removal; keep that order or fullwidth and invisible-character
 > lookalikes can close the `<context>` block.
 
 > ⚠️ The in-memory retriever's calibration (`relevanceOf`, the thin-match guard and the synonym weight in
-> `lib/rag/memoryIndex.ts`) was measured on 85 answerable and 46 unanswerable questions over the 28 curated
-> documents (`tests/eval/retrieval-cases.json`): right document in the top 3 for 84 of 85 and first for 79, 84 of the
-> answerable ones accepted, all 46 others rejected. The sample is small and the guards were tuned on it, so new
-> off-topic questions can still get through,
-> and one answerable question is declined ("is my kid too skinny": a symptom is deliberately not mapped to a condition). The n-gram vectors measure
+> `lib/rag/memoryIndex.ts`) was measured on 88 answerable and 50 unanswerable questions over the then 28 curated
+> documents (`tests/eval/retrieval-cases.json`): right document in the top 3 for all 88 and first for 83, all
+> answerable ones accepted, all 50 others rejected. The sample is small and the guards were tuned on it, so new
+> off-topic questions can still get through.
+> The n-gram vectors measure
 > shared spelling, not meaning; a truly semantic model is better where it can run. Re-measure after adding recipes,
 > tips and kitchens, and add every new failure to the cases file.
 
+> ⚠️ A thin child is not a diagnosis. نحيف, skinny and thin (only next to a child word) lead to the arm-measurement
+> (MUAC) passages through `lib/rag/synonyms.ts`, never to a statement that this child is malnourished. "ضعيفة ونحيفة"
+> together is still declined.
+
+> ⚠️ Medicine doses are declined before generation (`asksForDose` in `lib/rag/memoryIndex.ts`): no source holds them.
+> Chlorine, water and rehydration amounts are excepted. The pgvector path lacks this rule.
+
+> ⚠️ Safety guards (`GUARDS` in `lib/rag/extractive.ts`): a question about spoiled or left-out food, or sea, sewage or
+> fuel water, quotes only warning sentences, so "rinse canned beans", "reheat" or "boil it" never answers it. Storage
+> and chlorine questions are excluded from the spoilage guard. The water guard comes first ("smells of diesel").
+
+> ⚠️ A follow-up that names a place replaces the earlier place: the retriever gets the current question as
+> `RetrieveOptions.latest` and filters kitchens by it before the merged text (`lib/rag/memoryIndex.ts`).
+
+> ⚠️ Triage rules in Arabic are mostly third person ("مش عم يصحى", not "اصحى") so tiredness is not an emergency; "شرق"
+> also means east and "سم" starts سمك, so both need their phrase. Low blood sugar signs are deliberately NOT an
+> emergency: the emergency reply says not to treat with food, and the diabetes tip says to take sugar at once.
+
+> ⚠️ Changing `STOPWORDS` (`lib/rag/normalize.ts`) changes stored `searchText`: re-run `npm run ingest`.
+
 > ⚠️ A question naming insects (`PEST_WORDS` in `lib/rag/memoryIndex.ts`) is answered only by a passage that speaks of
-> them. No curated document does, so it is declined rather than given flour-storage advice. The pgvector path lacks this rule.
+> them. Only `flour-grain-insects-usda` does; it says that its source does not tell whether the food is safe to eat, so
+> keep that sentence. The pgvector path lacks this rule.
 
 > ⚠️ Thin-match guard (`memoryIndex.ts`): when a question has three or more content terms and a passage covers at most
 > one of them, its score is capped just under `MIN_RELEVANCE` unless the n-gram cosine is strong. That is what rejects
@@ -129,6 +178,16 @@ user or IP, then `runChat` (`lib/rag/chat.ts`) does, in order:
 > every rare word accepted up to four more unanswerable questions); "where is the nearest takiya" is answered only from
 > kitchen rows or passages that name kitchens (in-memory retriever only); repair words stop the fridge and "broken"
 > synonyms.
+
+> ⚠️ Kitchen questions (`lib/rag/kitchens.ts`) are answered as a list: name, location with region, distribution time,
+> then the live-page line once. The app has no visitor location, so nothing is called nearest. A named neighbourhood or
+> region filters the rows (in-memory retriever only); bare "غزة"/"Gaza" means the whole Strip and does not filter. The
+> lines are read back by the labels `kitchenToChunks` writes.
+
+> ⚠️ The key-less generator drops boil-only sentences when the question names chlorine or rules boiling out, then puts
+> the drop amounts first, and skips a bullet whose words are mostly written already (`REPEATED_SHARE`,
+> `RESTATED_SHARE` in `lib/rag/extractive.ts`). A recipe question gets the whole recipe: split parts are joined by
+> `searchMemoryIndex`. Test these with seed data too (`tests/helpers/seedChunks.mjs`).
 
 > ⚠️ Recipe boost (`memoryIndex.ts`): a question that asks what to cook and names at least two foods in a recipe's
 > ingredient line adds `RECIPE_BOOST` to that recipe. The ingredient line is found by the label `recipeToChunks` writes

@@ -1,0 +1,38 @@
+[
+  {
+    "id": "low-milk-supply-signs",
+    "title": {
+      "ar": "قلة حليب الأم: هل يأخذ طفلك ما يكفيه؟",
+      "en": "Low breast milk: is the baby getting enough?"
+    },
+    "content": {
+      "ar": "إذا كان حليبك قليلاً أو خفتِ أنه لا يكفي، أرضعي كثيراً (8 إلى 12 مرة خلال 24 ساعة) واطلبي المساعدة من عامل صحي أو مختصة رضاعة بأسرع ما يمكن. من علامات أن طفلك يأخذ ما يكفيه: تسمعين أو ترينه يبلع، ويبدو مرتاحاً بعد الرضعة، ويزداد وزنه، ويبلل الحفاضات ويتبرز خلال اليوم. ومن علامات أنه قد لا يأخذ ما يكفي: يرضع أقل من 8 مرات في اليوم أغلب الأيام، أو لا يُسمع بلعه، أو يصعب عليه التمسك بالثدي. وكذلك إذا بقي منزعجاً بعد الرضاعة، أو بلل أقل من ست حفاضات في اليوم بعد الأيام الأربعة الأولى.",
+      "en": "If your breast milk is low or you fear it is not enough, breastfeed often (8 to 12 times in 24 hours) and see a health worker or lactation support provider as soon as you can. Signs the baby is getting enough: you can see or hear swallowing, the baby seems content after a feed, gains weight steadily, and has wet and dirty nappies through the day. Signs the baby might not be getting enough: fewer than 8 feeds a day on most days, no swallowing you can see or hear, or trouble staying latched. Also fussiness after feeding, or fewer than six wet nappies a day after the first four days of life."
+    },
+    "summary": {
+      "ar": "إذا كان حليبك قليلاً فأرضعي كثيراً (8 إلى 12 مرة خلال 24 ساعة) واطلبي المساعدة من عامل صحي بأسرع ما يمكن.",
+      "en": "If your breast milk is low, breastfeed often (8 to 12 times in 24 hours) and see a health worker as soon as you can."
+    },
+    "sourceName": "CDC",
+    "sourceUrl": "https://www.cdc.gov/infant-toddler-nutrition/breastfeeding/newborn-basics.html",
+    "sourceDate": "October 18, 2024 (accessed 2026-12-29)"
+  },
+  {
+    "id": "low-milk-supply-causes",
+    "title": {
+      "ar": "كيف تزيدين إدرار الرضاعة",
+      "en": "Why breast milk runs low and how to build supply"
+    },
+    "content": {
+      "ar": "تذكر اليونيسف أن من الأسباب الشائعة لقلة الإدرار: تأخر بدء الرضاعة، وقلة ملامسة الجلد للجلد، وضعف التقام الثدي، والإرضاع في مواعيد ثابتة، وقصر الرضعات أو قلتها، وعدم الإرضاع ليلاً. ولزيادة إدرار الحليب: لامسي جلده بجلدك، وأرضعيه كلما أظهر علامات الجوع ليلاً ونهاراً، وأبقيه قريباً منك، واطلبي من مختصة المساعدة في وضعية الإرضاع، ولا تضيفي أي رضعات أخرى إلا إذا رأى العامل الصحي أن ذلك ضروري طبياً.",
+      "en": "UNICEF says common causes of low milk supply include a late start to breastfeeding, little skin-to-skin contact, poor attachment, feeding at fixed times, short or infrequent feeds and no night feeding. To increase your breast milk: hold the baby skin to skin, feed whenever the baby shows hunger, day and night, keep the baby close, ask a skilled person to check attachment, and do not add other milk unless a health worker says it is medically necessary."
+    },
+    "summary": {
+      "ar": "لزيادة إدرار الحليب أرضعي الرضيع كلما أظهر علامات الجوع ليلاً ونهاراً واطلبي المساعدة في وضعية الإرضاع.",
+      "en": "To build milk supply, feed whenever the baby shows hunger, day and night, and ask a skilled person to check attachment."
+    },
+    "sourceName": "UNICEF",
+    "sourceUrl": "https://www.unicef.org/parenting/food-nutrition/5-common-breastfeeding-problems",
+    "sourceDate": "accessed 2026-12-29"
+  }
+]
