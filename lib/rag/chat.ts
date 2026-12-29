@@ -8,7 +8,7 @@ import { OVERVIEW_MAX_POINTS, OVERVIEW_TOPICS, isOverviewRequest } from "@/lib/r
 import { generate as defaultGenerate } from "@/lib/rag/providers";
 import type { AnswerGenerator } from "@/lib/rag/generate";
 import { buildPrompt, uniqueChunks } from "@/lib/rag/prompt";
-import { hasInjection, triage } from "@/lib/rag/safety";
+import { emergencyKind, hasInjection, isLowSugar, triage } from "@/lib/rag/safety";
 import type { ChatEvent, ChatRequest, Citation, Lang, RetrieveOptions, RetrievedChunk } from "@/lib/rag/types";
 
 /** How many earlier user turns triage may read for a baby's age. */
@@ -101,7 +101,12 @@ export async function* runChat(req: ChatRequest, deps: ChatDeps = {}): AsyncGene
   const recentUserTurns = history.filter((turn) => turn.role === "user").slice(-RECENT_USER_TURNS).map((turn) => turn.content);
   const verdict = triage(question, lang, recentUserTurns);
   if (verdict === "emergency") {
-    yield* fixedReply("emergency", `${m.emergency}\n\n${m.emergencyDoctors}`);
+    yield* fixedReply("emergency", emergencyKind(question) === "self_harm" ? m.selfHarm : `${m.emergency}\n\n${m.emergencyDoctors}`);
+    return;
+  }
+  // Low blood sugar needs sugar right away, which the general emergency reply does not say.
+  if (verdict !== "out_of_scope" && isLowSugar(question)) {
+    yield* fixedReply("emergency", `${m.lowSugar}\n\n${m.emergencyDoctors}`);
     return;
   }
   if (verdict === "blood_in_stool") {
