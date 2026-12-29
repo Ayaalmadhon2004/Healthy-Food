@@ -7,7 +7,7 @@ import AddKitchenModal from "@/components/dashboard/AddKitchenModal";
 import type { KitchenView } from "@/lib/types";
 import { useLanguage } from "@/context/LanguageContext"; 
 // استيراد أيقونات إضافية لتمييز القسم الجديد
-import { Phone, Users, Info } from "lucide-react";
+import { Users, Info } from "lucide-react";
 
 export default function OrganizationPage({ searchParams }: { searchParams: Promise<{ page?: string }> }) {
   const params = use(searchParams);
@@ -41,15 +41,13 @@ export default function OrganizationPage({ searchParams }: { searchParams: Promi
       title: "إدارة المطابخ", 
       desc: "إدارة وتعديل وحذف المطابخ التابعة لمؤسستك.",
       statsTitle: "نظرة عامة على البيانات",
-      capacityLabel: "إجمالي السعة",
-      contactLabel: "دعم فني"
+      capacityLabel: "إجمالي السعة"
     },
     en: { 
       title: "Kitchen Management", 
       desc: "Manage, edit, and delete your kitchens.",
       statsTitle: "Data Overview",
-      capacityLabel: "Total Capacity",
-      contactLabel: "Technical Support"
+      capacityLabel: "Total Capacity"
     }
   };
   
@@ -73,7 +71,7 @@ export default function OrganizationPage({ searchParams }: { searchParams: Promi
 
       {/* 2. قسم معلومات التواصل والسعة السريع (اختياري كـ Dashboard Cards) */}
       {!isLoading && (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 gap-4">
           <div className="bg-emerald-50 border border-emerald-100 p-5 rounded-3xl flex items-center gap-4">
             <div className="bg-emerald-600 p-3 rounded-lg text-white">
               <Users size={24} />
@@ -83,16 +81,6 @@ export default function OrganizationPage({ searchParams }: { searchParams: Promi
               <h3 className="text-emerald-900 font-black">
                 {isAr ? "يتم عرض السعة والاتصال لكل مطبخ في الجدول أدناه" : "Capacity and contact are listed in the table below"}
               </h3>
-            </div>
-          </div>
-          
-          <div className="bg-blue-50 border border-blue-100 p-5 rounded-3xl flex items-center gap-4">
-            <div className="bg-blue-600 p-3 rounded-lg text-white">
-              <Phone size={24} />
-            </div>
-            <div>
-              <p className="text-blue-800 text-xs font-bold uppercase">{currentT.contactLabel}</p>
-              <h3 className="text-blue-900 font-black">059XXXXXXX</h3>
             </div>
           </div>
         </div>
