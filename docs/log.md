@@ -42,3 +42,8 @@ Append-only. Newest entries at the bottom.
 ## [2026-12-29] sync | pantry pests document, amount and no-gas questions
 
 - Updated `knowledge-base`, `nutrition-assistant`. Code changes were uncommitted, so `verified_at` is unchanged.
+
+## [2026-12-29] sync | stale pages brought to 76a6dfe
+
+- Corrected `nutrition-assistant`, `knowledge-base` (ingest does prune), `assistant-evaluation`, `environment-variables`, `npm-scripts-and-ci`, `local-setup-and-deploy`.
+- `assistant-setup`, `free-by-default-assistant`, `overview`: checked, no body change.

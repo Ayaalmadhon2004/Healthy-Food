@@ -2,7 +2,7 @@
 title: Local setup and deploy
 type: operation
 created: 2026-11-04
-updated: 2026-11-04
+updated: 2026-12-29
 sources:
   - code: README.md
   - code: .env.example
@@ -11,7 +11,7 @@ sources:
   - code: prisma/rag-setup.sql
   - code: app/api/cron/keep-alive/route.ts
   - code: next.config.ts
-verified_at: 496a084
+verified_at: 76a6dfe
 ---
 
 # Local setup and deploy
@@ -33,7 +33,7 @@ Assistant-specific setup is in `docs/assistant-setup.md`; variable meanings are 
 
 ## Deploy
 
-The README targets Vercel with Supabase PostgreSQL; the repo has no Vercel config file (unverified how the platform is configured beyond the README). On Vercel the production URL is detected automatically for canonical links. Set `CRON_SECRET` and the Supabase variables in the platform.
+The README targets Vercel with Supabase PostgreSQL; the repo has no Vercel config file (unverified how the platform is configured beyond the README). On Vercel the production URL is detected automatically for canonical links. Set `CRON_SECRET` and the Supabase variables in the platform. `RAG_RETRIEVER` is also read at build time (`next.config.ts`); see [[nutrition-assistant]] before setting it to `pgvector`.
 
 ## Keep-alive route
 
