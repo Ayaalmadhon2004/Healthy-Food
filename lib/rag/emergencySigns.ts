@@ -102,7 +102,7 @@ export const SIGN_RULES: readonly SignRule[] = [
   // Breathing
   { all: [re("", "gasping|wheez[a-z]* (?:badly|a lot)|(?:can't|cannot) (?:talk|speak) (?:for|because of) (?:breath|wheez)|(?:wheez|breath)[^.]*(?:can't|cannot) (?:talk|speak)")] },
   // Self-harm
-  { all: [re("(?:اخلص|اتخلص) من حياتي|(?:ما|مش) (?:عاد )?(?:بدي|حابب|حابه) (?:اعيش|ضل عايش)|بدي (?:اموت|انهي حياتي)|اذي حالي|اقتل حالي", "(?:don't|do not) want to (?:live|be alive)|end it all|take my (?:own )?life|no reason to live")] },
+  { all: [re("(?:اخلص|اتخلص) من حياتي|(?:ما|مش) (?:عاد )?(?:بدي|حابب|حابه) (?:اعيش|ضل عايش)|بدي (?:اموت|انهي حياتي)|اذي حالي|اقتل حالي", "(?:don't|do not) want to (?:live|be alive)|end it all|take my (?:own )?life|no reason to live")], not: re("اموت من (?:ال)?(?:جوع|ضحك|برد|تعب|شوب|حر|خوف)", "") },
   // Cannot wake, swallow or come round
   { all: [cannot("فيق|صحي|صحصح|بلع", "wake|swallow|come round|come to|wake up properly"), PERSON] },
   // Fell or was hurt and cannot get up or move; an old person's hip
