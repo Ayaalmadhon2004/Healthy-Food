@@ -42,8 +42,12 @@ function holds(words: readonly string[], phrase: string): boolean {
   return wanted.length > 0 && words.some((_, start) => wanted.every((w, i) => words[start + i] !== undefined && same(words[start + i], w)));
 }
 
+// Free food, or having none: the kitchens are what the app has for that. Matched on normalised text.
+const NO_FOOD = /(?<![\u0621-\u064A])(?:ال)?(?:اكل|طعام|وجبات) (?:ال)?(?:مجاني|مجانا|ببلاش)|(?:ما (?:عنا|عندنا|عندي|معنا|معي|في عنا)|مفيش(?: عنا| عندنا)?) (?:اي )?(?:اكل|طعام)(?![\u0621-\u064A])|ما (?:اكلت|اكلنا) (?:اشي )?من (?:[0-9]+ )?(?:يوم|يومين|ايام|امبارح|مبارح)|\b(?:i|we) (?:have|got) no food\b|\b(?:haven't|have not) eaten (?:in|for) [a-z0-9]+ days\b/u;
+
 /** Whether the question asks where to find a community kitchen; only kitchen data can answer that. */
 export function asksForKitchen(question: string): boolean {
+  if (NO_FOOD.test(normalizeArabic(question))) return true;
   const words = new Set(wordsOf(question).map(stripArabicArticle).flatMap((w) => [w, w.replace(PREFIX, "")]));
   const has = (list: readonly string[]) => list.some((word) => words.has(word));
   if (has(TAKIYA_WORDS)) return has(WHERE_WORDS) || REGIONS.some((r) => r.names.some((name) => holds(wordsOf(question), name)));

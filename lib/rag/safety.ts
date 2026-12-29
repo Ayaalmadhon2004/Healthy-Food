@@ -247,8 +247,11 @@ const FILLER_WORDS = new Set([
   "يا", "و", "الله", "من", "فضلك", "كيف", "شو", "ايش", "جدا", "كتير", "لك", "ليك", "عليك", "بك", "مساعد",
 ]);
 const MAX_GREETING_WORDS = 8;
+// The whole message asks what the assistant is or does, which the welcome answers.
+const ASKS_CAPABILITY = /^(?:(?:مرحبا|هلا|السلام عليكم|hi|hello|hey) )?(?:(?:شو|ايش|بشو|كيف) (?:(?:ممكن )?بتقدر|تقدر|ممكن|فيك) (?:(?:ان )?تساعدني|تعمل|تفيدني)(?: فيه)?|(?:مين|من) (?:انت|حضرتك)|شو انت|what can you (?:do|help(?: me)?(?: with)?)|who are you|what are you|how can you help(?: me)?)$/;
 
 function greetingKind(text: string): "greeting" | "thanks" | null {
+  if (ASKS_CAPABILITY.test(text)) return "greeting";
   const words = text.replace(/'/g, "").split(" ").filter(Boolean);
   if (words.length === 0 || words.length > MAX_GREETING_WORDS) return null;
   if (!words.every((w) => GREETING_WORDS.has(w) || THANKS_WORDS.has(w) || FILLER_WORDS.has(w))) return null;

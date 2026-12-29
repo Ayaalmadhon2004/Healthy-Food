@@ -527,7 +527,45 @@ export const SYNONYM_RULES: readonly SynonymRule[] = [
     reason: "Gaza بنتي مسهلة means my daughter has diarrhoea. Next to a medicine word مسهلة is a laxative, so it stays.",
     example: "بنتي مسهلة",
   },
+  {
+    from: ["ضغطي", "ضغطه", "ضغطها"],
+    to: ["ضغط"],
+    reason: "My/his/her blood pressure: possessive forms of ضغط, the word of the hypertension document.",
+    example: "ضغطي عالي",
+  },
+  {
+    from: ["مي", "المي"],
+    to: ["ماء", "مياه"],
+    reason: "Dialect for water, the same word as ماي and ميه above.",
+    example: "كيف أنقي المي",
+  },
+  {
+    from: ["انقي", "ننقي", "بنقي", "انضف"],
+    to: ["تنقيه", "تعقيم"],
+    reason: "I purify: verb forms of تنقية, which the water passages call تعقيم as well.",
+    example: "كيف أنقي المي",
+  },
+  {
+    from: ["سخن", "سخنه"],
+    to: ["حراره", "حمي"],
+    whenAny: ["ابني", "بنتي", "ولد", "الولد", "البنت", "طفل", "طفلي", "طفلتي", "رضيع", "البيبي", "جسمه", "جسمها"],
+    reason: "A child who is سخن has a fever. Alone, سخن is also hot water or food, so it needs a child word.",
+    example: "الولد سخن",
+  },
+  {
+    from: ["عالي"],
+    to: ["مرتفع", "ارتفاع"],
+    whenAny: ["ضغط", "ضغطي", "ضغطه", "ضغطها", "الضغط"],
+    reason: "High blood pressure: the document says مرتفع. Only next to a pressure word.",
+    example: "ضغطي عالي",
+  },
   // --- English ---
+  {
+    from: ["mujadara", "mujadarah", "mejadra", "mujaddarah"],
+    to: ["mujaddara"],
+    reason: "Other English spellings of the same dish name.",
+    example: "calories in mujadara",
+  },
   {
     from: ["diarrhea", "the runs", "loose stool", "loose stools", "loose motions"],
     to: ["diarrhoea"],
@@ -645,8 +683,10 @@ export function expandSynonyms(question: string): string[] {
   const present = new Set(words);
   const expanded: string[] = [];
   for (let i = 0; i < words.length; i++) {
-    for (const rule of COMPILED.get(words[i]) ?? []) {
-      if (!rule.phrase.every((word, offset) => words[i + offset] === word)) continue;
+    // "ونحيف" is "and thin": a joined و is dropped when the word as typed has no rule.
+    const first = COMPILED.has(words[i]) || !/^و.{3,}$/u.test(words[i]) ? words[i] : words[i].slice(1);
+    for (const rule of COMPILED.get(first) ?? []) {
+      if (!rule.phrase.every((word, offset) => (offset ? words[i + offset] : first) === word)) continue;
       if (rule.whenAny && ![...rule.whenAny].some((word) => present.has(word))) continue;
       if (rule.unlessAny.some((word) => present.has(word))) continue;
       for (const word of rule.to) if (!present.has(word) && !expanded.includes(word)) expanded.push(word);
