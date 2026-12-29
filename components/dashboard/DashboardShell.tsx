@@ -18,14 +18,14 @@ export default function DashboardShell({ children }: { children: ReactNode }) {
 
   return (
     <div 
-      className="flex h-screen bg-paper" 
+      className="flex flex-col md:flex-row md:h-screen bg-paper" 
       dir={lang === "ar" ? "rtl" : "ltr"}
     >
       <Sidebar userRole={realRole} lang={lang} />
       
-      <div className="flex-1 overflow-y-auto">
+      <div className="flex-1 min-w-0 md:overflow-y-auto">
         {loading ? (
-          <div className="flex items-center justify-center h-full">
+          <div className="flex items-center justify-center h-full min-h-[50vh]">
             <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-olive-600"></div>
           </div>
         ) : (

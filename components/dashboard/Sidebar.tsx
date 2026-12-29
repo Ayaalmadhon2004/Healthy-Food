@@ -33,13 +33,12 @@ export default function Sidebar({ userRole, lang }: { userRole?: string | null; 
   const filteredItems = menuItems.filter(item => item.roles.includes(normalizedRole));
 
   return (
-    <aside 
-      className={`w-60 h-screen bg-paper p-4 flex flex-col gap-1 ${
-        isAr ? "border-l text-right" : "border-r text-left"
-      }`} 
+    <aside
+      className="shrink-0 w-full md:w-60 md:h-screen bg-paper p-2 md:p-4 flex flex-row flex-wrap md:flex-col md:flex-nowrap gap-1 border-b md:border-b-0 md:border-e text-start"
       dir={isAr ? "rtl" : "ltr"}
+      aria-label={t.menu}
     >
-      <div className="mb-2 px-3 py-2 text-sm font-medium text-ink-mute">
+      <div className="hidden md:block mb-2 px-3 py-2 text-sm font-medium text-ink-mute">
         {t.menu}
       </div>
       
@@ -49,7 +48,7 @@ export default function Sidebar({ userRole, lang }: { userRole?: string | null; 
           <Link
             key={item.href}
             href={item.href}
-            className={`flex items-center gap-3 px-3 py-2.5 rounded-md transition-colors font-medium group ${
+            className={`shrink-0 whitespace-nowrap flex items-center gap-3 px-3 py-2.5 rounded-md transition-colors font-medium group ${
               isActive 
                 ? "bg-olive-100 text-olive-900" 
                 : "text-ink-soft hover:bg-paper-deep hover:text-ink"
