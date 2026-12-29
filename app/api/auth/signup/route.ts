@@ -67,8 +67,10 @@ export async function POST(req: Request) {
       })
 
     if (authError || !auth.user) {
+      // The provider's own text is English and can describe internals: log it, answer in the visitor's language.
+      console.error("Signup auth provider error:", authError?.message);
       return NextResponse.json(
-        { error: authError?.message || m.authProviderError },
+        { error: m.authProviderError },
         { status: 400 }
       );
     }
