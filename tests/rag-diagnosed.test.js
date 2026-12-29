@@ -32,7 +32,8 @@ test("a short waiting-time follow-up is searched with the water question before 
   const history = [{ role: "user", content: "كيف أعقم المي" }];
   const merged = buildSearchQuestion("طيب وقديش لازم استنى", history);
   assert.equal(merged, "كيف أعقم المي طيب وقديش لازم استنى");
-  assert.equal(search(merged)[0]?.sourceKey, "doc:safety-water-boiling:ar");
+  // The chlorine document is the one that states a waiting time.
+  assert.equal(search(merged)[0]?.sourceKey, "doc:water-chlorine-disinfection-no-fuel:ar");
 });
 
 test("a broken fridge to repair is not a food question", () => {

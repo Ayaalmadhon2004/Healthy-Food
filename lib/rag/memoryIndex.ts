@@ -1,10 +1,10 @@
 // In-memory hybrid retrieval: BM25 (word evidence, rare words count more) plus hashed n-gram similarity (spelling
 // evidence). The knowledge base is a few hundred short passages, so scoring all of them per question is cheap, and it
 // needs no embedding model, no pgvector and no extra service. Pure: tests build an index from plain rows.
-// Calibration (see docs/assistant-evaluation.md and tests/eval/retrieval-cases.json): on 59 answerable questions (formal and
-// colloquial Gaza Arabic, informal English) and 26 unanswerable ones over the curated documents it accepts 92% of the
-// answerable ones and rejects 88% of the others at MIN_RELEVANCE, and finds the right document in the top 3 for all 59
-// (top 1 for 53). Known misses are listed in the evaluation page. The sample is small, so treat the numbers as a sanity check.
+// Calibration (see docs/assistant-evaluation.md and tests/eval/retrieval-cases.json): on 79 answerable questions (formal and
+// colloquial Gaza Arabic, informal English) and 39 unanswerable ones over the 28 curated documents it accepts 94% of the
+// answerable ones and rejects 92% of the others at MIN_RELEVANCE, and finds the right document in the top 3 for all 79
+// (top 1 for 72). Known misses are listed in the evaluation page. The sample is small, so treat the numbers as a sanity check.
 // Colloquial words are bridged by synonyms.ts (query side, half weight); a long question backed by one passage word only
 // is capped below the cutoff (THIN_MATCH_CAP_SHARE).
 import { LANG_BONUS, dedupeByStem } from "@/lib/rag/fusion";
@@ -35,7 +35,7 @@ const THIN_MATCH_CAP_SHARE = 0.85;
  * Words specific enough to name the topic alone: a passage that shares one of them (typed, not a synonym) is not a thin
  * match. A short reviewed list on purpose: exempting every rare word accepted up to four more of the unanswerable cases.
  */
-const SPECIFIC_TOPIC_WORDS: ReadonlySet<string> = new Set(["انسولين", "insulin", "حديد", "iron"]);
+const SPECIFIC_TOPIC_WORDS: ReadonlySet<string> = new Set(["انسولين", "insulin"]);
 // Normalised words. "Where is the nearest community kitchen" is about a place, not about food advice.
 const TAKIYA_WORDS = ["تكيه", "تكايا", "تكيات"];
 const KITCHEN_WORDS = ["مطبخ", "مطابخ"];

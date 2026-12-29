@@ -19,7 +19,8 @@
       "question": "كيف أجعل الماء صالحاً للشرب؟",
       "docs": [
         "safety-water-boiling",
-        "safety-water-storage"
+        "safety-water-storage",
+        "water-chlorine-disinfection-no-fuel"
       ]
     },
     {
@@ -86,7 +87,8 @@
     {
       "question": "الحامل والمرضعة شو لازم تاكل؟",
       "docs": [
-        "maternal-nutrition-gaza-smart-2026"
+        "maternal-nutrition-gaza-smart-2026",
+        "iron-rich-foods-anaemia-pregnancy"
       ]
     },
     {
@@ -184,7 +186,8 @@
     {
       "question": "الماي عكرة، كيف بصفيها قبل الشرب؟",
       "docs": [
-        "safety-water-boiling"
+        "safety-water-boiling",
+        "water-chlorine-disinfection-no-fuel"
       ]
     },
     {
@@ -388,7 +391,8 @@
       "question": "كيف اعقم المي؟",
       "docs": [
         "safety-water-boiling",
-        "safety-water-storage"
+        "safety-water-storage",
+        "water-chlorine-disinfection-no-fuel"
       ]
     },
     {
@@ -407,7 +411,8 @@
       "question": "المي عكرة، شو أعمل؟",
       "docs": [
         "safety-water-boiling",
-        "safety-water-storage"
+        "safety-water-storage",
+        "water-chlorine-disinfection-no-fuel"
       ]
     },
     {
@@ -431,9 +436,17 @@
         "safety-hand-hygiene"
       ]
     },
-    {"question": "انا حامل ... من وين اجيب الحديد", "docs": ["breastfeeding-women-micronutrients-unicef", "maternal-nutrition-gaza-smart-2026", "pregnancy-healthy-diet"]},
+    {"question": "انا حامل ... من وين اجيب الحديد", "docs": ["breastfeeding-women-micronutrients-unicef", "maternal-nutrition-gaza-smart-2026", "pregnancy-healthy-diet", "iron-rich-foods-anaemia-pregnancy"]},
     {"question": "من وين بقدر اجيب انسولين لابوي", "docs": ["insulin-storage-medlineplus", "safety-diabetes"]},
-    {"question": "where can i find insulin for my father", "docs": ["insulin-storage-medlineplus", "safety-diabetes"]}
+    {"question": "where can i find insulin for my father", "docs": ["insulin-storage-medlineplus", "safety-diabetes"]},
+    {"question": "انا حامل وما في لحمة ولا حليب، من وين اجيب الحديد؟", "docs": ["iron-rich-foods-anaemia-pregnancy"]},
+    {"question": "شو آكل عشان فقر الدم وانا حبلى؟", "docs": ["iron-rich-foods-anaemia-pregnancy"]},
+    {"question": "العدس والسبانخ فيهم حديد للحامل؟", "docs": ["iron-rich-foods-anaemia-pregnancy"]},
+    {"question": "what can i eat for iron while pregnant with no meat", "docs": ["iron-rich-foods-anaemia-pregnancy"]},
+    {"question": "ما في غاز نغلي المي، كيف نعقمها بالكلور؟", "docs": ["water-chlorine-disinfection-no-fuel"]},
+    {"question": "كم نقطة كلور بحط عالمي؟", "docs": ["water-chlorine-disinfection-no-fuel"]},
+    {"question": "حبوب الكلور للمي كيف بستعملها؟", "docs": ["water-chlorine-disinfection-no-fuel"]},
+    {"question": "how much bleach to put in drinking water if i have no fuel", "docs": ["water-chlorine-disinfection-no-fuel"]}
   ],
   "unanswerable": [
     "كم سعرة في الكبسة؟",
@@ -470,6 +483,10 @@
     "قديش أجرة البيت ولا وين ألاقي شقة؟",
     "كم شهور لازم استنى الفيزا؟",
     "وين اقرب تكية بتوزع اكل اليوم",
-    "قديش سعر طن الحديد اليوم"
+    "قديش سعر طن الحديد اليوم",
+    "الطحين فيه سوس، بنفع آكله؟",
+    "كيف بتخلص من الدود بالعدس؟",
+    "بقدر اعطي الرضيع نشا بدل الحليب؟",
+    "كيف انظف الأرضية بالكلور؟"
   ]
 }

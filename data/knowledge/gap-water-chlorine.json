@@ -1,0 +1,20 @@
+[
+  {
+    "id": "water-chlorine-disinfection-no-fuel",
+    "title": {
+      "ar": "تعقيم ماء الشرب بالكلور أو أقراص الكلور إذا تعذّر الغلي",
+      "en": "Disinfecting drinking water with bleach or chlorine tablets when you cannot boil it"
+    },
+    "content": {
+      "ar": "الغلي أفضل طريقة، لكن مبيّض الكلور المنزلي السائل غير المعطّر أو أقراص الكلور تقتل معظم الجراثيم (CDC). إذا كان الماء عكراً فصفِّه أولاً بقطعة قماش نظيفة أو اتركه حتى يترسب ثم اسكب الصافي. اتبع تعليمات عبوة المبيّض، وإن لم توجد فاعرف منها تركيز هيبوكلوريت الصوديوم. كمية مبيّض الكلور لكل لتر ماء صافٍ: نقطتان (0.1 مل) إذا كان تركيزه 5 إلى 9 بالمئة، أو 10 نقاط (نصف مل) إذا كان تركيزه 1 بالمئة. إذا كان الماء عكراً أو ملوّناً أو بارداً جداً فضاعف كمية الكلور. حرّك الماء جيداً وانتظر 30 دقيقة على الأقل قبل شرب المي. أقراص الكلور: اتبع تعليمات العبوة، لأنها مصنوعة لكمية محددة من الماء. احفظ الماء في أوعية نظيفة ومعقّمة بأغطية محكمة. الكلور لا يقتل الكريبتوسبوريديوم ولا يجعل الماء الملوّث بالوقود أو الكيماويات آمناً.",
+      "en": "Boiling is best, but unscented household chlorine bleach or chlorine tablets kill most germs. If the water is cloudy, filter it through a clean cloth or let it settle and use the clear water. Follow the bleach label; if it has no instructions, check it for the sodium hypochlorite concentration. Bleach per litre of clear water: 2 drops (0.1 mL) if it is 5% to 9%, or 10 drops (0.5 mL) if it is 1% sodium hypochlorite. If the water is cloudy, coloured or very cold, double the amount of bleach. Stir the water well and wait at least 30 minutes before drinking. Chlorine tablets: follow the package, as each is made for a set amount of water. Store it in clean, sanitized, tightly covered containers. Chlorine does not kill Cryptosporidium or make water with fuel or chemicals safe."
+    },
+    "sourceName": "CDC",
+    "sourceUrl": "https://www.cdc.gov/water-emergency/about/index.html",
+    "sourceDate": "December 16, 2026 (accessed 2026-12-29)",
+    "summary": {
+      "ar": "إذا تعذّر الغلي فعقّم الماء الصافي بمبيّض الكلور غير المعطّر أو بأقراص الكلور حسب تعليمات العبوة، وانتظر 30 دقيقة على الأقل قبل الشرب.",
+      "en": "If you cannot boil, disinfect clear water with unscented chlorine bleach or chlorine tablets as the label says, and wait at least 30 minutes before drinking."
+    }
+  }
+]
