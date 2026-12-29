@@ -101,13 +101,16 @@ user or IP, then `runChat` (`lib/rag/chat.ts`) does, in order:
 > lookalikes can close the `<context>` block.
 
 > ⚠️ The in-memory retriever's calibration (`relevanceOf`, the thin-match guard and the synonym weight in
-> `lib/rag/memoryIndex.ts`) was measured on 85 answerable and 44 unanswerable questions over the 28 curated
+> `lib/rag/memoryIndex.ts`) was measured on 85 answerable and 46 unanswerable questions over the 28 curated
 > documents (`tests/eval/retrieval-cases.json`): right document in the top 3 for 84 of 85 and first for 79, 84 of the
-> answerable ones accepted, all 44 others rejected. The sample is small and the guards were tuned on it, so new
-> off-topic questions can still get through ("there are weevils in my flour" is answered from the dry-storage document),
+> answerable ones accepted, all 46 others rejected. The sample is small and the guards were tuned on it, so new
+> off-topic questions can still get through,
 > and one answerable question is declined ("is my kid too skinny": a symptom is deliberately not mapped to a condition). The n-gram vectors measure
 > shared spelling, not meaning; a truly semantic model is better where it can run. Re-measure after adding recipes,
 > tips and kitchens, and add every new failure to the cases file.
+
+> ⚠️ A question naming insects (`PEST_WORDS` in `lib/rag/memoryIndex.ts`) is answered only by a passage that speaks of
+> them. No curated document does, so it is declined rather than given flour-storage advice. The pgvector path lacks this rule.
 
 > ⚠️ Thin-match guard (`memoryIndex.ts`): when a question has three or more content terms and a passage covers at most
 > one of them, its score is capped just under `MIN_RELEVANCE` unless the n-gram cosine is strong. That is what rejects
