@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import "./helpers/register.mjs";
 
 const { triage, emergencyKind, isLowSugar } = await import("../lib/rag/safety.ts");
-const { runChat } = await import("../lib/rag/chat.ts");
+const { isSafetyQuestion, runChat } = await import("../lib/rag/chat.ts");
 const messages = { en: (await import("../locales/en.json", { with: { type: "json" } })).default, ar: (await import("../locales/ar.json", { with: { type: "json" } })).default };
 
 test("drinking a harmful liquid is an emergency, said of oneself too", () => {
@@ -44,4 +44,10 @@ test("the chat sends the matching reply", async () => {
   assert.equal(await reply("بدي انتحر"), ar.selfHarm);
   assert.ok((await reply("أنا سكري وحاسس بدوخة وعرق")).startsWith(ar.lowSugar));
   assert.ok((await reply("شربت كلور بالغلط")).startsWith(ar.emergency));
+});
+
+test("a used-up question allowance never blocks a safety reply", () => {
+  const ask = (question) => isSafetyQuestion({ question, lang: "ar", history: [] });
+  for (const q of ["ابني شرب كاز", "بدي اموت", "معي سكر ودايخ وعرقان", "في دم ببراز طفلي", "my child swallowed bleach"]) assert.equal(ask(q), true, q);
+  for (const q of ["كيف انقي المي", "مرحبا", "شو اطبخ من العدس"]) assert.equal(ask(q), false, q);
 });
