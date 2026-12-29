@@ -446,7 +446,10 @@
     {"question": "ما في غاز نغلي المي، كيف نعقمها بالكلور؟", "docs": ["water-chlorine-disinfection-no-fuel"]},
     {"question": "كم نقطة كلور بحط عالمي؟", "docs": ["water-chlorine-disinfection-no-fuel"]},
     {"question": "حبوب الكلور للمي كيف بستعملها؟", "docs": ["water-chlorine-disinfection-no-fuel"]},
-    {"question": "how much bleach to put in drinking water if i have no fuel", "docs": ["water-chlorine-disinfection-no-fuel"]}
+    {"question": "how much bleach to put in drinking water if i have no fuel", "docs": ["water-chlorine-disinfection-no-fuel"]},
+    {"question": "ما في تلاجة كيف احفظ الانسولين", "docs": ["insulin-storage-medlineplus"]},
+    {"question": "الانسولين قعد بالشوب بستعمله؟", "docs": ["insulin-storage-medlineplus"]},
+    {"question": "my insulin got hot, can i still use it", "docs": ["insulin-storage-medlineplus"]}
   ],
   "unanswerable": [
     "كم سعرة في الكبسة؟",

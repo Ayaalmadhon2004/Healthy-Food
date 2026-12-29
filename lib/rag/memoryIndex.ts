@@ -31,6 +31,13 @@ const MIN_TERMS_FOR_COVERAGE = 3;
 const THIN_COVERAGE = 1;
 /** A thin match is capped at this share of MIN_RELEVANCE, i.e. below the cutoff, unless the spelling evidence is strong. */
 const THIN_MATCH_CAP_SHARE = 0.85;
+/** Added to a recipe whose ingredients hold the foods of a "what can I cook" question. */
+const RECIPE_BOOST = 0.2;
+const MIN_INGREDIENTS_NAMED = 2;
+// Normalised words: cooking, and the meals people name when asking what to make.
+const COOKING_WORDS = ["اطبخ", "نطبخ", "بطبخ", "طبخه", "غدا", "عشا", "cook", "recipe"];
+// The label recipeToChunks puts before the ingredient list, in both languages.
+const INGREDIENT_LINE = /^(?:المكونات|Ingredients):(.*)$/gmu;
 /**
  * Words specific enough to name the topic alone: a passage that shares one of them (typed, not a synonym) is not a thin
  * match. A short reviewed list on purpose: exempting every rare word accepted up to four more of the unanswerable cases.
@@ -68,6 +75,8 @@ interface IndexedRow {
   /** Crude stems of the words, used only to count how many question terms a passage covers. */
   stems: Set<string>;
   vector: number[];
+  /** Words of a recipe's ingredient list; empty for every other kind of passage. */
+  ingredients: Set<string>;
 }
 
 export interface MemoryIndex {
@@ -87,12 +96,18 @@ function coverageStem(word: string): string {
   return stem.length >= MIN_STEM_CHARS - 1 ? stem : word;
 }
 
+function ingredientsOf(row: IndexRow): Set<string> {
+  if (row.kind !== "RECIPE") return new Set();
+  const lists = [...row.content.matchAll(INGREDIENT_LINE)].map((match) => match[1]).join(" ");
+  return new Set((toSearchText("", lists).match(WORD) ?? []).map(coverageStem));
+}
+
 export function buildMemoryIndex(rows: readonly IndexRow[]): MemoryIndex {
   const indexed: IndexedRow[] = rows.map((row) => {
     const words = toSearchText(row.title, row.content).match(WORD) ?? [];
     const counts = new Map<string, number>();
     for (const word of words) counts.set(word, (counts.get(word) ?? 0) + 1);
-    return { row, words, counts, stems: new Set(words.map(coverageStem)), vector: hashEmbed(`${row.title}\n${row.content}`) };
+    return { row, words, counts, stems: new Set(words.map(coverageStem)), vector: hashEmbed(`${row.title}\n${row.content}`), ingredients: ingredientsOf(row) };
   });
   const df = new Map<string, number>();
   for (const { counts } of indexed) for (const word of counts.keys()) df.set(word, (df.get(word) ?? 0) + 1);
@@ -146,6 +161,16 @@ function isAboutKitchens(entry: IndexedRow): boolean {
 
 const clamp01 = (x: number) => Math.min(1, Math.max(0, x));
 
+/** Whether the question asks what to cook. */
+function asksWhatToCook(question: string): boolean {
+  return (normalizeArabic(question).match(WORD) ?? []).map(stripArabicArticle).some((word) => COOKING_WORDS.includes(word));
+}
+
+/** How many foods the question names that the recipe's ingredient list holds. */
+function ingredientsNamed(entry: IndexedRow, terms: readonly QueryTerm[]): number {
+  return new Set(terms.map((t) => coverageStem(t.term)).filter((stem) => entry.ingredients.has(stem))).size;
+}
+
 /** 0..1 relevance from a BM25 score and an n-gram cosine. Exported so tests can pin the calibration. */
 export function relevanceOf(bm25Score: number, cosine: number): number {
   const lexical = 1 - Math.exp(-bm25Score / LEXICAL_SCALE);
@@ -162,6 +187,7 @@ export function searchMemoryIndex(index: MemoryIndex, question: string, opts: Re
   const queryVector = hashEmbed(question);
 
   const kitchenOnly = asksForKitchen(question);
+  const cooking = asksWhatToCook(question);
 
   const scored: RetrievedChunk[] = index.rows.map((entry) => {
     const cosine = dot(queryVector, entry.vector);
@@ -171,6 +197,7 @@ export function searchMemoryIndex(index: MemoryIndex, question: string, opts: Re
     if (typed.length >= MIN_TERMS_FOR_COVERAGE && coverageOf(entry, terms.map((t) => t.term)) <= THIN_COVERAGE && cosine < NGRAM_CEIL && !typed.some((t) => SPECIFIC_TOPIC_WORDS.has(t) && entry.counts.has(t))) {
       relevance = Math.min(relevance, MIN_RELEVANCE * THIN_MATCH_CAP_SHARE);
     }
+    if (cooking && ingredientsNamed(entry, terms) >= MIN_INGREDIENTS_NAMED) relevance += RECIPE_BOOST;
     if (kitchenOnly && !isAboutKitchens(entry)) relevance = 0;
     return {
       id: entry.row.id,

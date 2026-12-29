@@ -134,12 +134,11 @@ Collected the same way (web search summaries only; `sourceDate` reads "accessed 
 | `formula-safe-preparation` | WHO powdered infant formula guidelines (who.int) | powder is not sterile; make each feed fresh; no fridge means no feeds in advance; discard leftovers after two hours |
 | `complementary-feeding-schedule` | WHO complementary feeding page (who.int) | start at 6 months with breastfeeding continuing; meals per day by age; textures |
 | `complementary-feeding-guideline` | WHO 2023 complementary feeding guideline (who.int) | diverse diet, animal source foods daily, responsive feeding |
-| `insulin-storage-medlineplus` | MedlinePlus Medical Encyclopedia | unopened vs opened insulin, temperatures, 28 days, product differences |
 | `pregnancy-healthy-diet` | WHO ELENA (who.int) | foods for a healthy diet in pregnancy; nutrition education in undernourished populations |
 | `breastfeeding-women-micronutrients-unicef` | UNICEF (Arabic maternal nutrition page) | supplements for breastfeeding women exist; ask a health worker, no amounts |
 | `dry-food-storage-usda` | USDA FSIS shelf-stable food page | where to keep rice, flour, pasta, cans; general, not Gaza-specific, no spoilage signs |
 
-Still uncovered or only partly covered: fuel-saving cooking (no official text found), iron and vitamin A/D through food (no official text found; only the UNICEF supplement statement above), how to recognise spoiled flour, rice and lentils, a WHO/IDF statement on insulin without refrigeration (the only hit was an MSF study, not used), and the cup-feeding steps of the WHO leaflet. The salt limit (under 5 g a day for adults) is already in `safety-healthy-diet-variety`.
+Still uncovered or only partly covered: fuel-saving cooking (no official text found), iron and vitamin A/D through food (no official text found; only the UNICEF supplement statement above), how to recognise spoiled flour, rice and lentils, a WHO/IDF statement on insulin without refrigeration (the CDC emergency page is used instead), and the cup-feeding steps of the WHO leaflet. The salt limit (under 5 g a day for adults) is already in `safety-healthy-diet-variety`.
 
 ## Gap documents added 2026-12-29 (read on the fetched page)
 
@@ -147,7 +146,8 @@ Still uncovered or only partly covered: fuel-saving cooking (no official text fo
 | --- | --- | --- |
 | `iron-rich-foods-anaemia-pregnancy` | WHO anaemia fact sheet | iron-rich foods including legumes and dark leafy greens, vitamin C, what slows absorption, supplements via a health worker |
 | `water-chlorine-disinfection-no-fuel` | CDC "How to Make Water Safe in an Emergency" | bleach amount per litre at 1% and 5-9%, double if cloudy, 30 minutes, tablets by their label |
+| `insulin-storage-medlineplus` | CDC "Managing Insulin in an Emergency" | keep cool, do not freeze, no direct heat or sun, switching with a doctor, discard afterwards. The id is historical and kept so ingestion overwrites the old rows |
 
-No page was found for weevils or insects in flour, rice or legumes, or for starch or thickeners as a milk substitute, so neither is covered.
+No page on an allowed host was found for weevils or insects in flour, rice or legumes, or for starch or thickeners as a milk substitute, so neither is covered.
 
-> ⚠️ MedlinePlus encyclopedia pages (A.D.A.M.) carry a notice forbidding use in retrieval systems. None was used on 2026-12-29; `insulin-storage-medlineplus` still cites one.
+> ⚠️ MedlinePlus encyclopedia pages (A.D.A.M.) carry a notice forbidding use in retrieval systems. None was used on 2026-12-29; `insulin-storage-medlineplus` was rewritten from a CDC page for that reason.
