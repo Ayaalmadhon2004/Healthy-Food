@@ -6,6 +6,11 @@ updated: 2026-12-29
 sources:
   - code: lib/rag/chat.ts
   - code: lib/rag/safety.ts
+  - code: lib/rag/infantFeeding.ts
+  - code: lib/rag/types.ts
+  - code: components/assistant/types.ts
+  - code: lib/rag/extractive.ts
+  - code: tests/rag-infant-feeding.test.js
   - code: lib/rag/retrieve.ts
   - code: lib/rag/memoryIndex.ts
   - code: lib/rag/ngram.ts
@@ -32,7 +37,7 @@ sources:
   - code: components/assistant/idleTimer.ts
   - code: components/assistant/sseParser.ts
   - code: app/[lang]/assistant/loading.tsx
-verified_at: 0a5c587
+verified_at: 76a6dfe
 ---
 
 # Nutrition assistant (RAG)
@@ -49,15 +54,23 @@ user or IP, then `runChat` (`lib/rag/chat.ts`) does, in order:
 1. **Triage** (`lib/rag/safety.ts`): emergency, out-of-scope or prompt-injection questions get a fixed
    reply and never reach retrieval or a model. A message that is only a greeting or a thank-you gets a fixed welcome
    (mode `greeting`) the same way.
+   A question about giving a baby under 6 months water, starch, herbs, juice or food gets a fixed reply (mode
+   `infant_feeding`, `lib/rag/infantFeeding.ts`), after the emergency and injection checks. It needs the baby's age (or
+   رضيع, newborn, infant) and a give-to-the-baby phrase; formula preparation, oral rehydration solution and a mother
+   asking about her own drink stay normal questions. An age given only earlier is read from the last three user turns,
+   and then the current question must point at the child ("اعطيها", "give her"). Fever or feeling cold in a newborn
+   (first 28 days, WHO newborn mortality fact sheet) is an emergency.
 2. **Retrieve** (`lib/rag/retrieve.ts`): by default (`RAG_RETRIEVER` unset) an in-memory index (`lib/rag/memoryIndex.ts`)
    scores every passage with BM25 plus hashed character n-gram similarity (`lib/rag/ngram.ts`); no model, no pgvector.
    `RAG_RETRIEVER=pgvector` switches to the database-side hybrid search (e5 vectors plus Postgres full-text, merged by
    rank fusion in `lib/rag/fusion.ts`). Passages below `MIN_RELEVANCE` are dropped either way.
    A short request for general guidance that names no topic ("nutrition tips for people in Gaza",
    `isOverviewRequest` in `lib/rag/overview.ts`) is searched once per core topic (`OVERVIEW_TOPICS`) and answered with
-   the best passage of each (at most six), one cited point per passage under `server.chat.overviewIntro`.
+   the best passage of each (at most `OVERVIEW_MAX_POINTS`, nine), one cited point per passage under `server.chat.overviewIntro`.
 3. **No passages left** means a fixed "no reliable information" reply, with no model call.
-4. **Answer** from exactly those passages, streamed as SSE events (`meta`, `delta`, `done` or `error`).
+4. **Answer** from exactly those passages, streamed as SSE events (`meta`, `delta`, `done` or `error`). The key-less
+   generator (`lib/rag/extractive.ts`) picks sentences by the typed words plus their synonyms, ignores filler words, and
+   does not open with a sentence that continues another ("After ...", "بعد ...").
 
 ## Knowledge base
 
@@ -75,26 +88,29 @@ user or IP, then `runChat` (`lib/rag/chat.ts`) does, in order:
 
 ## Traps
 
-> ⚠️ Arabic text is matched after `normalizeArabic` and article stripping (`lib/rag/normalize.ts:35`).
+> ⚠️ Arabic text is matched after `normalizeArabic` and article stripping (`lib/rag/normalize.ts:17`, `lib/rag/normalize.ts:36`).
 > The same function must build the stored `searchText` and the query terms, otherwise "المجدّرة" never
 > meets "مجدّرة". After changing normalisation, re-run `npm run ingest` so stored text is rebuilt.
 
-> ⚠️ Safety phrases in Arabic match at word starts only (`lib/rag/safety.ts:55`). A bare substring
+> ⚠️ Safety phrases in Arabic match at word starts only (`lib/rag/safety.ts:64`). A bare substring
 > match turned "اسم", "جسم" and "موسم" into emergencies. A bare leading "ب" is deliberately not allowed
 > as a prefix, so "بسم الله" stays quiet.
 
-> ⚠️ Stored passages and the question are untrusted. `clean` in `lib/rag/prompt.ts:44` strips
+> ⚠️ Stored passages and the question are untrusted. `clean` in `lib/rag/prompt.ts:50` strips
 > delimiter tags after NFKC and zero-width removal; keep that order or fullwidth and invisible-character
 > lookalikes can close the `<context>` block.
 
 > ⚠️ The in-memory retriever's calibration (`relevanceOf`, the thin-match guard and the synonym weight in
-> `lib/rag/memoryIndex.ts`) was measured on 59 answerable and 26 unanswerable questions over the 26 curated
-> documents (`tests/eval/retrieval-cases.json`): right document in the top 3 for 59 of 59 and first for 53, 92% of
-> the answerable ones accepted, 88% of the others rejected. The sample is small and some failures are real: three
-> unanswerable questions are still accepted ("best diet to lose belly fat", an asthma question, "build muscle and gain
-> weight fast") because two generic words overlap, and five answerable ones are declined. The n-gram vectors measure
+> `lib/rag/memoryIndex.ts`) was measured on 85 answerable and 46 unanswerable questions over the 28 curated
+> documents (`tests/eval/retrieval-cases.json`): right document in the top 3 for 84 of 85 and first for 79, 84 of the
+> answerable ones accepted, all 46 others rejected. The sample is small and the guards were tuned on it, so new
+> off-topic questions can still get through,
+> and one answerable question is declined ("is my kid too skinny": a symptom is deliberately not mapped to a condition). The n-gram vectors measure
 > shared spelling, not meaning; a truly semantic model is better where it can run. Re-measure after adding recipes,
 > tips and kitchens, and add every new failure to the cases file.
+
+> ⚠️ A question naming insects (`PEST_WORDS` in `lib/rag/memoryIndex.ts`) is answered only by a passage that speaks of
+> them. No curated document does, so it is declined rather than given flour-storage advice. The pgvector path lacks this rule.
 
 > ⚠️ Thin-match guard (`memoryIndex.ts`): when a question has three or more content terms and a passage covers at most
 > one of them, its score is capped just under `MIN_RELEVANCE` unless the n-gram cosine is strong. That is what rejects
@@ -102,14 +118,34 @@ user or IP, then `runChat` (`lib/rag/chat.ts`) does, in order:
 > allows a leading و/ب/ل/ك/ف, otherwise colloquial questions are wrongly declined. A coverage-ratio rule was tried and
 > dropped because it lost real questions.
 
+> ⚠️ Intent words (`INTENT_WORDS` in `memoryIndex.ts`: diet, treatment, lose, gain, fast, علاج, رجيم...) say what is
+> wanted, not about what, so the thin-match guard does not count them as backing. Without this "diet ... fat" answered a
+> belly-fat question from the diabetes document. Add only words that never name a subject.
+
+> ⚠️ `MIN_SCORE_SHARE` (`lib/rag/extractive.ts`) is 0.7: at 0.6 a bleach question quoted breastfeeding ("safe drinking
+> water"). The margin is small (that passage sits just under 0.7), and 0.75 dropped a real answer.
+
+> ⚠️ Exceptions, all narrow: a typed word in `SPECIFIC_TOPIC_WORDS` (insulin) lifts the thin-match cap (exempting
+> every rare word accepted up to four more unanswerable questions); "where is the nearest takiya" is answered only from
+> kitchen rows or passages that name kitchens (in-memory retriever only); repair words stop the fridge and "broken"
+> synonyms.
+
+> ⚠️ Recipe boost (`memoryIndex.ts`): a question that asks what to cook and names at least two foods in a recipe's
+> ingredient line adds `RECIPE_BOOST` to that recipe. The ingredient line is found by the label `recipeToChunks` writes
+> (`المكونات:` / `Ingredients:`), so changing the label in `lib/rag/chunking.ts` silently turns the boost off.
+
 > ⚠️ Synonyms (`lib/rag/synonyms.ts`) are query-side only, weigh half, and each rule needs a reason and a test. Never map
 > a symptom to a different condition (مغص is not إسهال, نحيف is not سوء التغذية, مسهل is a laxative) and never map a
 > word whose other meaning is common (سكر maps to سكري only next to مريض, مصاب, انسولين, دواء or علاج).
 
 > ⚠️ Follow-ups (`lib/rag/context.ts`): a short question, or one that opens with a cue such as وكم/and/how often, is
 > searched together with the previous USER question. A standalone question (three or more content terms, no cue) is never
-> merged, only the most recent user turn is used and lengths are capped. Triage, the injection scan and the model prompt
+> merged, neither is one that opens with انا مرضعة / انا حامل (it names who is asking), only the most recent user
+> turn is used and lengths are capped. Triage, the injection scan and the model prompt
 > keep the real current question; only retrieval and the key-less generator see the merged text.
+
+> ⚠️ Only the first matching synonym rule of a word applies (`expandSynonyms`), so add targets to the existing rule
+> instead of writing a second one for the same word.
 
 > ⚠️ Generic query words must not count as evidence. Raising `LEXICAL_GAIN` once let a lone "best" in
 > "best protein for muscle building" pull in breastfeeding and chlorine passages, which reads as the
@@ -148,7 +184,12 @@ user or IP, then `runChat` (`lib/rag/chat.ts`) does, in order:
 > ⚠️ A message counts as a greeting only when EVERY word is a greeting, thanks or filler word (`greetingKind` in
 > `lib/rag/safety.ts`). Keep it that strict: "hi, how do I boil water?" must stay a question, and the emergency and
 > injection checks run before it. A new answer mode also has to be added to `MODES` in
-> `components/assistant/sseParser.ts`, or the chat client silently drops the reply.
+> `components/assistant/sseParser.ts`, or the chat client silently drops the reply. The mode union is declared twice
+> (`lib/rag/types.ts`, `components/assistant/types.ts`); `components/assistant/MessageBubble.tsx` decides how it looks.
+
+> ⚠️ The retrieval-failure log (`describeFailure` in `lib/rag/chat.ts`) prints only error names, kinds and short
+> codes, never messages or the question. With the `pg` driver adapter the Postgres code is not in `meta.code` but in
+> `meta.driverAdapterError.cause.originalCode`, and an unreachable server has only `cause.kind`. See [[assistant-setup]].
 
 > ⚠️ Chat history comes from the browser and can be forged. `lib/rag/chat.ts` declines the whole request
 > when any earlier USER turn contains an injection phrase; assistant turns are not trusted: `buildPrompt`
@@ -181,5 +222,5 @@ user or IP, then `runChat` (`lib/rag/chat.ts`) does, in order:
 > ⚠️ `@huggingface/transformers` and `onnxruntime-node` ship native binaries, so `next.config.ts` lists them
 > in `serverExternalPackages`. Remove that and the server bundle tries to pack `.node` files.
 
-> ⚠️ The curated documents were gathered from web search summaries, not full pages; their `sourceDate`
-> is the access date. Do not present them as verified quotations.
+> ⚠️ Most curated documents were gathered from web search summaries, not full pages; their `sourceDate` is the access
+> date. Do not present them as verified quotations. Which ones were read on the page is listed in `docs/knowledge-base.md`.

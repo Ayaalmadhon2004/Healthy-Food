@@ -27,24 +27,35 @@ export interface SynonymRule {
   readonly example: string;
   /** Only applies when one of these words is also in the question (for words with a second meaning). */
   readonly whenAny?: readonly string[];
+  /** Never applies when one of these words is in the question. */
+  readonly unlessAny?: readonly string[];
 }
+
+const WATER_WORDS = ["مي", "المي", "للمي", "ماي", "الماي", "ميه", "المية", "ماء", "الماء", "مياه", "المياه"] as const;
+
+const FOOD_CAN_WORDS = ["تونة", "التونة", "تونا", "سردين", "السردين", "معلبات", "المعلبات", "فول", "الفول", "لحمة", "أكلها", "آكلها", "بآكلها", "باكلها"] as const;
+
+/** Repairing an appliance is not a food-safety question, so fridge and "broken" words stay unexpanded next to these. */
+const REPAIR_WORDS = ["أصلح", "نصلح", "أصلحها", "تصليح", "إصلاح", "fix", "repair"] as const;
 
 export const SYNONYM_RULES: readonly SynonymRule[] = [
   // --- Food safety ---
   {
     from: ["تعفن", "تعفنت", "متعفن", "متعفنة", "معفن", "فسد", "فسدت", "فاسد", "فاسدة", "خربان", "خربانة", "بايت", "بايتة"],
     to: ["تلف", "تالفة"],
+    unlessAny: REPAIR_WORDS,
     reason: "Spoiled food. The document says التلف / الأطعمة التالفة and tells the reader to discard it.",
     example: "الأكل المبرّد تعفّن",
   },
   {
-    from: ["ثلاجة", "مبرد", "مبردة", "مبردات"],
+    from: ["ثلاجة", "تلاجة", "مبرد", "مبردة", "مبردات"],
     to: ["براد", "تبريد"],
-    reason: "Refrigerator and refrigerated. The documents call the fridge البراد and the cold chain التبريد; ثلاجة never appears.",
+    unlessAny: REPAIR_WORDS,
+    reason: "Refrigerator and refrigerated. The documents call the fridge البراد and the cold chain التبريد; ثلاجة (Gaza: تلاجة) never appears.",
     example: "الأكل المبرّد",
   },
   {
-    from: ["أرميه", "أرميها", "ارميهم", "نرميه", "نرميها", "ترميه", "برميه", "برميها", "رميه", "رميها", "أتخلص", "نتخلص"],
+    from: ["أرمي", "نرمي", "أرميه", "أرميها", "ارميهم", "نرميه", "نرميها", "ترميه", "برميه", "برميها", "رميه", "رميها", "أتخلص", "نتخلص"],
     to: ["تخلص", "تتخلص"],
     reason: "Throw it away. The document says تخلّص منه (when in doubt, throw it out); these are the dialect verb forms.",
     example: "أرميه؟",
@@ -56,7 +67,7 @@ export const SYNONYM_RULES: readonly SynonymRule[] = [
     example: "اللحمة ضلت",
   },
   {
-    from: ["ضل", "ضلت", "ضلو", "ظلت", "بقي"],
+    from: ["ضل", "بتضل", "بيضل", "تضل", "ضلت", "ضلو", "ظلت", "بقي"],
     to: ["بقيت"],
     reason: "Stayed/remained: the document counts how long food has stayed (إذا بقيت 4 ساعات) without power.",
     example: "اللحمة ضلت بدون كهربا",
@@ -75,16 +86,48 @@ export const SYNONYM_RULES: readonly SynonymRule[] = [
   },
   {
     from: ["منفوخ", "منفوخة", "منفوخات", "منتفخ"],
-    to: ["منتفخة"],
-    reason: "Bulging/swollen can: dialect and gender variants of المنتفخة in the document's list of cans to discard.",
+    to: ["منتفخة", "تالفة"],
+    whenAny: FOOD_CAN_WORDS,
+    reason: "Bulging can: the document lists المنتفخة next to التالفة among the cans to discard. Only next to a food or eating word.",
     example: "علبة التونة منفوخة",
+  },
+  {
+    from: ["منفوخ", "منفوخة", "منفوخات", "منتفخ"],
+    to: ["منتفخة"],
+    reason: "Bulging/swollen: dialect and gender variants of المنتفخة.",
+    example: "الكيس منفوخ",
+  },
+  {
+    from: ["رز", "ورز", "الرز", "والرز", "بالرز", "للرز"],
+    to: ["أرز"],
+    reason: "Gaza colloquial رز is the rice the recipes and documents call الأرز; the joined forms are listed because a two-letter word keeps its article.",
+    example: "ما عندي الا عدس ورز",
+  },
+  {
+    from: ["وعدس"],
+    to: ["عدس"],
+    reason: "And lentils, written as one word; there is no stemmer, so the joined form never meets the ingredient عدس.",
+    example: "رز وعدس",
+  },
+  {
+    from: ["تونة", "تونا", "سردين"],
+    to: ["علب", "معلبات"],
+    reason: "Tuna and sardines are sold in cans here, and the documents speak of العلب / المعلبات.",
+    example: "علبة التونة",
   },
   // --- Water ---
   {
-    from: ["ماي", "ميه"],
+    from: ["ماي", "ميه", "مي", "المي", "والمي", "بالمي", "للمي"],
     to: ["ماء", "مياه"],
-    reason: "Dialect spelling of water. ماي is also the month May, but a question that means the month matches nothing else.",
+    reason: "Dialect spellings of water (مي, ماي, ميه). المي is listed on its own because the article is not stripped from a two-letter word. ماي is also the month May, but a question that means the month matches nothing else.",
     example: "الماي عكرة",
+  },
+  {
+    from: ["عالمي", "عالماي"],
+    to: ["ماء", "مياه"],
+    whenAny: ["كلور", "بحط", "أحط", "نحط"],
+    reason: "Spoken على المي written as one word (on the water). Alone, عالمي means global, so it needs chlorine or a verb of adding.",
+    example: "كم نقطة كلور بحط عالمي",
   },
   {
     from: ["نضيف", "نضيفة", "نضيفين"],
@@ -93,16 +136,96 @@ export const SYNONYM_RULES: readonly SynonymRule[] = [
     example: "ماي نضيفة",
   },
   {
+    from: ["أخزن", "نخزن", "بخزن", "بنخزن"],
+    to: ["تخزين"],
+    reason: "I/we store: verb forms of التخزين, the noun the storage documents use.",
+    example: "وين أخزن المي",
+  },
+  {
+    from: ["أعقم", "نعقم", "بعقم", "بنعقم", "أعقمها", "نعقمها", "بعقمها"],
+    to: ["تعقيم"],
+    reason: "I/we sterilise: verb forms of التعقيم, the noun the documents use. Bare عقم is left out (it also means infertility).",
+    example: "كيف اعقم المي",
+  },
+  {
     from: ["بغلي", "نغلي", "بنغلي", "بغليها", "نغليها", "بنغليها", "غليها", "غليه", "أغليها", "اغليه"],
     to: ["غلي", "اغل", "غليان"],
     reason: "Boil: prefixed or object-suffixed verb forms of الغلي / اغلِ / غليان in the water documents.",
     example: "كم بغلي الماي",
   },
   {
-    from: ["عكرة", "عكر"],
+    from: ["أغلي"],
+    to: ["غلي", "غليان"],
+    whenAny: ["مي", "المي", "ماي", "الماي", "ميه", "المية", "ماء", "الماء", "مياه", "المياه"],
+    reason: "I boil. Normalised, أغلي also spells أغلى (more expensive), so it only expands next to a word for water.",
+    example: "قديش لازم أغلي المي",
+  },
+  {
+    from: ["عكر"],
     to: ["عكرا"],
+    reason: "Cloudy water: the document has the accusative form عكرًا.",
+    example: "الماي عكر",
+  },
+  {
+    from: ["عكرة"],
+    to: ["عكرا", "عكر"],
     reason: "Cloudy water: the document has the accusative form عكرًا (إذا كان الماء عكرًا).",
     example: "الماي عكرة",
+  },
+  {
+    from: ["نقطة"],
+    to: ["نقاط", "نقطتان"],
+    whenAny: ["كلور", "الكلور"],
+    reason: "Drop: the chlorine document counts نقطتان and 10 نقاط. Only next to chlorine, since نقطة is also a health point.",
+    example: "كم نقطة كلور",
+  },
+  {
+    from: ["كم", "قديش", "اديش"],
+    to: ["نقاط", "نقطتان"],
+    whenAny: ["كلور", "الكلور"],
+    reason: "Asking how much chlorine: the chlorine document states the amounts as نقطتان and 10 نقاط.",
+    example: "قديش كلور",
+  },
+  {
+    from: ["how much", "how many"],
+    to: ["drops", "litre"],
+    whenAny: ["bleach", "chlorine"],
+    reason: "Asking the amount of bleach: the chlorine document states it as drops per litre.",
+    example: "how much bleach",
+  },
+  {
+    from: ["ما في غاز", "مافي غاز", "ما فيش غاز", "فش غاز", "بدون غاز", "بلا غاز"],
+    to: ["تعذر", "كلور"],
+    whenAny: WATER_WORDS,
+    reason: "No cooking gas next to a water question means the water cannot be boiled; the chlorine document opens with إذا تعذّر الغلي.",
+    example: "ما في غاز للمي",
+  },
+  {
+    from: ["no gas", "without gas", "cannot boil", "cant boil"],
+    to: ["chlorine", "bleach"],
+    whenAny: ["water"],
+    reason: "No way to boil water: the chlorine document is the one for when you cannot boil.",
+    example: "no gas to boil water",
+  },
+  {
+    from: ["اعطي", "نعطي", "اعطيه", "نعطيه", "اعطيها", "نعطيها", "بعطيه", "بنعطيه"],
+    to: ["اعطاء"],
+    whenAny: WATER_WORDS,
+    reason: "I/we give: verb forms of الإعطاء, as in دون إعطاء ماء in the breastfeeding documents.",
+    example: "نعطيه مي",
+  },
+  // --- Time and places ---
+  {
+    from: ["شهور"],
+    to: ["أشهر"],
+    reason: "The other plural of شهر (month); the infant-feeding documents count in أشهر.",
+    example: "من كم شهور",
+  },
+  {
+    from: ["تكية", "تكايا", "تكيات"],
+    to: ["مطبخ", "مطابخ"],
+    reason: "Gaza تكية is a community kitchen handing out cooked meals, the app's مطبخ; تكيات are the same places.",
+    example: "وين أقرب تكية",
   },
   // --- People ---
   {
@@ -128,6 +251,13 @@ export const SYNONYM_RULES: readonly SynonymRule[] = [
     to: ["حوامل"],
     reason: "Pregnant woman. The documents use the plural الحوامل only, so singular, feminine and plural forms must meet it.",
     example: "الحامل شو تاكل",
+  },
+  {
+    from: ["مرضعة", "مرضع"],
+    to: ["مرضعات", "ترضعين", "النساء"],
+    whenAny: ["اكل", "الأكل", "تغذية", "تغذيتي", "غذاء"],
+    reason: "A nursing mother asking about her own food. The maternal documents say النساء المرضعات and إذا كنتِ ترضعين.",
+    example: "انا مرضعة شو اكل",
   },
   {
     from: ["مرضعة"],
@@ -165,6 +295,12 @@ export const SYNONYM_RULES: readonly SynonymRule[] = [
     reason: "Possessive forms of ذراع (arm); the MUAC document measures the upper arm.",
     example: "كيف بقيس ذراعه",
   },
+  {
+    from: ["اقيس", "بقيس", "نقيس", "بنقيس"],
+    to: ["قياس", "يقاس"],
+    reason: "I/we measure: verb forms of القياس / يقاس, which the arm-measurement document uses.",
+    example: "كيف بقيس ذراعه",
+  },
   // --- Cooking and energy ---
   {
     from: ["جنريتر", "جنراتور", "جنريتور", "جنيراتور", "جنراتر", "مولد"],
@@ -197,6 +333,14 @@ export const SYNONYM_RULES: readonly SynonymRule[] = [
     whenAny: ["مريض", "مريضة", "مصاب", "مصابة", "انسولين", "دواء", "ادوية", "علاج"],
     reason: "مريض سكر is a diabetic. Alone, سكر is sugar and must keep meaning sugar, so it only expands next to an illness word.",
     example: "جدي مريض سكر",
+  },
+  {
+    from: ["مسهلة"],
+    to: ["اسهال"],
+    whenAny: ["ابني", "ابنتي", "بنتي", "ولدي", "طفلي", "طفلتي", "البنت", "الولد", "البيبي"],
+    unlessAny: ["دواء", "حبوب", "مادة", "شراب"],
+    reason: "Gaza بنتي مسهلة means my daughter has diarrhoea. Next to a medicine word مسهلة is a laxative, so it stays.",
+    example: "بنتي مسهلة",
   },
   // --- English ---
   {
@@ -286,6 +430,7 @@ interface CompiledRule {
   readonly phrase: readonly string[];
   readonly to: readonly string[];
   readonly whenAny: ReadonlySet<string> | undefined;
+  readonly unlessAny: readonly string[];
 }
 
 /** Rules by their first word, longest phrase first, so "the runs" is tried before any single-word rule. */
@@ -294,10 +439,11 @@ const COMPILED: ReadonlyMap<string, readonly CompiledRule[]> = (() => {
   for (const rule of SYNONYM_RULES) {
     const to = [...new Set(rule.to.map(indexForm))];
     const whenAny = rule.whenAny ? new Set(rule.whenAny.map(indexForm)) : undefined;
+    const unlessAny = (rule.unlessAny ?? []).map(indexForm);
     for (const from of rule.from) {
       const phrase = wordsOf(from);
       const list = byFirst.get(phrase[0]) ?? [];
-      list.push({ phrase, to, whenAny });
+      list.push({ phrase, to, whenAny, unlessAny });
       byFirst.set(phrase[0], list);
     }
   }
@@ -317,6 +463,7 @@ export function expandSynonyms(question: string): string[] {
     for (const rule of COMPILED.get(words[i]) ?? []) {
       if (!rule.phrase.every((word, offset) => words[i + offset] === word)) continue;
       if (rule.whenAny && ![...rule.whenAny].some((word) => present.has(word))) continue;
+      if (rule.unlessAny.some((word) => present.has(word))) continue;
       for (const word of rule.to) if (!present.has(word) && !expanded.includes(word)) expanded.push(word);
       break;
     }

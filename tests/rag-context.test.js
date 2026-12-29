@@ -116,3 +116,9 @@ test("triage and the injection scan still use the current question and the histo
   assert.equal(forged.events[0].mode, "out_of_scope");
   assert.deepEqual(forged.seen.retrieved, []);
 });
+
+test("Gaza filler words are not content terms, so a dialect follow-up keeps the previous topic", () => {
+  assert.deepEqual(toTsQueryTerms("طيب وين وقديش قديش اديش وما ولا"), []);
+  const question = "طيب وقديش لازم استنى؟";
+  assert.equal(buildSearchQuestion(question, [user(DIARRHOEA_AR)]), `${DIARRHOEA_AR} ${question}`);
+});

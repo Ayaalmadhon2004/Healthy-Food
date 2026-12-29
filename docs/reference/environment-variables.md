@@ -2,7 +2,7 @@
 title: Environment variables
 type: reference
 created: 2026-11-04
-updated: 2026-11-04
+updated: 2026-12-29
 sources:
   - code: .env.example
   - code: lib/prisma.ts
@@ -18,7 +18,10 @@ sources:
   - code: lib/rag/generate.ts
   - code: lib/rag/embed.ts
   - code: .github/workflows/ci.yml
-verified_at: 496a084
+  - code: lib/rag/mode.ts
+  - code: next.config.ts
+  - code: prisma/seed.js
+verified_at: 76a6dfe
 ---
 
 # Environment variables
@@ -27,7 +30,7 @@ Names only; values are never recorded. Template: `.env.example`. Assistant varia
 
 | Variable | Read by | Purpose |
 |---|---|---|
-| `DATABASE_URL` | `lib/prisma.ts`, `prisma.config.ts`, tests | PostgreSQL connection for the app and the Prisma CLI |
+| `DATABASE_URL` | `lib/prisma.ts`, `prisma.config.ts`, `prisma/seed.js`, tests | PostgreSQL connection for the app and the Prisma CLI |
 | `DIRECT_URL` | `tests/eval/run-live.mjs` only | Direct connection for the live assistant evaluation |
 | `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` | `proxy.ts`, `lib/supabase/*` | Supabase client (public) |
 | `SUPABASE_SERVICE_ROLE_KEY` | `lib/supabase/server.ts` | Server only, used by signup to create users |
@@ -36,7 +39,7 @@ Names only; values are never recorded. Template: `.env.example`. Assistant varia
 | `VERCEL_PROJECT_PRODUCTION_URL` | `lib/site.ts` | Set by Vercel; fallback for the site origin |
 | `NODE_ENV` | `lib/prisma.ts`, `next.config.ts`, cron route | Standard Node mode |
 | `LLM_PROVIDER`, `GEMINI_API_KEY`, `GEMINI_MODEL`, `ANTHROPIC_API_KEY` | `lib/rag/*` | Optional assistant providers |
-| `RAG_RETRIEVER` | `lib/rag/mode.ts` | Optional. `memory` (default) or `pgvector` |
+| `RAG_RETRIEVER` | `lib/rag/mode.ts`, `next.config.ts` (build time) | Optional. `memory` (default) or `pgvector` |
 | `RAG_DISABLE_EMBEDDINGS`, `RAG_MODEL_CACHE_DIR` | `lib/rag/embed.ts` | Local embedding model switches, only used with `RAG_RETRIEVER=pgvector` |
 
 > ⚠️ `DIRECT_URL` is documented as the direct connection "for migrations", but `prisma.config.ts` reads only `DATABASE_URL`, and no app code reads `DIRECT_URL`. A pooled `DATABASE_URL` is therefore also what `prisma db push` uses. CI sets `DIRECT_URL` anyway.

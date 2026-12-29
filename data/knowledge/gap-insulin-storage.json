@@ -2,19 +2,19 @@
   {
     "id": "insulin-storage-medlineplus",
     "title": {
-      "ar": "حفظ الإنسولين: المفتوح وغير المفتوح والحرارة",
-      "en": "Storing insulin: unopened, opened and heat"
+      "ar": "الإنسولين في حالات الطوارئ وانقطاع الكهرباء",
+      "en": "Insulin in an emergency and power cuts"
     },
     "content": {
-      "ar": "يذكر موقع MedlinePlus الصحي أن الإنسولين غير المفتوح يُحفظ في الثلاجة بين 2 و8 درجات مئوية ولا يجوز تجميده أبداً. أما الإنسولين المفتوح (القارورة أو الخزّان أو القلم قيد الاستعمال) فيمكن إبقاؤه في حرارة الغرفة بين 15 و30 درجة مئوية، ويمكن لمعظم الإنسولين المفتوح أن يبقى خارج الثلاجة 28 يوماً كحدٍّ أقصى. ويجب التخلص من الإنسولين إذا ارتفعت حرارة تخزينه فوق 37 درجة مئوية. وقد يقلّ مفعول الإنسولين بالشمس والحرارة الشديدة أو البرودة الشديدة، فأبقِه بعيداً عن الحرارة المباشرة والشمس ولا تتركه في السيارة في الأيام الحارة. وتختلف المدة المسموحة في حرارة الغرفة من منتج إلى آخر، فراجع معلومات الشركة المصنعة أو اسأل الصيدلاني.",
-      "en": "MedlinePlus says unopened insulin should be kept in a refrigerator at 2 to 8 degrees Celsius and must never be frozen. Insulin that has been opened (a bottle, reservoir or pen in use) can be kept at room temperature, 15 to 30 degrees Celsius, and most opened insulin can stay out of the refrigerator for 28 days at most. Insulin should be discarded if its storage temperature rises above 37 degrees Celsius. Sunlight and temperatures that are too hot or too cold can reduce how well insulin works, so keep it away from direct heat and sunlight and do not leave it in a car on warm days. The time allowed at room temperature differs between products, so check the manufacturer's information or ask a pharmacist."
+      "ar": "تقول مراكز مكافحة الأمراض والوقاية منها (CDC): إذا انقطعت الكهرباء ولم يتوفر إنسولين محفوظ في الثلاجة، فحاول إبقاء الإنسولين بارداً دون أن تجمّده، لأن الإنسولين الذي تجمّد قد يتلف ويقلّ مفعوله. أبعده عن الحرارة المباشرة وعن أشعة الشمس المباشرة، فالحرارة والشمس تقلّلان مفعوله أيضاً. وقد تضطر في الواقع إلى استعمال إنسولين حُفظ في حرارة تزيد على 30 درجة مئوية (86 فهرنهايت)، وفي هذه الحالة راقب سكر الدم بانتظام. وإذا كنت في مركز إيواء فأبلغ المسؤول إن كان سكر دمك مرتفعاً جداً أو منخفضاً جداً، وتواصل مع طبيبك حال انتهاء الطوارئ. وقد لا يتوفر إنسولينك المعتاد في الطوارئ، والأفضل أن يكون تغيير نوعه أو علامته التجارية مع طبيبك. وعند العودة إلى الوضع المعتاد تخلّص من الإنسولين الذي حُفظ في حرارة الغرفة أو في حرارة مرتفعة جداً أو منخفضة جداً.",
+      "en": "CDC says: in a power outage with no refrigerated insulin, try to keep your insulin cool but do not freeze it; insulin that has been frozen can break down and be less effective. Keep it away from direct heat and out of direct sunlight, which also make it less effective. You may have to use insulin stored above 30 degrees Celsius (86 F); if so, monitor your blood sugar regularly. In an emergency shelter, tell someone in charge if your blood sugar is too high or low. Contact your doctor as soon as the emergency is over. If your usual insulin is not available, work with your doctor when switching brand or type. When back to your routine, throw away insulin that was stored at room temperature or at very high or low temperatures."
     },
     "summary": {
-      "ar": "احفظ الإنسولين المفتوح بين 15 و30 درجة مئوية بعيداً عن الحرارة المباشرة والشمس، ويمكن لمعظمه أن يبقى خارج الثلاجة 28 يوماً كحدٍّ أقصى.",
-      "en": "Keep opened insulin at 15 to 30 degrees Celsius away from direct heat and sunlight; most opened insulin can stay out of the refrigerator for 28 days at most."
+      "ar": "حاول إبقاء الإنسولين بارداً دون أن تجمّده، وأبعده عن الحرارة المباشرة وعن أشعة الشمس المباشرة.",
+      "en": "Try to keep your insulin cool without freezing it, and keep it away from direct heat and out of direct sunlight."
     },
-    "sourceName": "MedlinePlus Medical Encyclopedia",
-    "sourceUrl": "https://medlineplus.gov/ency/patientinstructions/000962.htm",
-    "sourceDate": "accessed 2026-11-06 (via web search summary)"
+    "sourceName": "CDC",
+    "sourceUrl": "https://www.cdc.gov/diabetes/articles/managing-insulin-in-emergency.html",
+    "sourceDate": "May 15, 2024"
   }
 ]
