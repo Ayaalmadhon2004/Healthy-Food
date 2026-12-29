@@ -1,10 +1,10 @@
 // In-memory hybrid retrieval: BM25 (word evidence, rare words count more) plus hashed n-gram similarity (spelling
 // evidence). The knowledge base is a few hundred short passages, so scoring all of them per question is cheap, and it
 // needs no embedding model, no pgvector and no extra service. Pure: tests build an index from plain rows.
-// Calibration (see docs/assistant-evaluation.md and tests/eval/retrieval-cases.json): on 85 answerable questions (formal and
-// colloquial Gaza Arabic, informal English) and 46 unanswerable ones over the 28 curated documents it accepts 99% of the
-// answerable ones and rejects all of the others at MIN_RELEVANCE, and finds the right document in the top 3 for 84 (top 1
-// for 79). Known misses are listed in the evaluation page. The sample is small and the thin-match guard was tuned on it, so
+// Calibration (see docs/assistant-evaluation.md and tests/eval/retrieval-cases.json): on 88 answerable questions (formal and
+// colloquial Gaza Arabic, informal English) and 50 unanswerable ones over the 28 curated documents it accepts all of the
+// answerable ones and rejects all of the others at MIN_RELEVANCE, and finds the right document in the top 3 for all (top 1
+// for 83). The sample is small and the thin-match guard was tuned on it, so
 // treat the numbers as a sanity check.
 // Colloquial words are bridged by synonyms.ts (query side, half weight); a long question backed by one passage word only
 // is capped below the cutoff (THIN_MATCH_CAP_SHARE). Intent words (diet, treatment, fast) do not count as backing.
@@ -51,7 +51,10 @@ const INGREDIENT_LINE = /^(?:المكونات|Ingredients):(.*)$/gmu;
  * Words specific enough to name the topic alone: a passage that shares one of them (typed, not a synonym) is not a thin
  * match. A short reviewed list on purpose: exempting every rare word accepted up to four more of the unanswerable cases.
  */
-const SPECIFIC_TOPIC_WORDS: ReadonlySet<string> = new Set(["انسولين", "insulin"]);
+const SPECIFIC_TOPIC_WORDS: ReadonlySet<string> = new Set(["انسولين", "insulin", "قمل", "lice", "جرب", "scabies", "عسل", "honey"]);
+// Normalised document words for a burn and a bite. The visitor's words for them
+// ("حرقت", "عضه") are nowhere in the documents, so a half-weight synonym alone must be enough.
+const CARRYING_SYNONYMS: ReadonlySet<string> = new Set(["حروق", "عضات"]);
 /**
  * Words that say what the visitor wants done (treat it, lose it, gain it, quickly), not what the question is about.
  * They still score, but never count as the passage words that back an answer: "علاج" alone does not answer asthma.
@@ -62,6 +65,12 @@ const INTENT_WORDS: ReadonlySet<string> = new Set([
 ]);
 // Normalised words. Insects in stored food: whether it can be eaten must not be answered with general storage advice.
 const PEST_WORDS = ["سوس", "مسوس", "دود", "مدود", "حشرات", "weevil", "weevils", "insect", "insects", "bugs", "worms", "maggots"];
+// Normalised words. How much of a medicine to take is never answered: the sources hold no doses (source policy).
+const DOSE_WORDS = ["جرعه", "جرعتي", "جرعتها", "جرعته", "dose", "doses", "dosage"];
+const INSULIN_WORDS = ["انسولين", "insulin"];
+const UNIT_WORDS = ["وحده", "وحدات", "unit", "units"];
+// Water disinfection and rehydration also speak of amounts, and those are sourced.
+const DOSE_EXCEPTIONS = ["كلور", "مي", "المي", "ماء", "محلول", "chlorine", "bleach", "water", "ors"];
 /** A word shorter than this keeps its letters when the stemmer looks for a clitic or suffix. */
 const MIN_STEM_CHARS = 4;
 /** A word found through the synonym table counts this much of a word the visitor typed (see synonyms.ts). */
@@ -221,6 +230,13 @@ function asksAboutPests(question: string): boolean {
   return (normalizeArabic(question).match(WORD) ?? []).map(stripArabicArticle).some((word) => PEST_WORDS.includes(word));
 }
 
+/** Whether the question asks how much of a medicine to take. */
+function asksForDose(question: string): boolean {
+  const words = (normalizeArabic(question).match(WORD) ?? []).map(stripArabicArticle);
+  const units = words.some((word) => INSULIN_WORDS.includes(word)) && words.some((word) => UNIT_WORDS.includes(word));
+  return (units || words.some((word) => DOSE_WORDS.includes(word))) && !words.some((word) => DOSE_EXCEPTIONS.includes(word));
+}
+
 /** 0..1 relevance from a BM25 score and an n-gram cosine. Exported so tests can pin the calibration. */
 export function relevanceOf(bm25Score: number, cosine: number): number {
   const lexical = 1 - Math.exp(-bm25Score / LEXICAL_SCALE);
@@ -239,8 +255,10 @@ export function searchMemoryIndex(index: MemoryIndex, question: string, opts: Re
   const kitchenOnly = asksForKitchen(question);
   const cooking = asksWhatToCook(question);
   const pests = asksAboutPests(question);
+  const dose = asksForDose(opts.latest ?? question);
   const kitchenRows = kitchenOnly ? index.rows.filter((r) => r.row.kind === "KITCHEN").map((r) => r.row) : [];
-  const inPlace = kitchensInPlace(question, kitchenRows);
+  // In a follow-up the place named now replaces the one named before.
+  const inPlace = (opts.latest ? kitchensInPlace(opts.latest, kitchenRows) : undefined) ?? kitchensInPlace(question, kitchenRows);
   const listed = new Set((inPlace ?? kitchenRows).map((r) => r.id));
 
   const scored: RetrievedChunk[] = index.rows.map((entry) => {
@@ -249,6 +267,7 @@ export function searchMemoryIndex(index: MemoryIndex, question: string, opts: Re
     if (isThinMatch(entry, typed, terms, cosine)) relevance = Math.min(relevance, MIN_RELEVANCE * THIN_MATCH_CAP_SHARE);
     if (cooking && ingredientsNamed(entry, terms) >= MIN_INGREDIENTS_NAMED) relevance += RECIPE_BOOST;
     if (typed.some((t) => SPECIFIC_TOPIC_WORDS.has(t) && entry.titleWords.has(t))) relevance += TITLE_BOOST;
+    if (terms.some((t) => CARRYING_SYNONYMS.has(t.term) && entry.counts.has(t.term))) relevance = Math.max(relevance, MIN_RELEVANCE);
     if (kitchenOnly) {
       // With kitchen rows the answer is the list of kitchens (of the named place); each of them is relevant.
       if (kitchenRows.length) relevance = listed.has(entry.row.id) ? Math.max(relevance, MIN_RELEVANCE) : 0;
@@ -256,6 +275,7 @@ export function searchMemoryIndex(index: MemoryIndex, question: string, opts: Re
     }
     // Only a passage that speaks of the insects can answer; none means the assistant says it does not know.
     if (pests && !PEST_WORDS.some((word) => entry.counts.has(word))) relevance = 0;
+    if (dose) relevance = 0;
     return {
       id: entry.row.id,
       sourceKey: entry.row.sourceKey,

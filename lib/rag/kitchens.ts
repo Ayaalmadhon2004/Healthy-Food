@@ -18,7 +18,7 @@ const WHERE_WORDS = ["وين", "ووين", "فين", "اين", "اقرب", "مت
 // https://regex101.com/?regex=%5Cb(%3F%3Awhere%7Cnearest%7Cnear%7Cfind)%5Cb&flags=i
 const ENGLISH_WHERE = /\b(?:where|nearest|near|find)\b/i;
 // https://regex101.com/?regex=%5Cb(%3F%3Acommunity%7Cnearest)%5Cs%2Bkitchens%3F%5Cb&flags=i
-const ENGLISH_KITCHEN = /\b(?:community|nearest)\s+kitchens?\b/i;
+const ENGLISH_KITCHEN = /\b(?:community|nearest)\s+kitchens?\b|\bfree (?:meals?|food)\b/i;
 
 /** Region labels as the seeded kitchen rows write them, and the ways a question names each region. */
 const REGIONS: readonly { labels: readonly string[]; names: readonly string[] }[] = [

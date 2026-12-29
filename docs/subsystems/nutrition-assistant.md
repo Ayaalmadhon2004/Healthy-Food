@@ -13,6 +13,7 @@ sources:
   - code: lib/rag/kitchens.ts
   - code: tests/rag-live-answers.test.js
   - code: tests/rag-infant-feeding.test.js
+  - code: tests/rag-safety-gaps.test.js
   - code: lib/rag/retrieve.ts
   - code: lib/rag/memoryIndex.ts
   - code: lib/rag/ngram.ts
@@ -39,7 +40,7 @@ sources:
   - code: components/assistant/idleTimer.ts
   - code: components/assistant/sseParser.ts
   - code: app/[lang]/assistant/loading.tsx
-verified_at: 76a6dfe
+verified_at: b4befc6
 ---
 
 # Nutrition assistant (RAG)
@@ -53,7 +54,8 @@ nutrition in Gaza. Free by default: see [[free-by-default-assistant]].
 `POST /api/chat` (`app/api/chat/route.ts`) validates the body (`lib/rag/types.ts`), rate-limits per
 user or IP, then `runChat` (`lib/rag/chat.ts`) does, in order:
 
-1. **Triage** (`lib/rag/safety.ts`): emergency, out-of-scope or prompt-injection questions get a fixed
+1. **Triage** (`lib/rag/safety.ts`): emergency (including choking, swallowed batteries or poison, fumes with symptoms,
+   stroke and pregnancy danger signs), out-of-scope or prompt-injection questions get a fixed
    reply and never reach retrieval or a model. A message that is only a greeting or a thank-you gets a fixed welcome
    (mode `greeting`) the same way.
    A question about giving a baby under 6 months water, starch, herbs, juice or food gets a fixed reply (mode
@@ -103,13 +105,33 @@ user or IP, then `runChat` (`lib/rag/chat.ts`) does, in order:
 > lookalikes can close the `<context>` block.
 
 > ⚠️ The in-memory retriever's calibration (`relevanceOf`, the thin-match guard and the synonym weight in
-> `lib/rag/memoryIndex.ts`) was measured on 85 answerable and 46 unanswerable questions over the 28 curated
-> documents (`tests/eval/retrieval-cases.json`): right document in the top 3 for 84 of 85 and first for 79, 84 of the
-> answerable ones accepted, all 46 others rejected. The sample is small and the guards were tuned on it, so new
-> off-topic questions can still get through,
-> and one answerable question is declined ("is my kid too skinny": a symptom is deliberately not mapped to a condition). The n-gram vectors measure
+> `lib/rag/memoryIndex.ts`) was measured on 88 answerable and 50 unanswerable questions over the 28 curated
+> documents (`tests/eval/retrieval-cases.json`): right document in the top 3 for all 88 and first for 83, all
+> answerable ones accepted, all 50 others rejected. The sample is small and the guards were tuned on it, so new
+> off-topic questions can still get through.
+> The n-gram vectors measure
 > shared spelling, not meaning; a truly semantic model is better where it can run. Re-measure after adding recipes,
 > tips and kitchens, and add every new failure to the cases file.
+
+> ⚠️ A thin child is not a diagnosis. نحيف, skinny and thin (only next to a child word) lead to the arm-measurement
+> (MUAC) passages through `lib/rag/synonyms.ts`, never to a statement that this child is malnourished. "ضعيفة ونحيفة"
+> together is still declined.
+
+> ⚠️ Medicine doses are declined before generation (`asksForDose` in `lib/rag/memoryIndex.ts`): no source holds them.
+> Chlorine, water and rehydration amounts are excepted. The pgvector path lacks this rule.
+
+> ⚠️ Safety guards (`GUARDS` in `lib/rag/extractive.ts`): a question about spoiled or left-out food, or sea, sewage or
+> fuel water, quotes only warning sentences, so "rinse canned beans", "reheat" or "boil it" never answers it. Storage
+> and chlorine questions are excluded from the spoilage guard. The water guard comes first ("smells of diesel").
+
+> ⚠️ A follow-up that names a place replaces the earlier place: the retriever gets the current question as
+> `RetrieveOptions.latest` and filters kitchens by it before the merged text (`lib/rag/memoryIndex.ts`).
+
+> ⚠️ Triage rules in Arabic are mostly third person ("مش عم يصحى", not "اصحى") so tiredness is not an emergency; "شرق"
+> also means east and "سم" starts سمك, so both need their phrase. Low blood sugar signs are deliberately NOT an
+> emergency: the emergency reply says not to treat with food, and the diabetes tip says to take sugar at once.
+
+> ⚠️ Changing `STOPWORDS` (`lib/rag/normalize.ts`) changes stored `searchText`: re-run `npm run ingest`.
 
 > ⚠️ A question naming insects (`PEST_WORDS` in `lib/rag/memoryIndex.ts`) is answered only by a passage that speaks of
 > them. No curated document does, so it is declined rather than given flour-storage advice. The pgvector path lacks this rule.

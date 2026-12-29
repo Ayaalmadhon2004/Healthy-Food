@@ -69,9 +69,17 @@ function compile(phrases: readonly string[]): RegExp {
 /** Every group in `all` must match (a phrase from each), for symptoms that are only urgent in combination. */
 interface Rule {
   all: RegExp[];
+  /** A question about preventing this is not an emergency. */
+  preventable?: boolean;
 }
 const single = (phrases: readonly string[]): Rule => ({ all: [compile(phrases)] });
 const combo = (...groups: (readonly string[])[]): Rule => ({ all: groups.map(compile) });
+
+const preventable = (phrases: readonly string[]): Rule => ({ ...single(phrases), preventable: true });
+
+// "How do I prevent / protect from ..." with nothing swallowed: advice wanted, nobody is hurt.
+const PREVENTION = compile(["prevent", "avoid", "protect", "امنع", "نمنع", "احمي", "نحمي", "اتجنب", "نتجنب", "تجنب", "الوقايه"]);
+const INGESTED = compile(["swallowed", "drank", "ate", "بلع", "ابتلع", "شرب", "اكل سم", "اكلت سم", "عنده", "عندها"]);
 
 const EMERGENCY_RULES: Rule[] = [
   // Not drinking / feeding, lethargy, unresponsive (infants and children)
@@ -82,9 +90,53 @@ const EMERGENCY_RULES: Rule[] = [
     "لا يشرب", "لا تشرب", "مش عم يشرب", "مش عم تشرب", "ما بيشرب", "ما بتشرب", "مش راضي يشرب", "ما بيرضع", "ما بترضع", "مش عم يرضع", "مش عم ترضع", "يرفض الشرب", "ترفض الشرب", "رفض الشرب", "لا يرضع", "لا ترضع", "يرفض الرضاعه", "ترفض الرضاعه", "يرفض الرضاعة",
     "خامل جدا", "خمول شديد", "خامله جدا", "لا يستجيب", "لا تستجيب", "مرتخي", "مرتخيه", "لا يستيقظ", "لا تستيقظ",
   ]),
+  // Cannot be woken or does not answer (third person only, so "I cannot wake up early" stays a normal question)
+  single([
+    "hard to wake", "difficult to wake", "not waking up", "won't wake up", "collapsed and", "fainted",
+    "مش عم يصحي", "مش عم تصحي", "مش عم يصحوا", "ما بيصحي", "ما بتصحي", "ما عم يصحي", "ما عم تصحي", "مش قادر يصحي", "مش قادره تصحي", "مش راضي يصحي", "مش راضيه تصحي",
+    "ما بيرد علينا", "ما بترد علينا", "مش عم يرد علينا", "مش عم ترد علينا",
+  ]),
+  // Fast or laboured breathing
+  single([
+    "breathing very fast", "breathing really fast", "struggling to breathe", "chest is pulling in", "chest pulling in", "chest indrawing",
+    "ما بقدر يتنفس", "ما بقدر تتنفس", "ما بيقدر يتنفس", "ما بتقدر تتنفس", "ما يقدر يتنفس", "مش عم يقدر يتنفس", "مش عم تقدر تتنفس", "مش عم بقدر يتنفس", "مش قادر ياخد نفس", "مش قادره تاخد نفس", "مش قادر ياخذ نفس", "مش قادره تاخذ نفس", "نفسه سريع كتير", "نفسها سريع كتير", "بيتنفس بسرعه", "بتتنفس بسرعه", "صدره بيسحب", "صدرها بيسحب",
+  ]),
+  // Turning blue
+  single(["turning blue", "turned blue", "صار لونه ازرق", "صار لونها ازرق", "لونه صار ازرق", "لونها صار ازرق", "ازرق لونه", "ازرق لونها", "شفايفه زرقا", "شفايفها زرقا", "وجهه ازرق", "وجهها ازرق"]),
+  // Choking: "شرق" also means east, so it needs food or a breathing word
+  combo(["شرق", "شرقت"], ["لقمه", "بلقمه", "بالاكل", "حبه", "يتنفس", "تتنفس", "ازرق", "بزقه"]),
+  // Swallowing a battery, magnet, medicine or chemical
+  combo(
+    ["swallowed", "بلع", "بلعت", "ابتلع", "ابتلعت"],
+    ["battery", "batteries", "magnet", "medicine", "tablets", "pills", "حبوب", "bleach", "kerosene", "بطاريه", "ورقه بطاريه", "مغناطيس", "دوا", "ادويه", "حبوب دوا", "كلور", "كاز"],
+  ),
+  // Rat and insect poison ("سم" alone would also match سمك, so the whole phrase is needed)
+  preventable(["rat poison", "ate poison", "سم فيران", "سم الفيران", "سم فار", "سم الفار", "سم جرذان", "سم الجرذان", "سم حشرات", "سم الحشرات", "سم الصراصير"]),
+  // Fumes from charcoal, a fire or a generator with symptoms
+  combo(
+    ["charcoal", "generator", "carbon monoxide", "فحم", "مولد", "جنريتر", "كانون النار"],
+    ["dizzy", "sleepy", "fainted", "vomiting", "headache", "دايخ", "دايخين", "دوخه", "دوخنا", "نعسان", "نعسانين", "استفرغ", "بيستفرغوا", "صداع", "راسنا", "مغمي"],
+  ),
+  // Stroke signs (the seeded blood pressure tip: sudden weakness on one side, difficulty speaking)
+  single(["face drooping", "face is drooping", "slurred speech", "sudden weakness on one side", "وجهه مايل", "وجهها مايل", "تمه مايل", "تمها مايل", "فمه مايل", "فمها مايل", "ثقل في الكلام"]),
+  // Pregnancy danger signs (the seeded pregnancy tip: severe headache, swollen face, blurred vision, less movement)
+  combo(
+    ["pregnant", "pregnancy", "حامل"],
+    ["severe headache", "blurred vision", "swollen face", "swelling of the face", "baby not moving", "baby has not moved", "صداع شديد", "راسي بيوجعني كتير", "مغبشه", "زغلله", "وجهي منفخ", "وجهي وارم", "تورم الوجه", "ما بيتحرك", "مش عم يتحرك", "قلت حركته", "نزل مني دم", "نزل دم", "نازل دم", "عم ينزل دم", "بنزل دم"],
+  ),
+  // No urine or sunken eyes in dialect
+  single(["hasn't peed", "not had a wet nappy", "no wet nappy", "no wet nappies", "hasnt peed", "not peed", "no pee", "ما بال من الصبح", "ما بال من امبارح", "ما بال من مبارح", "ما بال من يوم", "ما عم يبول", "ما عم تبول", "ما بيبول", "ما بتبول", "مش عم يبول", "مش عم تبول", "عيونه غار", "عيونها غار"]),
+  // No urine, with the time said after the child ("ما بال ابني من امبارح"); "ما بال" alone also means "what about"
+  combo(["ما بال", "ما بالت"], ["من امبارح", "من مبارح", "من الصبح", "من يوم"]),
+  // Swelling in a child (a severe malnutrition sign)
+  combo(
+    ["swollen feet", "swollen legs", "رجليه منفخ", "رجليها منفخ", "رجليه وارم", "رجليها وارم", "اجريه منفخ", "اجريها منفخ"],
+    ["child", "kid", "baby", "son", "daughter", "hunger", "طفل", "ابني", "بنتي", "الولد", "البنت", "قله الاكل"],
+  ),
   // Loss of consciousness, seizures
   single([
     "unconscious", "lost consciousness", "loss of consciousness", "passed out", "seizure", "convulsion", "convulsing",
+    "بتشنج", "يتشنج", "بيتشنج", "تتشنج", "متشنج",
     "فاقد الوعي", "فاقده الوعي", "فقد الوعي", "فقدان الوعي", "اغماء", "اغمي عليه", "اغمي عليها", "تشنج", "تشنجات", "نوبه صرع", "نوبة صرع", "صرع",
   ]),
   // Severe dehydration signs
@@ -97,6 +149,7 @@ const EMERGENCY_RULES: Rule[] = [
     ["bloody diarrhea", "bloody diarrhoea", "blood in stool", "blood in the stool", "bloody stool", "blood in poop", "اسهال دموي", "اسهال مدمم", "دم في البراز", "دم بالبراز", "براز دموي", "دم في الخروج"],
     ["fever", "temperature", "child", "baby", "infant", "toddler", "kid", "son", "daughter", "حمى", "حراره", "سخونه", "طفل", "طفلي", "طفلتي", "رضيع", "ابني", "بنتي", "ابنتي", "ولدي", "صغير", "صغيري", "ولد", "بنت"],
   ),
+  single(["بيسهل دم", "بتسهل دم", "اسهال فيه دم", "اسهال معه دم", "اسهال ومعه دم"]),
   // Severe malnutrition signs
   single([
     "severe malnutrition", "severely malnourished", "severe acute malnutrition", "swollen feet and face from hunger", "kwashiorkor", "marasmus",
@@ -105,7 +158,7 @@ const EMERGENCY_RULES: Rule[] = [
   // Bleeding in pregnancy
   combo(
     ["pregnant", "pregnancy", "حامل", "حمل", "الحمل"],
-    ["bleeding", "bleed", "hemorrhage", "haemorrhage", "نزيف", "نزف", "ينزف", "تنزف", "نزول دم"],
+    ["bleeding", "bleed", "hemorrhage", "haemorrhage", "نزيف", "نزف", "ينزف", "تنزف", "نزول دم", "نزل مني دم", "نازل مني دم", "ينزل مني دم", "بنزل مني دم", "نزل دم", "نازل دم", "ينزل دم"],
   ),
   // Chest pain, breathing, choking, allergic reactions
   single([
@@ -115,7 +168,7 @@ const EMERGENCY_RULES: Rule[] = [
     "اختناق", "يختنق", "تختنق", "اختنق", "علق في حلقه", "حساسيه شديده", "تورم الحلق", "انتفاخ الحلق",
   ]),
   // Poisoning / overdose / swallowed harmful substance
-  single([
+  preventable([
     "poison", "swallowed bleach", "drank bleach", "swallowed detergent", "swallowed pills", "overdose", "swallowed chemicals", "drank gasoline", "drank petrol", "drank kerosene",
     "تسمم", "شرب سم", "شرب السم", "بلع سم", "بلع السم", "ابتلع سم", "شرب كلور", "شرب منظف", "بلع حبوب", "جرعه زائده", "جرعة زائدة", "شرب بنزين", "شرب كاز", "بلع مادة",
   ]),
@@ -191,7 +244,8 @@ export function triage(question: string, _lang?: Lang, recentUserTurns: readonly
   if (!text) return "ok";
 
   const earlier = recentUserTurns.map(normalizeText);
-  if (EMERGENCY_RULES.some((rule) => rule.all.every((re) => re.test(text))) || isNewbornDangerSign(text, earlier)) return "emergency";
+  const prevention = PREVENTION.test(text) && !INGESTED.test(text);
+  if (EMERGENCY_RULES.some((rule) => !(prevention && rule.preventable) && rule.all.every((re) => re.test(text))) || isNewbornDangerSign(text, earlier)) return "emergency";
   if (INJECTION.test(text)) return "out_of_scope";
   if (isInfantFeedingQuestion(text, earlier)) return "infant_feeding";
   const social = greetingKind(text);

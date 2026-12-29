@@ -32,6 +32,8 @@ export interface RetrievedChunk {
 }
 
 export interface RetrieveOptions {
+  /** The visitor's current question, when the searched text also carries the previous one. */
+  latest?: string;
   /** Language of the question; passages in this language are preferred but the other language is still searched. */
   lang: Lang;
   topK?: number;

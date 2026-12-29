@@ -51,3 +51,8 @@ Append-only. Newest entries at the bottom.
 ## [2026-12-29] sync | pantry pests removed, intent words, bullet share
 
 - Updated `knowledge-base`, `nutrition-assistant`, `assistant-evaluation`. Code changes were uncommitted, so `verified_at` is unchanged.
+
+## [2026-12-29] sync | dialect emergencies, spoiled food and water guards, doses, follow-up places
+
+- Updated `nutrition-assistant`, `assistant-evaluation`. Code changes are uncommitted, so `verified_at` is the parent commit b4befc6.
+- Weevils in flour stays declined: the ars.usda.gov, medlineplus, cdc and who search found no page saying whether infested flour can be eaten.
