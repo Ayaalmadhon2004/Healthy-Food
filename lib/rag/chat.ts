@@ -91,6 +91,16 @@ function* fixedReply(mode: "emergency" | "blood_in_stool" | "out_of_scope" | "no
   yield { type: "done" };
 }
 
+/**
+ * True when the fixed reply to this message is a safety one (emergency, low blood sugar, blood in stool). These cost
+ * no model call and must reach the person even after they have used up their question allowance.
+ */
+export function isSafetyQuestion({ question, history, lang }: ChatRequest): boolean {
+  const recent = history.filter((turn) => turn.role === "user").slice(-RECENT_USER_TURNS).map((turn) => turn.content);
+  const verdict = triage(question, detectLang(question, lang), recent);
+  return verdict === "emergency" || verdict === "blood_in_stool" || (verdict !== "out_of_scope" && isLowSugar(question));
+}
+
 export async function* runChat(req: ChatRequest, deps: ChatDeps = {}): AsyncGenerator<ChatEvent> {
   const { question, history } = req;
   const lang = detectLang(question, req.lang);
