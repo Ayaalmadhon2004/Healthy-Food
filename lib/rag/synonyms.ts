@@ -86,6 +86,18 @@ export const SYNONYM_RULES: readonly SynonymRule[] = [
     reason: "Bulging/swollen can: dialect and gender variants of المنتفخة in the document's list of cans to discard.",
     example: "علبة التونة منفوخة",
   },
+  {
+    from: ["رز", "ورز", "الرز", "والرز", "بالرز", "للرز"],
+    to: ["أرز"],
+    reason: "Gaza colloquial رز is the rice the recipes and documents call الأرز; the joined forms are listed because a two-letter word keeps its article.",
+    example: "ما عندي الا عدس ورز",
+  },
+  {
+    from: ["وعدس"],
+    to: ["عدس"],
+    reason: "And lentils, written as one word; there is no stemmer, so the joined form never meets the ingredient عدس.",
+    example: "رز وعدس",
+  },
   // --- Water ---
   {
     from: ["ماي", "ميه", "مي", "المي", "والمي", "بالمي", "للمي"],

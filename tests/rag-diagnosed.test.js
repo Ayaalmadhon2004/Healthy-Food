@@ -4,6 +4,7 @@ import "./helpers/register.mjs";
 
 const { buildMemoryIndex, searchMemoryIndex } = await import("../lib/rag/memoryIndex.ts");
 const { curatedChunks } = await import("../lib/rag/sources.ts");
+const { recipeToChunks } = await import("../lib/rag/chunking.ts");
 const { buildExtractiveAnswer } = await import("../lib/rag/extractive.ts");
 const { buildSearchQuestion } = await import("../lib/rag/context.ts");
 
@@ -38,4 +39,16 @@ test("a short waiting-time follow-up is searched with the water question before 
 
 test("a broken fridge to repair is not a food question", () => {
   assert.deepEqual(search("وين أصلح التلاجة الخربانة"), []);
+});
+
+test("naming the foods at home and asking what to cook surfaces the recipe that uses them", () => {
+  // Production ingests recipes from the database; this row mirrors the seeded mujaddara.
+  const recipe = recipeToChunks({
+    id: 7,
+    title: { ar: "مجدّرة العدس والأرز", en: "Mujaddara (Lentils and Rice with Onions)" },
+    ingredients: { ar: ["كوب من العدس البنّي", "ثلاثة أرباع الكوب من الأرز", "3 حبات بصل"], en: ["1 cup brown lentils", "3/4 cup rice", "3 onions"] },
+    instructions: { ar: ["اسلق العدس في الماء حتى يبدأ بالليونة."], en: ["Boil the lentils until they begin to soften."] },
+  }).map((c, i) => ({ sourceName: null, sourceUrl: null, sourceDate: null, ...c, id: rows.length + i + 1 }));
+  const withRecipe = buildMemoryIndex([...rows, ...recipe]);
+  for (const q of ["ما عندي الا عدس ورز شو اطبخ؟", "معي بس رز وعدس شو اعمل غدا"]) assert.equal(search(q, withRecipe)[0]?.sourceKey, "recipe:7:ar", q);
 });
