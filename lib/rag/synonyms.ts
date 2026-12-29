@@ -38,13 +38,13 @@ export const SYNONYM_RULES: readonly SynonymRule[] = [
     example: "الأكل المبرّد تعفّن",
   },
   {
-    from: ["ثلاجة", "مبرد", "مبردة", "مبردات"],
+    from: ["ثلاجة", "تلاجة", "مبرد", "مبردة", "مبردات"],
     to: ["براد", "تبريد"],
-    reason: "Refrigerator and refrigerated. The documents call the fridge البراد and the cold chain التبريد; ثلاجة never appears.",
+    reason: "Refrigerator and refrigerated. The documents call the fridge البراد and the cold chain التبريد; ثلاجة (Gaza: تلاجة) never appears.",
     example: "الأكل المبرّد",
   },
   {
-    from: ["أرميه", "أرميها", "ارميهم", "نرميه", "نرميها", "ترميه", "برميه", "برميها", "رميه", "رميها", "أتخلص", "نتخلص"],
+    from: ["أرمي", "نرمي", "أرميه", "أرميها", "ارميهم", "نرميه", "نرميها", "ترميه", "برميه", "برميها", "رميه", "رميها", "أتخلص", "نتخلص"],
     to: ["تخلص", "تتخلص"],
     reason: "Throw it away. The document says تخلّص منه (when in doubt, throw it out); these are the dialect verb forms.",
     example: "أرميه؟",
@@ -56,7 +56,7 @@ export const SYNONYM_RULES: readonly SynonymRule[] = [
     example: "اللحمة ضلت",
   },
   {
-    from: ["ضل", "ضلت", "ضلو", "ظلت", "بقي"],
+    from: ["ضل", "بتضل", "بيضل", "تضل", "ضلت", "ضلو", "ظلت", "بقي"],
     to: ["بقيت"],
     reason: "Stayed/remained: the document counts how long food has stayed (إذا بقيت 4 ساعات) without power.",
     example: "اللحمة ضلت بدون كهربا",
@@ -81,9 +81,9 @@ export const SYNONYM_RULES: readonly SynonymRule[] = [
   },
   // --- Water ---
   {
-    from: ["ماي", "ميه"],
+    from: ["ماي", "ميه", "مي", "المي", "والمي", "بالمي", "للمي"],
     to: ["ماء", "مياه"],
-    reason: "Dialect spelling of water. ماي is also the month May, but a question that means the month matches nothing else.",
+    reason: "Dialect spellings of water (مي, ماي, ميه). المي is listed on its own because the article is not stripped from a two-letter word. ماي is also the month May, but a question that means the month matches nothing else.",
     example: "الماي عكرة",
   },
   {
@@ -93,16 +93,48 @@ export const SYNONYM_RULES: readonly SynonymRule[] = [
     example: "ماي نضيفة",
   },
   {
+    from: ["أخزن", "نخزن", "بخزن", "بنخزن"],
+    to: ["تخزين"],
+    reason: "I/we store: verb forms of التخزين, the noun the storage documents use.",
+    example: "وين أخزن المي",
+  },
+  {
+    from: ["أعقم", "نعقم", "بعقم", "بنعقم", "أعقمها", "نعقمها", "بعقمها"],
+    to: ["تعقيم"],
+    reason: "I/we sterilise: verb forms of التعقيم, the noun the documents use. Bare عقم is left out (it also means infertility).",
+    example: "كيف اعقم المي",
+  },
+  {
     from: ["بغلي", "نغلي", "بنغلي", "بغليها", "نغليها", "بنغليها", "غليها", "غليه", "أغليها", "اغليه"],
     to: ["غلي", "اغل", "غليان"],
     reason: "Boil: prefixed or object-suffixed verb forms of الغلي / اغلِ / غليان in the water documents.",
     example: "كم بغلي الماي",
   },
   {
+    from: ["أغلي"],
+    to: ["غلي", "غليان"],
+    whenAny: ["مي", "المي", "ماي", "الماي", "ميه", "المية", "ماء", "الماء", "مياه", "المياه"],
+    reason: "I boil. Normalised, أغلي also spells أغلى (more expensive), so it only expands next to a word for water.",
+    example: "قديش لازم أغلي المي",
+  },
+  {
     from: ["عكرة", "عكر"],
     to: ["عكرا"],
     reason: "Cloudy water: the document has the accusative form عكرًا (إذا كان الماء عكرًا).",
     example: "الماي عكرة",
+  },
+  // --- Time and places ---
+  {
+    from: ["شهور"],
+    to: ["أشهر"],
+    reason: "The other plural of شهر (month); the infant-feeding documents count in أشهر.",
+    example: "من كم شهور",
+  },
+  {
+    from: ["تكية", "تكايا", "تكيات"],
+    to: ["مطبخ", "مطابخ"],
+    reason: "Gaza تكية is a community kitchen handing out cooked meals, the app's مطبخ; تكيات are the same places.",
+    example: "وين أقرب تكية",
   },
   // --- People ---
   {

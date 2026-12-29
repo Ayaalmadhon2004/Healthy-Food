@@ -369,6 +369,67 @@
       "docs": [
         "safety-cooking-carbon-monoxide"
       ]
+    },
+    {
+      "question": "اللحمة كم ساعة بتضل برا التلاجة؟",
+      "docs": [
+        "safety-food-temperature",
+        "safety-food-when-in-doubt"
+      ]
+    },
+    {
+      "question": "التلاجة طافية من امبارح، أرمي الأكل؟",
+      "docs": [
+        "safety-food-when-in-doubt",
+        "safety-food-temperature"
+      ]
+    },
+    {
+      "question": "كيف اعقم المي؟",
+      "docs": [
+        "safety-water-boiling",
+        "safety-water-storage"
+      ]
+    },
+    {
+      "question": "قديش لازم أغلي المي؟",
+      "docs": [
+        "safety-water-boiling"
+      ]
+    },
+    {
+      "question": "طيب وين أخزن المي؟",
+      "docs": [
+        "safety-water-storage"
+      ]
+    },
+    {
+      "question": "المي عكرة، شو أعمل؟",
+      "docs": [
+        "safety-water-boiling",
+        "safety-water-storage"
+      ]
+    },
+    {
+      "question": "من كم شهور ببدا الطفل ياكل أكل؟",
+      "docs": [
+        "complementary-feeding-schedule",
+        "complementary-feeding-guideline",
+        "breastfeeding-unicef-basics"
+      ]
+    },
+    {
+      "question": "كم شهور بنرضع الولد وما نعطيه مي؟",
+      "docs": [
+        "breastfeeding-unicef-basics",
+        "breastfeeding-emergency-gaza"
+      ]
+    },
+    {
+      "question": "طيب وقديش لازم أغسل ايدي؟",
+      "docs": [
+        "safety-hand-hygiene"
+      ]
     }
   ],
   "unanswerable": [
@@ -397,6 +458,13 @@
     "Should I take creatine supplements?",
     "هل شوكولاتة نوتيلا صحية؟",
     "علاج الربو عند الأطفال",
-    "how do i build muscle and gain weight fast"
+    "how do i build muscle and gain weight fast",
+    "وين أقرب تكية؟",
+    "قديش سعر كيلو اللحمة؟",
+    "وين أصلح التلاجة الخربانة؟",
+    "كيف اعقم الجرح؟",
+    "طيب وقديش صارت الساعة؟",
+    "قديش أجرة البيت ولا وين ألاقي شقة؟",
+    "كم شهور لازم استنى الفيزا؟"
   ]
 }
