@@ -22,7 +22,7 @@ sources:
   - code: components/Navbar.tsx
   - code: tests/locales.test.js
   - code: tests/i18nRouting.test.js
-verified_at: edd4a71
+verified_at: 76a6dfe
 ---
 
 # Architecture overview

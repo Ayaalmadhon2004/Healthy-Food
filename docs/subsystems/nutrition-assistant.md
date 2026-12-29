@@ -37,7 +37,7 @@ sources:
   - code: components/assistant/idleTimer.ts
   - code: components/assistant/sseParser.ts
   - code: app/[lang]/assistant/loading.tsx
-verified_at: edd4a71
+verified_at: 76a6dfe
 ---
 
 # Nutrition assistant (RAG)
@@ -66,9 +66,11 @@ user or IP, then `runChat` (`lib/rag/chat.ts`) does, in order:
    rank fusion in `lib/rag/fusion.ts`). Passages below `MIN_RELEVANCE` are dropped either way.
    A short request for general guidance that names no topic ("nutrition tips for people in Gaza",
    `isOverviewRequest` in `lib/rag/overview.ts`) is searched once per core topic (`OVERVIEW_TOPICS`) and answered with
-   the best passage of each (at most six), one cited point per passage under `server.chat.overviewIntro`.
+   the best passage of each (at most `OVERVIEW_MAX_POINTS`, nine), one cited point per passage under `server.chat.overviewIntro`.
 3. **No passages left** means a fixed "no reliable information" reply, with no model call.
-4. **Answer** from exactly those passages, streamed as SSE events (`meta`, `delta`, `done` or `error`).
+4. **Answer** from exactly those passages, streamed as SSE events (`meta`, `delta`, `done` or `error`). The key-less
+   generator (`lib/rag/extractive.ts`) picks sentences by the typed words plus their synonyms, ignores filler words, and
+   does not open with a sentence that continues another ("After ...", "بعد ...").
 
 ## Knowledge base
 
@@ -86,11 +88,11 @@ user or IP, then `runChat` (`lib/rag/chat.ts`) does, in order:
 
 ## Traps
 
-> ⚠️ Arabic text is matched after `normalizeArabic` and article stripping (`lib/rag/normalize.ts:35`).
+> ⚠️ Arabic text is matched after `normalizeArabic` and article stripping (`lib/rag/normalize.ts:17`, `lib/rag/normalize.ts:36`).
 > The same function must build the stored `searchText` and the query terms, otherwise "المجدّرة" never
 > meets "مجدّرة". After changing normalisation, re-run `npm run ingest` so stored text is rebuilt.
 
-> ⚠️ Safety phrases in Arabic match at word starts only (`lib/rag/safety.ts:59`). A bare substring
+> ⚠️ Safety phrases in Arabic match at word starts only (`lib/rag/safety.ts:64`). A bare substring
 > match turned "اسم", "جسم" and "موسم" into emergencies. A bare leading "ب" is deliberately not allowed
 > as a prefix, so "بسم الله" stays quiet.
 
@@ -99,9 +101,9 @@ user or IP, then `runChat` (`lib/rag/chat.ts`) does, in order:
 > lookalikes can close the `<context>` block.
 
 > ⚠️ The in-memory retriever's calibration (`relevanceOf`, the thin-match guard and the synonym weight in
-> `lib/rag/memoryIndex.ts`) was measured on 88 answerable and 38 unanswerable questions over the 29 curated
-> documents (`tests/eval/retrieval-cases.json`): right document in the top 3 for 88 of 88 and first for 82, 86 of the
-> answerable ones accepted, 35 of the others rejected. The sample is small and some failures are real: three
+> `lib/rag/memoryIndex.ts`) was measured on 90 answerable and 39 unanswerable questions over the 29 curated
+> documents (`tests/eval/retrieval-cases.json`): right document in the top 3 for 90 of 90 and first for 84, 89 of the
+> answerable ones accepted, 36 of the others rejected. The sample is small and some failures are real: three
 > unanswerable questions are still accepted ("best diet to lose belly fat", an asthma question, "build muscle and gain
 > weight fast"), and one answerable one is declined ("is my kid too skinny":
 > a symptom is deliberately not mapped to a condition). The n-gram vectors measure
@@ -114,10 +116,14 @@ user or IP, then `runChat` (`lib/rag/chat.ts`) does, in order:
 > allows a leading و/ب/ل/ك/ف, otherwise colloquial questions are wrongly declined. A coverage-ratio rule was tried and
 > dropped because it lost real questions.
 
-> ⚠️ Exceptions, all narrow: a typed word in `SPECIFIC_TOPIC_WORDS` (insulin, iron) lifts the thin-match cap (exempting
+> ⚠️ Exceptions, all narrow: a typed word in `SPECIFIC_TOPIC_WORDS` (insulin) lifts the thin-match cap (exempting
 > every rare word accepted up to four more unanswerable questions); "where is the nearest takiya" is answered only from
 > kitchen rows or passages that name kitchens (in-memory retriever only); repair words stop the fridge and "broken"
-> synonyms. The key-less answer ignores filler words when it picks sentences.
+> synonyms.
+
+> ⚠️ Recipe boost (`memoryIndex.ts`): a question that asks what to cook and names at least two foods in a recipe's
+> ingredient line adds `RECIPE_BOOST` to that recipe. The ingredient line is found by the label `recipeToChunks` writes
+> (`المكونات:` / `Ingredients:`), so changing the label in `lib/rag/chunking.ts` silently turns the boost off.
 
 > ⚠️ Synonyms (`lib/rag/synonyms.ts`) are query-side only, weigh half, and each rule needs a reason and a test. Never map
 > a symptom to a different condition (مغص is not إسهال, نحيف is not سوء التغذية, مسهل is a laxative) and never map a
@@ -125,7 +131,8 @@ user or IP, then `runChat` (`lib/rag/chat.ts`) does, in order:
 
 > ⚠️ Follow-ups (`lib/rag/context.ts`): a short question, or one that opens with a cue such as وكم/and/how often, is
 > searched together with the previous USER question. A standalone question (three or more content terms, no cue) is never
-> merged, only the most recent user turn is used and lengths are capped. Triage, the injection scan and the model prompt
+> merged, neither is one that opens with انا مرضعة / انا حامل (it names who is asking), only the most recent user
+> turn is used and lengths are capped. Triage, the injection scan and the model prompt
 > keep the real current question; only retrieval and the key-less generator see the merged text.
 
 > ⚠️ Only the first matching synonym rule of a word applies (`expandSynonyms`), so add targets to the existing rule
@@ -144,7 +151,7 @@ user or IP, then `runChat` (`lib/rag/chat.ts`) does, in order:
 > (`lib/rag/fusion.ts:13`) are estimates, not measured; tune them on real ingested data.
 
 > ⚠️ Ingest prunes stale chunks only for kinds that produced chunks in that run
-> (`lib/rag/store.ts:67`). Never call it with an empty keep-list; it refuses on purpose so a failed
+> (`lib/rag/store.ts:66`). Never call it with an empty keep-list; it refuses on purpose so a failed
 > build cannot wipe the table.
 
 > ⚠️ `isOverviewRequest` must stay narrow: it needs a guidance word (tips, advice, نصائح...) and NO topic word from
@@ -206,6 +213,5 @@ user or IP, then `runChat` (`lib/rag/chat.ts`) does, in order:
 > ⚠️ `@huggingface/transformers` and `onnxruntime-node` ship native binaries, so `next.config.ts` lists them
 > in `serverExternalPackages`. Remove that and the server bundle tries to pack `.node` files.
 
-> ⚠️ The curated documents were gathered from web search summaries, not full pages (except `iron-rich-foods-anaemia-pregnancy` and
-> `water-chlorine-disinfection-no-fuel`, read on 2026-12-29); their `sourceDate` is the access date. Do not present them
-> as verified quotations.
+> ⚠️ Most curated documents were gathered from web search summaries, not full pages; their `sourceDate` is the access
+> date. Do not present them as verified quotations. Which ones were read on the page is listed in `docs/knowledge-base.md`.

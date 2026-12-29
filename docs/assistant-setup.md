@@ -7,7 +7,7 @@ sources:
   - code: lib/rag/providers.ts
   - code: prisma/rag-setup.sql
   - code: lib/rag/chat.ts
-verified_at: edd4a71
+verified_at: 76a6dfe
 ---
 
 # Nutrition assistant: free setup

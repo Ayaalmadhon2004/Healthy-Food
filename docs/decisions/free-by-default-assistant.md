@@ -11,7 +11,7 @@ sources:
   - code: lib/rag/gemini.ts
   - code: lib/rag/generate.ts
   - raw: docs/assistant-setup.md
-verified_at: edd4a71
+verified_at: 76a6dfe
 ---
 
 # Free by default assistant
