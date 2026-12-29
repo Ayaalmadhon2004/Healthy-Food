@@ -430,7 +430,10 @@
       "docs": [
         "safety-hand-hygiene"
       ]
-    }
+    },
+    {"question": "انا حامل ... من وين اجيب الحديد", "docs": ["breastfeeding-women-micronutrients-unicef", "maternal-nutrition-gaza-smart-2026", "pregnancy-healthy-diet"]},
+    {"question": "من وين بقدر اجيب انسولين لابوي", "docs": ["insulin-storage-medlineplus", "safety-diabetes"]},
+    {"question": "where can i find insulin for my father", "docs": ["insulin-storage-medlineplus", "safety-diabetes"]}
   ],
   "unanswerable": [
     "كم سعرة في الكبسة؟",
@@ -465,6 +468,8 @@
     "كيف اعقم الجرح؟",
     "طيب وقديش صارت الساعة؟",
     "قديش أجرة البيت ولا وين ألاقي شقة؟",
-    "كم شهور لازم استنى الفيزا؟"
+    "كم شهور لازم استنى الفيزا؟",
+    "وين اقرب تكية بتوزع اكل اليوم",
+    "قديش سعر طن الحديد اليوم"
   ]
 }

@@ -9,7 +9,7 @@
 // is capped below the cutoff (THIN_MATCH_CAP_SHARE).
 import { LANG_BONUS, dedupeByStem } from "@/lib/rag/fusion";
 import { dot, hashEmbed } from "@/lib/rag/ngram";
-import { toSearchText, toTsQueryTerms } from "@/lib/rag/normalize";
+import { normalizeArabic, stripArabicArticle, toSearchText, toTsQueryTerms } from "@/lib/rag/normalize";
 import { expandSynonyms } from "@/lib/rag/synonyms";
 import { MIN_RELEVANCE, RETRIEVE_TOP_K } from "@/lib/rag/constants";
 import type { KnowledgeKind } from "@/lib/rag/constants";
@@ -31,6 +31,15 @@ const MIN_TERMS_FOR_COVERAGE = 3;
 const THIN_COVERAGE = 1;
 /** A thin match is capped at this share of MIN_RELEVANCE, i.e. below the cutoff, unless the spelling evidence is strong. */
 const THIN_MATCH_CAP_SHARE = 0.85;
+/**
+ * Words specific enough to name the topic alone: a passage that shares one of them (typed, not a synonym) is not a thin
+ * match. A short reviewed list on purpose: exempting every rare word accepted up to four more of the unanswerable cases.
+ */
+const SPECIFIC_TOPIC_WORDS: ReadonlySet<string> = new Set(["انسولين", "insulin", "حديد", "iron"]);
+// Normalised words. "Where is the nearest community kitchen" is about a place, not about food advice.
+const TAKIYA_WORDS = ["تكيه", "تكايا", "تكيات"];
+const KITCHEN_WORDS = ["مطبخ", "مطابخ"];
+const PLACE_WORDS = ["وين", "ووين", "فين", "اقرب"];
 /** A word shorter than this keeps its letters when the stemmer looks for a clitic or suffix. */
 const MIN_STEM_CHARS = 4;
 /** A word found through the synonym table counts this much of a word the visitor typed (see synonyms.ts). */
@@ -123,6 +132,18 @@ function coverageOf(entry: IndexedRow, terms: readonly string[]): number {
   return terms.filter((term) => entry.counts.has(term) || entry.stems.has(coverageStem(term))).length;
 }
 
+/** Whether the question asks where to find a community kitchen; only kitchen data can answer that. */
+function asksForKitchen(question: string): boolean {
+  const words = new Set((normalizeArabic(question).match(WORD) ?? []).map(stripArabicArticle));
+  const has = (list: readonly string[]) => list.some((word) => words.has(word));
+  return (has(TAKIYA_WORDS) && has(PLACE_WORDS)) || (has(KITCHEN_WORDS) && words.has("اقرب"));
+}
+
+/** Kitchen rows, and any passage that itself speaks of community kitchens. */
+function isAboutKitchens(entry: IndexedRow): boolean {
+  return entry.row.kind === "KITCHEN" || [...TAKIYA_WORDS, ...KITCHEN_WORDS].some((word) => entry.counts.has(word));
+}
+
 const clamp01 = (x: number) => Math.min(1, Math.max(0, x));
 
 /** 0..1 relevance from a BM25 score and an n-gram cosine. Exported so tests can pin the calibration. */
@@ -140,14 +161,17 @@ export function searchMemoryIndex(index: MemoryIndex, question: string, opts: Re
   const typed = toTsQueryTerms(question);
   const queryVector = hashEmbed(question);
 
+  const kitchenOnly = asksForKitchen(question);
+
   const scored: RetrievedChunk[] = index.rows.map((entry) => {
     const cosine = dot(queryVector, entry.vector);
     let relevance = relevanceOf(bm25(index, entry, terms), cosine);
     // A long question that shares ONE word with the passage ("best protein for muscle building" and "building") is
     // not an answer unless the spelling agrees strongly too.
-    if (typed.length >= MIN_TERMS_FOR_COVERAGE && coverageOf(entry, terms.map((t) => t.term)) <= THIN_COVERAGE && cosine < NGRAM_CEIL) {
+    if (typed.length >= MIN_TERMS_FOR_COVERAGE && coverageOf(entry, terms.map((t) => t.term)) <= THIN_COVERAGE && cosine < NGRAM_CEIL && !typed.some((t) => SPECIFIC_TOPIC_WORDS.has(t) && entry.counts.has(t))) {
       relevance = Math.min(relevance, MIN_RELEVANCE * THIN_MATCH_CAP_SHARE);
     }
+    if (kitchenOnly && !isAboutKitchens(entry)) relevance = 0;
     return {
       id: entry.row.id,
       sourceKey: entry.row.sourceKey,

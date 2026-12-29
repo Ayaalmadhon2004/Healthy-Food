@@ -1,0 +1,40 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import "./helpers/register.mjs";
+
+const { buildMemoryIndex, searchMemoryIndex } = await import("../lib/rag/memoryIndex.ts");
+const { curatedChunks } = await import("../lib/rag/sources.ts");
+const { buildExtractiveAnswer } = await import("../lib/rag/extractive.ts");
+const { buildSearchQuestion } = await import("../lib/rag/context.ts");
+
+const rows = (await curatedChunks()).map((c, i) => ({ sourceName: null, sourceUrl: null, sourceDate: null, ...c, id: i + 1 }));
+const index = buildMemoryIndex(rows);
+const search = (q, idx = index) => searchMemoryIndex(idx, q, { lang: "ar" });
+const answer = (q) => buildExtractiveAnswer({ passages: search(q), question: q, lang: "ar", disclaimer: "D" });
+
+test("a single specific topic word is enough evidence in a long question", () => {
+  assert.equal(search("وين بلاقي انسولين لابوي")[0]?.sourceKey, "doc:insulin-storage-medlineplus:ar");
+  assert.match(answer("انا حامل ... من وين اجيب الحديد").split("\n")[0], /الحديد/);
+});
+
+test("the answer does not open with a sentence that leans on an earlier one", () => {
+  assert.doesNotMatch(answer("كيف أعقم الماء بدون غلي"), /^بعد/);
+});
+
+test("a nearest-takiya question is declined without kitchen data and answered with it", () => {
+  const q = "وين اقرب تكية بتوزع اكل اليوم";
+  assert.deepEqual(search(q), []);
+  const kitchen = { ...rows[0], id: rows.length + 1, sourceKey: "kitchen:1:ar", kind: "KITCHEN", lang: "ar", title: "تكية الحي", content: "تكية الحي توزع الأكل اليوم." };
+  assert.equal(search(q, buildMemoryIndex([...rows, kitchen]))[0]?.kind, "KITCHEN");
+});
+
+test("a short waiting-time follow-up is searched with the water question before it", () => {
+  const history = [{ role: "user", content: "كيف أعقم المي" }];
+  const merged = buildSearchQuestion("طيب وقديش لازم استنى", history);
+  assert.equal(merged, "كيف أعقم المي طيب وقديش لازم استنى");
+  assert.equal(search(merged)[0]?.sourceKey, "doc:safety-water-boiling:ar");
+});
+
+test("a broken fridge to repair is not a food question", () => {
+  assert.deepEqual(search("وين أصلح التلاجة الخربانة"), []);
+});

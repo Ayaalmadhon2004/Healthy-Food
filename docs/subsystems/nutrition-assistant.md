@@ -107,6 +107,11 @@ user or IP, then `runChat` (`lib/rag/chat.ts`) does, in order:
 > allows a leading و/ب/ل/ك/ف, otherwise colloquial questions are wrongly declined. A coverage-ratio rule was tried and
 > dropped because it lost real questions.
 
+> ⚠️ Exceptions, all narrow: a typed word in `SPECIFIC_TOPIC_WORDS` (insulin, iron) lifts the thin-match cap (exempting
+> every rare word accepted up to four more unanswerable questions); "where is the nearest takiya" is answered only from
+> kitchen rows or passages that name kitchens (in-memory retriever only); repair words stop the fridge and "broken"
+> synonyms. The key-less answer ignores filler words when it picks sentences.
+
 > ⚠️ Synonyms (`lib/rag/synonyms.ts`) are query-side only, weigh half, and each rule needs a reason and a test. Never map
 > a symptom to a different condition (مغص is not إسهال, نحيف is not سوء التغذية, مسهل is a laxative) and never map a
 > word whose other meaning is common (سكر maps to سكري only next to مريض, مصاب, انسولين, دواء or علاج).

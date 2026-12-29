@@ -27,19 +27,26 @@ export interface SynonymRule {
   readonly example: string;
   /** Only applies when one of these words is also in the question (for words with a second meaning). */
   readonly whenAny?: readonly string[];
+  /** Never applies when one of these words is in the question. */
+  readonly unlessAny?: readonly string[];
 }
+
+/** Repairing an appliance is not a food-safety question, so fridge and "broken" words stay unexpanded next to these. */
+const REPAIR_WORDS = ["أصلح", "نصلح", "أصلحها", "تصليح", "إصلاح", "fix", "repair"] as const;
 
 export const SYNONYM_RULES: readonly SynonymRule[] = [
   // --- Food safety ---
   {
     from: ["تعفن", "تعفنت", "متعفن", "متعفنة", "معفن", "فسد", "فسدت", "فاسد", "فاسدة", "خربان", "خربانة", "بايت", "بايتة"],
     to: ["تلف", "تالفة"],
+    unlessAny: REPAIR_WORDS,
     reason: "Spoiled food. The document says التلف / الأطعمة التالفة and tells the reader to discard it.",
     example: "الأكل المبرّد تعفّن",
   },
   {
     from: ["ثلاجة", "تلاجة", "مبرد", "مبردة", "مبردات"],
     to: ["براد", "تبريد"],
+    unlessAny: REPAIR_WORDS,
     reason: "Refrigerator and refrigerated. The documents call the fridge البراد and the cold chain التبريد; ثلاجة (Gaza: تلاجة) never appears.",
     example: "الأكل المبرّد",
   },
@@ -318,6 +325,7 @@ interface CompiledRule {
   readonly phrase: readonly string[];
   readonly to: readonly string[];
   readonly whenAny: ReadonlySet<string> | undefined;
+  readonly unlessAny: readonly string[];
 }
 
 /** Rules by their first word, longest phrase first, so "the runs" is tried before any single-word rule. */
@@ -326,10 +334,11 @@ const COMPILED: ReadonlyMap<string, readonly CompiledRule[]> = (() => {
   for (const rule of SYNONYM_RULES) {
     const to = [...new Set(rule.to.map(indexForm))];
     const whenAny = rule.whenAny ? new Set(rule.whenAny.map(indexForm)) : undefined;
+    const unlessAny = (rule.unlessAny ?? []).map(indexForm);
     for (const from of rule.from) {
       const phrase = wordsOf(from);
       const list = byFirst.get(phrase[0]) ?? [];
-      list.push({ phrase, to, whenAny });
+      list.push({ phrase, to, whenAny, unlessAny });
       byFirst.set(phrase[0], list);
     }
   }
@@ -349,6 +358,7 @@ export function expandSynonyms(question: string): string[] {
     for (const rule of COMPILED.get(words[i]) ?? []) {
       if (!rule.phrase.every((word, offset) => words[i + offset] === word)) continue;
       if (rule.whenAny && ![...rule.whenAny].some((word) => present.has(word))) continue;
+      if (rule.unlessAny.some((word) => present.has(word))) continue;
       for (const word of rule.to) if (!present.has(word) && !expanded.includes(word)) expanded.push(word);
       break;
     }
