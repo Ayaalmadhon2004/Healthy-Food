@@ -10,10 +10,11 @@ sources:
   - code: tests/eval/retrieval-cases.json
   - code: tests/rag-infant-feeding.test.js
   - code: tests/rag-diagnosed.test.js
+  - code: tests/rag-safety-gaps.test.js
   - code: lib/rag/infantFeeding.ts
   - code: lib/rag/types.ts
   - code: tests/rag-embed-missing.test.js
-verified_at: 76a6dfe
+verified_at: b4befc6
 ---
 
 # Nutrition assistant: evaluation
@@ -110,16 +111,20 @@ How the scoring works (heuristics, so read failures by hand):
 ## Retrieval quality (default in-memory retriever)
 
 `tests/rag-memory.test.js` measures retrieval over the curated documents with `tests/eval/retrieval-cases.json`
-(85 answerable questions in Arabic and English, 46 unanswerable, as of 2026-12-29). It asserts: the right document in the
+(97 answerable questions in Arabic and English, 47 unanswerable, as of 2026-12-29). It asserts: the right document in the
 top 3 for at least 57 answerable questions, in first place for at least 50, at least 88% of answerable questions pass the
 cutoff, and at least 84% of the unanswerable ones do not. The two counts are absolute, so they loosen as cases are added.
-Measured on 2026-12-29 (28 documents): top 3 for 84/85, first place for 79/85, 84/85 accepted, 46/46 unanswerable rejected. The corpus and
+Measured on 2026-12-29 (33 documents): top 3 for 97/97, first place for 92/97, 97/97 accepted, 47/47 unanswerable rejected.
+Three insect questions moved from unanswerable to answerable with the USDA document, six questions were added for the new
+documents, and two existing cases accept the new documents that also answer them. The corpus and
 case file are still growing, so re-measure after changing either.
 
 The infant-feeding safety reply (including an age given in an earlier turn) and the newborn fever or cold emergency are
 checked by `tests/rag-infant-feeding.test.js`. Failures found in use are pinned in `tests/rag-diagnosed.test.js`:
 answer sentences, takiya, follow-up and repair questions, cooking from the foods at home, bleach amounts, no cooking
 gas, bulging cans, a nursing mother's own food, intent words as false evidence and stray bullets under a bleach answer.
+`tests/rag-safety-gaps.test.js` pins dialect emergencies (and everyday look-alikes), spoiled food, sea or fuel water,
+medicine doses, a thin child, burns and bites, and follow-ups.
 
 Alternatives tried for the free embedding replacement (same cases): the earlier full-text search alone (hit@3 23/25, but
 the colloquial Arabic diarrhoea and breastfeeding questions were declined), hashed n-grams alone (hit@3 25/25 but they

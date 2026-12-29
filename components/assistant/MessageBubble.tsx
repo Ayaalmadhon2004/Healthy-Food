@@ -88,10 +88,10 @@ export default function MessageBubble({ message, t, lang, canRetry, onRetry }: P
         className={`max-w-full w-full sm:max-w-[92%] rounded-xl rounded-es-sm border px-4 py-3.5 text-ink ${tone}`}
       >
         <span className="sr-only">{t.assistant}: </span>
-        {(emergency || muted || mode === "infant_feeding") && (
+        {(emergency || muted || mode === "infant_feeding" || mode === "blood_in_stool") && (
           <p className={`flex items-center gap-2 mb-2 text-sm font-semibold ${emergency ? "text-clay-700" : "text-ink-soft"}`}>
             <Icon size={16} strokeWidth={1.75} aria-hidden="true" />
-            {t.modes[mode as "emergency" | "no_context" | "out_of_scope" | "infant_feeding"]}
+            {t.modes[mode as "emergency" | "no_context" | "out_of_scope" | "infant_feeding" | "blood_in_stool"]}
           </p>
         )}
 

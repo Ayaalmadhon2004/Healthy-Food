@@ -27,7 +27,7 @@ export interface AssistantDict {
   sources: string;
   open_source: string;
   jump_to_source: string;
-  modes: { emergency: string; no_context: string; out_of_scope: string; infant_feeding: string };
+  modes: { emergency: string; no_context: string; out_of_scope: string; infant_feeding: string; blood_in_stool: string };
   retry: string;
   errors: { rate_limited: string; unavailable: string; network: string; invalid_request: string };
 }

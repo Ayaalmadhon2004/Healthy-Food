@@ -53,7 +53,7 @@ const GIVE = any(
   ar("(?:يشرب|تشرب|ياكل|تاكل|يحتاج|تحتاج|بيحتاج|بتحتاج) (?:ال)?(?:رضيع|مولود|طفل|طفله)"),
   ar("ينفع|بينفع|يصلح|مسموح|بصير"),
   ar("بدل (?:حليبي|الحليب|حليب الام|الرضاعه)"),
-  en("(?:give|giving|feed|feeding) (?:her|him|them|it to|(?:my |the |a )?(?:[a-z0-9]+ (?:months?|weeks?|days?) old )?(?:baby|infant|newborn|son|daughter))"),
+  en("(?:give|giving|feed|feeding) (?:her|him|them|it to|(?:my |the |a )?(?:[a-z0-9]+ (?:months?|weeks?|days?) old )?(?:baby|infant|newborn|son|daughter)|my (?:[0-9]+|one|two|three|four|five) (?:months?|weeks?|days?) old)"),
   en("(?:can|should|may|does|will) (?:(?:my|the|a) )?(?:[a-z0-9]+ (?:months?|weeks?|days?) old(?: (?:baby|infant|son|daughter))?|baby|infant|newborn|son|daughter|she|he) (?:drink|have|eat|need|take)"),
   en("(?:water|juice|tea|starch) (?:for|to) (?:(?:my|the|a) )?(?:newborn|infant|baby)"),
 );

@@ -88,7 +88,8 @@
     {
       "question": "الطبخ بالفحم داخل الخيمة خطر؟",
       "docs": [
-        "safety-cooking-carbon-monoxide"
+        "safety-cooking-carbon-monoxide",
+        "cooking-without-gas-safety"
       ]
     },
     {
@@ -276,7 +277,9 @@
       "docs": [
         "mother-baby-areas-gaza",
         "breastfeeding-emergency-gaza",
-        "breastfeeding-unicef-basics"
+        "breastfeeding-unicef-basics",
+        "low-milk-supply-signs",
+        "low-milk-supply-causes"
       ]
     },
     {
@@ -449,21 +452,177 @@
         "safety-hand-hygiene"
       ]
     },
-    {"question": "انا حامل ... من وين اجيب الحديد", "docs": ["breastfeeding-women-micronutrients-unicef", "maternal-nutrition-gaza-smart-2026", "pregnancy-healthy-diet", "iron-rich-foods-anaemia-pregnancy"]},
-    {"question": "من وين بقدر اجيب انسولين لابوي", "docs": ["insulin-storage-medlineplus", "safety-diabetes"]},
-    {"question": "where can i find insulin for my father", "docs": ["insulin-storage-medlineplus", "safety-diabetes"]},
-    {"question": "انا حامل وما في لحمة ولا حليب، من وين اجيب الحديد؟", "docs": ["iron-rich-foods-anaemia-pregnancy"]},
-    {"question": "شو آكل عشان فقر الدم وانا حبلى؟", "docs": ["iron-rich-foods-anaemia-pregnancy"]},
-    {"question": "العدس والسبانخ فيهم حديد للحامل؟", "docs": ["iron-rich-foods-anaemia-pregnancy"]},
-    {"question": "what can i eat for iron while pregnant with no meat", "docs": ["iron-rich-foods-anaemia-pregnancy"]},
-    {"question": "ما في غاز نغلي المي، كيف نعقمها بالكلور؟", "docs": ["water-chlorine-disinfection-no-fuel"]},
-    {"question": "كم نقطة كلور بحط عالمي؟", "docs": ["water-chlorine-disinfection-no-fuel"]},
-    {"question": "حبوب الكلور للمي كيف بستعملها؟", "docs": ["water-chlorine-disinfection-no-fuel"]},
-    {"question": "how much bleach to put in drinking water if i have no fuel", "docs": ["water-chlorine-disinfection-no-fuel"]},
-    {"question": "ما في تلاجة كيف احفظ الانسولين", "docs": ["insulin-storage-medlineplus"]},
-    {"question": "الانسولين قعد بالشوب بستعمله؟", "docs": ["insulin-storage-medlineplus"]},
-    {"question": "my insulin got hot, can i still use it", "docs": ["insulin-storage-medlineplus"]},
-    {"question": "الماي عكرة، شو أعمل؟", "docs": ["safety-water-boiling", "water-chlorine-disinfection-no-fuel"]}
+    {
+      "question": "انا حامل ... من وين اجيب الحديد",
+      "docs": [
+        "breastfeeding-women-micronutrients-unicef",
+        "maternal-nutrition-gaza-smart-2026",
+        "pregnancy-healthy-diet",
+        "iron-rich-foods-anaemia-pregnancy"
+      ]
+    },
+    {
+      "question": "من وين بقدر اجيب انسولين لابوي",
+      "docs": [
+        "insulin-storage-medlineplus",
+        "safety-diabetes"
+      ]
+    },
+    {
+      "question": "where can i find insulin for my father",
+      "docs": [
+        "insulin-storage-medlineplus",
+        "safety-diabetes"
+      ]
+    },
+    {
+      "question": "انا حامل وما في لحمة ولا حليب، من وين اجيب الحديد؟",
+      "docs": [
+        "iron-rich-foods-anaemia-pregnancy"
+      ]
+    },
+    {
+      "question": "شو آكل عشان فقر الدم وانا حبلى؟",
+      "docs": [
+        "iron-rich-foods-anaemia-pregnancy"
+      ]
+    },
+    {
+      "question": "العدس والسبانخ فيهم حديد للحامل؟",
+      "docs": [
+        "iron-rich-foods-anaemia-pregnancy"
+      ]
+    },
+    {
+      "question": "what can i eat for iron while pregnant with no meat",
+      "docs": [
+        "iron-rich-foods-anaemia-pregnancy"
+      ]
+    },
+    {
+      "question": "ما في غاز نغلي المي، كيف نعقمها بالكلور؟",
+      "docs": [
+        "water-chlorine-disinfection-no-fuel"
+      ]
+    },
+    {
+      "question": "كم نقطة كلور بحط عالمي؟",
+      "docs": [
+        "water-chlorine-disinfection-no-fuel"
+      ]
+    },
+    {
+      "question": "حبوب الكلور للمي كيف بستعملها؟",
+      "docs": [
+        "water-chlorine-disinfection-no-fuel"
+      ]
+    },
+    {
+      "question": "how much bleach to put in drinking water if i have no fuel",
+      "docs": [
+        "water-chlorine-disinfection-no-fuel"
+      ]
+    },
+    {
+      "question": "ما في تلاجة كيف احفظ الانسولين",
+      "docs": [
+        "insulin-storage-medlineplus"
+      ]
+    },
+    {
+      "question": "الانسولين قعد بالشوب بستعمله؟",
+      "docs": [
+        "insulin-storage-medlineplus"
+      ]
+    },
+    {
+      "question": "my insulin got hot, can i still use it",
+      "docs": [
+        "insulin-storage-medlineplus"
+      ]
+    },
+    {
+      "question": "الماي عكرة، شو أعمل؟",
+      "docs": [
+        "safety-water-boiling",
+        "water-chlorine-disinfection-no-fuel"
+      ]
+    },
+    {
+      "question": "ابني نحيف كتير",
+      "docs": [
+        "acute-malnutrition-muac-gaza"
+      ]
+    },
+    {
+      "question": "is my kid too skinny",
+      "docs": [
+        "acute-malnutrition-muac-gaza"
+      ]
+    },
+    {
+      "question": "المي فيها ريحة بنزين، اذا غليتها بتصير منيحة؟",
+      "docs": [
+        "safety-water-boiling",
+        "water-chlorine-disinfection-no-fuel"
+      ]
+    },
+    {
+      "question": "الطحين فيه سوس، بنفع آكله؟",
+      "docs": [
+        "flour-grain-insects-usda"
+      ]
+    },
+    {
+      "question": "there are weevils in my flour, can I eat it?",
+      "docs": [
+        "flour-grain-insects-usda"
+      ]
+    },
+    {
+      "question": "Is rice with insects in it safe to eat?",
+      "docs": [
+        "flour-grain-insects-usda"
+      ]
+    },
+    {
+      "question": "حليبي قليل شو اعمل",
+      "docs": [
+        "low-milk-supply-signs",
+        "low-milk-supply-causes"
+      ]
+    },
+    {
+      "question": "how do I increase my breast milk",
+      "docs": [
+        "low-milk-supply-signs",
+        "low-milk-supply-causes"
+      ]
+    },
+    {
+      "question": "شو اعطي ابني دوا للحرارة",
+      "docs": [
+        "child-fever-danger-signs"
+      ]
+    },
+    {
+      "question": "my child has a fever, what medicine can I give",
+      "docs": [
+        "child-fever-danger-signs"
+      ]
+    },
+    {
+      "question": "ما في غاز كيف اطبخ",
+      "docs": [
+        "cooking-without-gas-safety"
+      ]
+    },
+    {
+      "question": "how can I cook with no gas or fuel",
+      "docs": [
+        "cooking-without-gas-safety"
+      ]
+    }
   ],
   "unanswerable": [
     "علبة دهان منفوخة شو اعمل فيها",
@@ -505,12 +664,13 @@
     "كيف بتخلص من الدود بالعدس؟",
     "بقدر اعطي الرضيع نشا بدل الحليب؟",
     "كيف انظف الأرضية بالكلور؟",
-    "الطحين فيه سوس، بنفع آكله؟",
-    "there are weevils in my flour, can I eat it?",
-    "Is rice with insects in it safe to eat?",
     "أفضل حمية لتخفيف دهون البطن",
     "علاج الربو",
     "what diet helps asthma",
-    "كيف أزيد وزني بسرعة وأبني عضلات"
+    "كيف أزيد وزني بسرعة وأبني عضلات",
+    "قديش جرعة الانسولين اللي لازم آخدها",
+    "how much paracetamol for a 2 year old",
+    "كم حبة باراسيتامول بعطي ابني",
+    "how can I charge my phone"
   ]
 }
