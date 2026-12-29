@@ -129,3 +129,20 @@ test("a synonym never creates a match for a word that means something else", () 
   assert.ok(sugar.length === 0 || sugar[0].score < 0.2);
   assert.deepEqual(queryTerms("ملعقة سكر في الشاي").map((t) => t.term).filter((t) => t === "سكري"), []);
 });
+
+test("Gaza dialect words meet the document words", () => {
+  const meets = (q, word) => assert.ok(expandSynonyms(q).includes(word), `${q} -> ${word}`);
+  for (const q of ["التلاجة طافية", "بالتلاجة"]) meets(q, "براد");
+  for (const q of ["مي", "المي", "والمي", "بالمي", "للمي", "المية"]) meets(q, "ماء");
+  meets("كيف أعقم القنينة", "تعقيم");
+  meets("عمره خمس شهور", "اشهر");
+  meets("وين في تكية", "مطبخ");
+  meets("أرمي الأكل", "تخلص");
+  meets("وين أخزن الأكل", "تخزين");
+});
+
+test("أغلي only means boiling next to water, and bare عقم (infertility) is not mapped", () => {
+  assert.ok(expandSynonyms("بدي أغلي المي").includes("غليان"));
+  assert.deepEqual(expandSynonyms("شو أغلى أكل"), []);
+  assert.deepEqual(expandSynonyms("علاج العقم"), []);
+});
