@@ -100,6 +100,10 @@ user or IP, then `runChat` (`lib/rag/chat.ts`) does, in order:
 
 ## Traps
 
+> ⚠️ Safety replies must not be rate limited: the route lets a message through when `isSafetyQuestion`
+> (`lib/rag/chat.ts`) is true. Many people can share one address, and "wait 10 minutes" must never be the answer
+> to a swallowed poison.
+
 > ⚠️ Arabic text is matched after `normalizeArabic` and article stripping (`lib/rag/normalize.ts:17`, `lib/rag/normalize.ts:36`).
 > The same function must build the stored `searchText` and the query terms, otherwise "المجدّرة" never
 > meets "مجدّرة". After changing normalisation, re-run `npm run ingest` so stored text is rebuilt.

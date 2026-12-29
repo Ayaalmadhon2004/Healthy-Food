@@ -2,7 +2,7 @@
 title: Community kitchens and meal reservations
 type: subsystem
 created: 2026-11-04
-updated: 2026-11-04
+updated: 2026-12-29
 sources:
   - code: app/actions/kitchenActions.ts
   - code: app/actions/mealActions.ts
@@ -18,7 +18,7 @@ sources:
   - code: prisma/schema.prisma
   - code: tests/kitchenActions.test.js
   - code: tests/capacity.test.js
-verified_at: 8b565be
+verified_at: 1ed4b5a
 ---
 
 # Community kitchens and meal reservations
@@ -27,7 +27,7 @@ Kitchens are rows of `Kitchen` (localized name, region, distribution time, today
 
 ## Public page
 
-`/[lang]/gaza-kitchen` loads kitchens through `getKitchensAction` (paged, newest first). Each `KitchenView` carries `capacityLimit` and `reservedTomorrow` (sum of `MealOrder.quantity` for tomorrow), so the UI shows the same remaining places the server enforces. The page is rebuilt at most once a minute (`revalidate = 60`) and immediately after reservation or kitchen changes. `GET /api/kitchens` returns the raw kitchen list.
+`/[lang]/gaza-kitchen` loads kitchens through `getKitchensAction` (paged, newest first; the action is public, so page and page size are clamped, at most 50 a page). Each `KitchenView` carries `capacityLimit` and `reservedTomorrow` (sum of `MealOrder.quantity` for tomorrow), so the UI shows the same remaining places the server enforces. The page is rebuilt at most once a minute (`revalidate = 60`) and immediately after reservation or kitchen changes. `GET /api/kitchens` returns the raw kitchen list.
 
 ## Reservations
 
