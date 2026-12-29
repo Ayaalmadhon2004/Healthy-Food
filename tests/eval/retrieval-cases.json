@@ -463,12 +463,7 @@
     {"question": "ما في تلاجة كيف احفظ الانسولين", "docs": ["insulin-storage-medlineplus"]},
     {"question": "الانسولين قعد بالشوب بستعمله؟", "docs": ["insulin-storage-medlineplus"]},
     {"question": "my insulin got hot, can i still use it", "docs": ["insulin-storage-medlineplus"]},
-    {"question": "لقيت سوس بالطحين، شو أعمل؟", "docs": ["pantry-pests-stored-food"]},
-    {"question": "الرز فيه سوس، باكله؟", "docs": ["pantry-pests-stored-food"]},
-    {"question": "there are weevils in my flour, can i eat it", "docs": ["pantry-pests-stored-food"]},
-    {"question": "العدس فيه حشرات، أرميه؟", "docs": ["pantry-pests-stored-food"]},
-    {"question": "الماي عكرة، شو أعمل؟", "docs": ["safety-water-boiling", "water-chlorine-disinfection-no-fuel"]},
-    {"question": "الطحين فيه سوس، بنفع آكله؟", "docs": ["pantry-pests-stored-food"]}
+    {"question": "الماي عكرة، شو أعمل؟", "docs": ["safety-water-boiling", "water-chlorine-disinfection-no-fuel"]}
   ],
   "unanswerable": [
     "علبة دهان منفوخة شو اعمل فيها",
@@ -509,6 +504,11 @@
     "قديش سعر طن الحديد اليوم",
     "كيف بتخلص من الدود بالعدس؟",
     "بقدر اعطي الرضيع نشا بدل الحليب؟",
-    "كيف انظف الأرضية بالكلور؟"
+    "كيف انظف الأرضية بالكلور؟",
+    "الطحين فيه سوس، بنفع آكله؟",
+    "أفضل حمية لتخفيف دهون البطن",
+    "علاج الربو",
+    "what diet helps asthma",
+    "كيف أزيد وزني بسرعة وأبني عضلات"
   ]
 }

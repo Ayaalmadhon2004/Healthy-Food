@@ -115,13 +115,6 @@ export const SYNONYM_RULES: readonly SynonymRule[] = [
     reason: "Tuna and sardines are sold in cans here, and the documents speak of العلب / المعلبات.",
     example: "علبة التونة",
   },
-  {
-    from: ["عدس", "العدس", "حمص", "الحمص", "فول", "الفول", "فاصوليا"],
-    to: ["بقول"],
-    whenAny: ["سوس", "حشرات", "السوس", "الحشرات"],
-    reason: "Lentils, chickpeas and beans are البقول, the word the pantry-pests document uses; only next to insects.",
-    example: "عدس فيه سوس",
-  },
   // --- Water ---
   {
     from: ["ماي", "ميه", "مي", "المي", "والمي", "بالمي", "للمي"],

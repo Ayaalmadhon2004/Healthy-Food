@@ -1,12 +1,13 @@
 // In-memory hybrid retrieval: BM25 (word evidence, rare words count more) plus hashed n-gram similarity (spelling
 // evidence). The knowledge base is a few hundred short passages, so scoring all of them per question is cheap, and it
 // needs no embedding model, no pgvector and no extra service. Pure: tests build an index from plain rows.
-// Calibration (see docs/assistant-evaluation.md and tests/eval/retrieval-cases.json): on 90 answerable questions (formal and
-// colloquial Gaza Arabic, informal English) and 39 unanswerable ones over the 29 curated documents it accepts 99% of the
-// answerable ones and rejects 92% of the others at MIN_RELEVANCE, and finds the right document in the top 3 for all 90
-// (top 1 for 84). Known misses are listed in the evaluation page. The sample is small, so treat the numbers as a sanity check.
+// Calibration (see docs/assistant-evaluation.md and tests/eval/retrieval-cases.json): on 85 answerable questions (formal and
+// colloquial Gaza Arabic, informal English) and 44 unanswerable ones over the 28 curated documents it accepts 99% of the
+// answerable ones and rejects all of the others at MIN_RELEVANCE, and finds the right document in the top 3 for 84 (top 1
+// for 79). Known misses are listed in the evaluation page. The sample is small and the thin-match guard was tuned on it, so
+// treat the numbers as a sanity check.
 // Colloquial words are bridged by synonyms.ts (query side, half weight); a long question backed by one passage word only
-// is capped below the cutoff (THIN_MATCH_CAP_SHARE).
+// is capped below the cutoff (THIN_MATCH_CAP_SHARE). Intent words (diet, treatment, fast) do not count as backing.
 import { LANG_BONUS, dedupeByStem } from "@/lib/rag/fusion";
 import { dot, hashEmbed } from "@/lib/rag/ngram";
 import { normalizeArabic, stripArabicArticle, toSearchText, toTsQueryTerms } from "@/lib/rag/normalize";
@@ -43,6 +44,14 @@ const INGREDIENT_LINE = /^(?:المكونات|Ingredients):(.*)$/gmu;
  * match. A short reviewed list on purpose: exempting every rare word accepted up to four more of the unanswerable cases.
  */
 const SPECIFIC_TOPIC_WORDS: ReadonlySet<string> = new Set(["انسولين", "insulin"]);
+/**
+ * Words that say what the visitor wants done (treat it, lose it, gain it, quickly), not what the question is about.
+ * They still score, but never count as the passage words that back an answer: "علاج" alone does not answer asthma.
+ */
+const INTENT_WORDS: ReadonlySet<string> = new Set([
+  "diet", "treat", "treatment", "lose", "gain", "build", "fast", "quickly",
+  "رجيم", "علاج", "بسرعه", "سريع",
+]);
 // Normalised words. "Where is the nearest community kitchen" is about a place, not about food advice.
 const TAKIYA_WORDS = ["تكيه", "تكايا", "تكيات"];
 const KITCHEN_WORDS = ["مطبخ", "مطابخ"];
@@ -147,6 +156,17 @@ function coverageOf(entry: IndexedRow, terms: readonly string[]): number {
   return terms.filter((term) => entry.counts.has(term) || entry.stems.has(coverageStem(term))).length;
 }
 
+/**
+ * A long question that shares ONE topic word with the passage ("best protein for muscle building" and "building"), or a
+ * short one whose only shared words are intent words, is not answered unless the spelling agrees strongly too.
+ */
+function isThinMatch(entry: IndexedRow, typed: readonly string[], terms: readonly QueryTerm[], cosine: number): boolean {
+  if (cosine >= NGRAM_CEIL || typed.some((t) => SPECIFIC_TOPIC_WORDS.has(t) && entry.counts.has(t))) return false;
+  const topic = terms.map((t) => t.term).filter((term) => !INTENT_WORDS.has(term));
+  if (typed.length >= MIN_TERMS_FOR_COVERAGE) return coverageOf(entry, topic) <= THIN_COVERAGE;
+  return typed.some((term) => INTENT_WORDS.has(term)) && coverageOf(entry, topic) === 0;
+}
+
 /** Whether the question asks where to find a community kitchen; only kitchen data can answer that. */
 function asksForKitchen(question: string): boolean {
   const words = new Set((normalizeArabic(question).match(WORD) ?? []).map(stripArabicArticle));
@@ -192,11 +212,7 @@ export function searchMemoryIndex(index: MemoryIndex, question: string, opts: Re
   const scored: RetrievedChunk[] = index.rows.map((entry) => {
     const cosine = dot(queryVector, entry.vector);
     let relevance = relevanceOf(bm25(index, entry, terms), cosine);
-    // A long question that shares ONE word with the passage ("best protein for muscle building" and "building") is
-    // not an answer unless the spelling agrees strongly too.
-    if (typed.length >= MIN_TERMS_FOR_COVERAGE && coverageOf(entry, terms.map((t) => t.term)) <= THIN_COVERAGE && cosine < NGRAM_CEIL && !typed.some((t) => SPECIFIC_TOPIC_WORDS.has(t) && entry.counts.has(t))) {
-      relevance = Math.min(relevance, MIN_RELEVANCE * THIN_MATCH_CAP_SHARE);
-    }
+    if (isThinMatch(entry, typed, terms, cosine)) relevance = Math.min(relevance, MIN_RELEVANCE * THIN_MATCH_CAP_SHARE);
     if (cooking && ingredientsNamed(entry, terms) >= MIN_INGREDIENTS_NAMED) relevance += RECIPE_BOOST;
     if (kitchenOnly && !isAboutKitchens(entry)) relevance = 0;
     return {

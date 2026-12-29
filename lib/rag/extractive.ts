@@ -11,7 +11,7 @@ const MAX_SENTENCE_CHARS = 240;
 const MIN_SENTENCE_CHARS = 25;
 const HEAD_SENTENCES = 2;
 /** A passage scoring below this share of the best one is left out of the bullets (it matched on a stray word). */
-const MIN_SCORE_SHARE = 0.6;
+const MIN_SCORE_SHARE = 0.7;
 
 // Sentence ends in Latin or Arabic punctuation, or a line break: matches the gap after "a. B" and "a؟ ب", rejects "a b".
 // https://regex101.com/?regex=(%3F%3C%3D%5B.!%3F%D8%9F%5D)%5Cs%2B%7C%5Cs*%5Cn%5Cs*&flags=g
