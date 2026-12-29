@@ -11,6 +11,9 @@ import { buildPrompt, uniqueChunks } from "@/lib/rag/prompt";
 import { hasInjection, triage } from "@/lib/rag/safety";
 import type { ChatEvent, ChatRequest, Citation, Lang, RetrieveOptions, RetrievedChunk } from "@/lib/rag/types";
 
+/** How many earlier user turns triage may read for a baby's age. */
+const RECENT_USER_TURNS = 3;
+
 export type Retriever = (question: string, options: RetrieveOptions) => Promise<RetrievedChunk[]>;
 
 export interface ChatDeps {
@@ -95,7 +98,8 @@ export async function* runChat(req: ChatRequest, deps: ChatDeps = {}): AsyncGene
   const m = await getMessages(lang);
 
   // 1. Safety first: fixed replies, no retrieval and no model call.
-  const verdict = triage(question, lang);
+  const recentUserTurns = history.filter((turn) => turn.role === "user").slice(-RECENT_USER_TURNS).map((turn) => turn.content);
+  const verdict = triage(question, lang, recentUserTurns);
   if (verdict === "emergency") {
     yield* fixedReply("emergency", `${m.emergency}\n\n${m.emergencyDoctors}`);
     return;

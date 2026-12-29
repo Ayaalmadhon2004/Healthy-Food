@@ -26,6 +26,10 @@ const ARABIC_CUE = /^(?:و\s*(?:كمان|كم|ماذا|اذا|هل|لو|ايش|�
 // https://regex101.com/?regex=%5E(%3F%3Aand%7Calso%7Cthen%7Cbut%7Cso%7Cwhat%20about%7Chow%20about%7Cwhat%20if%7Chow%20often%7Chow%20long%7Chow%20many%20times%7Chow%20much%7Cis%20it%20(%3F%3Asafe%7Cok%7Cokay)%7Ccan%20i%20(%3F%3Aalso%7Cstill))%5Cb&flags=i
 const ENGLISH_CUE = /^(?:and|also|then|but|so|what about|how about|what if|how often|how long|how many times|how much|is it (?:safe|ok|okay)|can i (?:also|still))\b/i;
 
+// "انا مرضعه شو اكل" names who is asking, so it must not be merged with a previous question about the baby.
+// https://regex101.com/?regex=%5E%D8%A7%D9%86%D8%A7+(%D9%85%D8%B1%D8%B6%D8%B9%7C%D8%AD%D8%A7%D9%85%D9%84)&flags=u
+const ABOUT_HERSELF = /^انا (?:مرضع|حامل)/u;
+
 /** True when the question opens like a follow-up ("and how often", "وكم مرة", "ثم ماذا"). */
 export function hasFollowUpCue(question: string): boolean {
   const text = normalizeArabic(question).replace(/^[^\p{L}\p{N}]+/u, "");
@@ -42,6 +46,7 @@ export function previousUserQuestion(history: ChatRequest["history"]): string | 
 
 /** Whether the question needs the previous one to be searchable: a fragment, or a short question that opens with a cue. */
 export function needsContext(question: string): boolean {
+  if (ABOUT_HERSELF.test(normalizeArabic(question))) return false;
   const terms = toTsQueryTerms(question).length;
   if (terms >= MIN_STANDALONE_TERMS && !hasFollowUpCue(question)) return false;
   if (terms <= MAX_FRAGMENT_TERMS) return true;

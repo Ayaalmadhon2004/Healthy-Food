@@ -110,10 +110,10 @@ How the scoring works (heuristics, so read failures by hand):
 ## Retrieval quality (default in-memory retriever)
 
 `tests/rag-memory.test.js` measures retrieval over the curated documents with `tests/eval/retrieval-cases.json`
-(79 answerable questions in Arabic and English, 39 unanswerable, as of 2026-12-29). It asserts: the right document in the
+(90 answerable questions in Arabic and English, 39 unanswerable, as of 2026-12-29). It asserts: the right document in the
 top 3 for at least 57 answerable questions, in first place for at least 50, at least 88% of answerable questions pass the
 cutoff, and at least 84% of the unanswerable ones do not. The two counts are absolute, so they loosen as cases are added.
-Measured on 2026-12-29 (28 documents): top 3 for 79/79, first place for 72/79, 74/79 accepted, 36/39 unanswerable rejected. The corpus and
+Measured on 2026-12-29 (28 documents): top 3 for 90/90, first place for 84/90, 89/90 accepted, 36/39 unanswerable rejected. The corpus and
 case file are still growing, so re-measure after changing either.
 
 The infant-feeding safety reply is checked by `tests/rag-infant-feeding.test.js`, and failures found in use (answer

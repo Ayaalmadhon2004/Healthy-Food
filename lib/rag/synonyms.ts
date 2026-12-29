@@ -33,6 +33,8 @@ export interface SynonymRule {
 
 const WATER_WORDS = ["مي", "المي", "للمي", "ماي", "الماي", "ميه", "المية", "ماء", "الماء", "مياه", "المياه"] as const;
 
+const FOOD_CAN_WORDS = ["تونة", "التونة", "تونا", "سردين", "السردين", "معلبات", "المعلبات", "فول", "الفول", "لحمة", "أكلها", "آكلها", "بآكلها", "باكلها"] as const;
+
 /** Repairing an appliance is not a food-safety question, so fridge and "broken" words stay unexpanded next to these. */
 const REPAIR_WORDS = ["أصلح", "نصلح", "أصلحها", "تصليح", "إصلاح", "fix", "repair"] as const;
 
@@ -84,9 +86,16 @@ export const SYNONYM_RULES: readonly SynonymRule[] = [
   },
   {
     from: ["منفوخ", "منفوخة", "منفوخات", "منتفخ"],
-    to: ["منتفخة"],
-    reason: "Bulging/swollen can: dialect and gender variants of المنتفخة in the document's list of cans to discard.",
+    to: ["منتفخة", "تالفة"],
+    whenAny: FOOD_CAN_WORDS,
+    reason: "Bulging can: the document lists المنتفخة next to التالفة among the cans to discard. Only next to a food or eating word.",
     example: "علبة التونة منفوخة",
+  },
+  {
+    from: ["منفوخ", "منفوخة", "منفوخات", "منتفخ"],
+    to: ["منتفخة"],
+    reason: "Bulging/swollen: dialect and gender variants of المنتفخة.",
+    example: "الكيس منفوخ",
   },
   {
     from: ["رز", "ورز", "الرز", "والرز", "بالرز", "للرز"],
@@ -249,6 +258,13 @@ export const SYNONYM_RULES: readonly SynonymRule[] = [
     to: ["حوامل"],
     reason: "Pregnant woman. The documents use the plural الحوامل only, so singular, feminine and plural forms must meet it.",
     example: "الحامل شو تاكل",
+  },
+  {
+    from: ["مرضعة", "مرضع"],
+    to: ["مرضعات", "ترضعين", "النساء"],
+    whenAny: ["اكل", "الأكل", "تغذية", "تغذيتي", "غذاء"],
+    reason: "A nursing mother asking about her own food. The maternal documents say النساء المرضعات and إذا كنتِ ترضعين.",
+    example: "انا مرضعة شو اكل",
   },
   {
     from: ["مرضعة"],

@@ -1,6 +1,6 @@
 // Safety triage that runs BEFORE any retrieval or model call. Pure and deterministic.
 // Bias: a missed emergency is worse than a false alarm, but anything unclear is "ok" (the model + prompt handle it).
-import { isInfantFeedingQuestion } from "@/lib/rag/infantFeeding";
+import { isInfantFeedingQuestion, isNewbornDangerSign } from "@/lib/rag/infantFeeding";
 import type { Lang } from "@/lib/types";
 
 export type TriageResult = "emergency" | "out_of_scope" | "greeting" | "thanks" | "infant_feeding" | "ok";
@@ -183,15 +183,17 @@ function greetingKind(text: string): "greeting" | "thanks" | null {
 /**
  * Decide how to handle a question before touching retrieval or the model.
  * `lang` is accepted for symmetry with the other helpers; both languages are always checked because users mix them.
+ * `recentUserTurns` (oldest first) is read only for a baby's age given before the current question.
  */
-export function triage(question: string, _lang?: Lang): TriageResult {
+export function triage(question: string, _lang?: Lang, recentUserTurns: readonly string[] = []): TriageResult {
   void _lang;
   const text = normalizeText(question);
   if (!text) return "ok";
 
-  if (EMERGENCY_RULES.some((rule) => rule.all.every((re) => re.test(text)))) return "emergency";
+  const earlier = recentUserTurns.map(normalizeText);
+  if (EMERGENCY_RULES.some((rule) => rule.all.every((re) => re.test(text))) || isNewbornDangerSign(text, earlier)) return "emergency";
   if (INJECTION.test(text)) return "out_of_scope";
-  if (isInfantFeedingQuestion(text)) return "infant_feeding";
+  if (isInfantFeedingQuestion(text, earlier)) return "infant_feeding";
   const social = greetingKind(text);
   if (social) return social;
   if (OFF_TOPIC.test(text) && !FOOD_HINT.test(text)) return "out_of_scope";

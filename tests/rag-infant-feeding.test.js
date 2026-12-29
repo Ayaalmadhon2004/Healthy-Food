@@ -68,3 +68,34 @@ test("the fixed reply needs no retrieval or model and the chat client keeps it",
     assert.equal(parsed.events.length, 1);
   }
 });
+
+test("an age given in a recent user turn counts, only for a question about that child", () => {
+  const earlier = ["بنتي عمرها ٤ شهور"];
+  for (const q of ["بقدر اعطيها مي؟", "طيب اسقيها يانسون؟"]) assert.equal(triage(q, "ar", earlier), "infant_feeding", q);
+  assert.equal(triage("can I give her water?", "en", ["my daughter is 3 months old"]), "infant_feeding");
+  for (const q of ["بصير اكل تونة؟", "اعطي امي مي؟", "كم لازم اغلي المي قبل شربه؟", "انا مرضعة شو اكل", "اعطيني وصفه عدس"]) {
+    assert.notEqual(triage(q, "ar", earlier), "infant_feeding", q);
+  }
+  assert.notEqual(triage("بقدر اعطيها مي؟"), "infant_feeding");
+  assert.notEqual(triage("بقدر اعطيها مي؟", "ar", ["بنتي عمرها ٤ شهور", "ابني عمره سنتين"]), "infant_feeding");
+});
+
+test("the earlier age reaches the fixed reply through runChat", async () => {
+  const events = [];
+  const history = [{ role: "user", content: "بنتي عمرها ٤ شهور" }, { role: "assistant", content: "..." }];
+  for await (const e of runChat({ question: "بقدر اعطيها مي؟", lang: "ar", history }, { getMessages: async () => ({ infantFeeding: "x" }) })) events.push(e);
+  assert.equal(events[0].mode, "infant_feeding");
+});
+
+test("fever or feeling cold is an emergency for a newborn only", () => {
+  for (const q of [
+    "مولودي عنده حرارة", "ابني عمره ١٠ أيام وحرارته عالية", "بنتي عمرها اسبوعين وجسمها بارد", "المولود مسخن",
+    "my newborn has a fever", "my 2 week old baby feels cold",
+  ]) assert.equal(triage(q), "emergency", q);
+  assert.equal(triage("حرارته عالية", "ar", ["ابني عمره ١٠ أيام"]), "emergency");
+  for (const q of [
+    "المولود ما عنده حرارة، اعطيه مي بالحر؟", "كيف احمي المولود من الحمى", "مي سخنة للمولود", "هل يحتاج المولود ماء في الحرارة؟",
+    "ابني عمره سنتين عنده حرارة", "انا عندي حرارة", "my newborn does not have a fever", "the weather is cold, what should my newborn wear",
+    "my 8 month old has a fever",
+  ]) assert.notEqual(triage(q), "emergency", q);
+});
