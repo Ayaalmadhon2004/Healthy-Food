@@ -99,7 +99,7 @@ export function buildExtractiveAnswer({ passages, question, lang, disclaimer }: 
   // No sentence shares a word with the question (or there was no question): fall back to the top passage's opening.
   if (ranked.length === 0) {
     const opening = sentencesOf(first).slice(0, HEAD_SENTENCES).join(" ") || first.title;
-    return [`${opening} [1]`, `${CAUTION_LABEL[lang]} ${disclaimer}`].join("\n");
+    return [`${opening} [1]`, "", `${CAUTION_LABEL[lang]} ${disclaimer}`].join("\n");
   }
 
   // The opening line comes from the highest-ranked passage that has a matching sentence: retrieval (vectors plus
@@ -121,7 +121,7 @@ export function buildExtractiveAnswer({ passages, question, lang, disclaimer }: 
     perPassage.set(c.passage, (perPassage.get(c.passage) ?? 0) + 1);
     bullets.push(`- ${c.text} [${c.passage + 1}]`);
   }
-  return [`${headLine.join(" ")} [${head.passage + 1}]`, ...bullets, `${CAUTION_LABEL[lang]} ${disclaimer}`].join("\n");
+  return [`${headLine.join(" ")} [${head.passage + 1}]`, ...bullets, "", `${CAUTION_LABEL[lang]} ${disclaimer}`].join("\n");
 }
 
 export interface OverviewInput {
