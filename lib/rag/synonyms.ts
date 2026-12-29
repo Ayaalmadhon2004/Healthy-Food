@@ -48,11 +48,18 @@ export const SYNONYM_RULES: readonly SynonymRule[] = [
     example: "الأكل المبرّد تعفّن",
   },
   {
-    from: ["ثلاجة", "تلاجة", "مبرد", "مبردة", "مبردات"],
+    from: ["ثلاجة", "مبرد", "مبردة", "مبردات"],
     to: ["براد", "تبريد"],
     unlessAny: REPAIR_WORDS,
     reason: "Refrigerator and refrigerated. The documents call the fridge البراد and the cold chain التبريد; ثلاجة (Gaza: تلاجة) never appears.",
     example: "الأكل المبرّد",
+  },
+  {
+    from: ["تلاجة"],
+    to: ["براد", "تبريد", "ثلاجة"],
+    unlessAny: REPAIR_WORDS,
+    reason: "Gaza pronunciation of ثلاجة, the spelling the insulin document uses; also the البراد and التبريد of the others.",
+    example: "ما في تلاجة",
   },
   {
     from: ["أرمي", "نرمي", "أرميه", "أرميها", "ارميهم", "نرميه", "نرميها", "ترميه", "برميه", "برميها", "رميه", "رميها", "أتخلص", "نتخلص"],
@@ -114,6 +121,13 @@ export const SYNONYM_RULES: readonly SynonymRule[] = [
     to: ["علب", "معلبات"],
     reason: "Tuna and sardines are sold in cans here, and the documents speak of العلب / المعلبات.",
     example: "علبة التونة",
+  },
+  {
+    from: ["fridge"],
+    to: ["refrigerator", "refrigerated"],
+    unlessAny: REPAIR_WORDS,
+    reason: "Same appliance as the refrigerator / refrigerated of the insulin document.",
+    example: "insulin without a fridge",
   },
   // --- Water ---
   {

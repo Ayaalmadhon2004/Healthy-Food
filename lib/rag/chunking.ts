@@ -52,6 +52,9 @@ const LABELS: Record<Lang, Record<string, string>> = {
   },
 };
 
+/** The labels of a kitchen passage, read back when a kitchen answer is built (see lib/rag/kitchens.ts). */
+export const KITCHEN_LABELS: Record<Lang, Record<string, string>> = LABELS;
+
 export interface SourceInfo {
   sourceName?: string;
   sourceUrl?: string;

@@ -10,6 +10,8 @@ sources:
   - code: lib/rag/types.ts
   - code: components/assistant/types.ts
   - code: lib/rag/extractive.ts
+  - code: lib/rag/kitchens.ts
+  - code: tests/rag-live-answers.test.js
   - code: tests/rag-infant-feeding.test.js
   - code: lib/rag/retrieve.ts
   - code: lib/rag/memoryIndex.ts
@@ -129,6 +131,16 @@ user or IP, then `runChat` (`lib/rag/chat.ts`) does, in order:
 > every rare word accepted up to four more unanswerable questions); "where is the nearest takiya" is answered only from
 > kitchen rows or passages that name kitchens (in-memory retriever only); repair words stop the fridge and "broken"
 > synonyms.
+
+> ⚠️ Kitchen questions (`lib/rag/kitchens.ts`) are answered as a list: name, location with region, distribution time,
+> then the live-page line once. The app has no visitor location, so nothing is called nearest. A named neighbourhood or
+> region filters the rows (in-memory retriever only); bare "غزة"/"Gaza" means the whole Strip and does not filter. The
+> lines are read back by the labels `kitchenToChunks` writes.
+
+> ⚠️ The key-less generator drops boil-only sentences when the question names chlorine or rules boiling out, then puts
+> the drop amounts first, and skips a bullet whose words are mostly written already (`REPEATED_SHARE`,
+> `RESTATED_SHARE` in `lib/rag/extractive.ts`). A recipe question gets the whole recipe: split parts are joined by
+> `searchMemoryIndex`. Test these with seed data too (`tests/helpers/seedChunks.mjs`).
 
 > ⚠️ Recipe boost (`memoryIndex.ts`): a question that asks what to cook and names at least two foods in a recipe's
 > ingredient line adds `RECIPE_BOOST` to that recipe. The ingredient line is found by the label `recipeToChunks` writes
