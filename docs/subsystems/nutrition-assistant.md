@@ -6,6 +6,7 @@ updated: 2026-12-29
 sources:
   - code: lib/rag/chat.ts
   - code: lib/rag/safety.ts
+  - code: lib/rag/infantFeeding.ts
   - code: lib/rag/retrieve.ts
   - code: lib/rag/memoryIndex.ts
   - code: lib/rag/ngram.ts
@@ -49,6 +50,10 @@ user or IP, then `runChat` (`lib/rag/chat.ts`) does, in order:
 1. **Triage** (`lib/rag/safety.ts`): emergency, out-of-scope or prompt-injection questions get a fixed
    reply and never reach retrieval or a model. A message that is only a greeting or a thank-you gets a fixed welcome
    (mode `greeting`) the same way.
+   A question about giving a baby under 6 months water, starch, herbs, juice or food gets a fixed reply (mode
+   `infant_feeding`, `lib/rag/infantFeeding.ts`), after the emergency and injection checks. It needs the baby's age (or
+   رضيع, newborn, infant) and a give-to-the-baby phrase; formula preparation, oral rehydration solution and a mother
+   asking about her own drink stay normal questions. Earlier turns are not read, so an age given only before is missed.
 2. **Retrieve** (`lib/rag/retrieve.ts`): by default (`RAG_RETRIEVER` unset) an in-memory index (`lib/rag/memoryIndex.ts`)
    scores every passage with BM25 plus hashed character n-gram similarity (`lib/rag/ngram.ts`); no model, no pgvector.
    `RAG_RETRIEVER=pgvector` switches to the database-side hybrid search (e5 vectors plus Postgres full-text, merged by
