@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { cleanup, createKitchen, createUser, hasDatabase, prisma, signInAs } from "./helpers/db.js";
 import { addMealAction, cancelMealAction, checkUserReservation, deleteMealAction } from "../app/actions/mealActions.ts";
 import { getKitchensAction } from "../app/actions/kitchenActions.ts";
+import { submitAreaReportAction } from "../app/actions/reportActions.ts";
 
 after(cleanup);
 afterEach(() => signInAs(null));
@@ -49,5 +50,21 @@ describe("server action input (real Postgres)", { skip: !hasDatabase && "DATABAS
     assert.ok(huge.kitchens.length <= 50);
     assert.equal((await getKitchensAction(-3, 5)).success, true);
     assert.equal((await getKitchensAction("x", "y")).success, true);
+  });
+});
+
+describe("per-account write limits (real Postgres)", { skip: !hasDatabase && "DATABASE_URL is not set" }, () => {
+  it("stops one account from flooding area reports", async () => {
+    const user = await createUser();
+    signInAs(user);
+    const send = () => {
+      const fd = new FormData();
+      fd.set("areaName", "a");
+      fd.set("description", "b");
+      return submitAreaReportAction(fd);
+    };
+    for (let i = 0; i < 5; i++) assert.deepEqual(await send(), { success: true });
+    assert.ok((await send()).error);
+    assert.equal(await prisma.areaReport.count({ where: { userId: user.id } }), 5);
   });
 });
