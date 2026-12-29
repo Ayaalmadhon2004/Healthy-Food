@@ -1,8 +1,9 @@
 // Safety triage that runs BEFORE any retrieval or model call. Pure and deterministic.
 // Bias: a missed emergency is worse than a false alarm, but anything unclear is "ok" (the model + prompt handle it).
+import { isInfantFeedingQuestion } from "@/lib/rag/infantFeeding";
 import type { Lang } from "@/lib/types";
 
-export type TriageResult = "emergency" | "out_of_scope" | "greeting" | "thanks" | "ok";
+export type TriageResult = "emergency" | "out_of_scope" | "greeting" | "thanks" | "infant_feeding" | "ok";
 
 const ARABIC_INDIC_ZERO = 0x0660;
 
@@ -190,6 +191,7 @@ export function triage(question: string, _lang?: Lang): TriageResult {
 
   if (EMERGENCY_RULES.some((rule) => rule.all.every((re) => re.test(text)))) return "emergency";
   if (INJECTION.test(text)) return "out_of_scope";
+  if (isInfantFeedingQuestion(text)) return "infant_feeding";
   const social = greetingKind(text);
   if (social) return social;
   if (OFF_TOPIC.test(text) && !FOOD_HINT.test(text)) return "out_of_scope";
