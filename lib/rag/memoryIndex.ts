@@ -2,7 +2,7 @@
 // evidence). The knowledge base is a few hundred short passages, so scoring all of them per question is cheap, and it
 // needs no embedding model, no pgvector and no extra service. Pure: tests build an index from plain rows.
 // Calibration (see docs/assistant-evaluation.md and tests/eval/retrieval-cases.json): on 85 answerable questions (formal and
-// colloquial Gaza Arabic, informal English) and 44 unanswerable ones over the 28 curated documents it accepts 99% of the
+// colloquial Gaza Arabic, informal English) and 46 unanswerable ones over the 28 curated documents it accepts 99% of the
 // answerable ones and rejects all of the others at MIN_RELEVANCE, and finds the right document in the top 3 for 84 (top 1
 // for 79). Known misses are listed in the evaluation page. The sample is small and the thin-match guard was tuned on it, so
 // treat the numbers as a sanity check.
@@ -56,6 +56,8 @@ const INTENT_WORDS: ReadonlySet<string> = new Set([
 const TAKIYA_WORDS = ["تكيه", "تكايا", "تكيات"];
 const KITCHEN_WORDS = ["مطبخ", "مطابخ"];
 const PLACE_WORDS = ["وين", "ووين", "فين", "اقرب"];
+// Normalised words. Insects in stored food: whether it can be eaten must not be answered with general storage advice.
+const PEST_WORDS = ["سوس", "مسوس", "دود", "مدود", "حشرات", "weevil", "weevils", "insect", "insects", "bugs", "worms", "maggots"];
 /** A word shorter than this keeps its letters when the stemmer looks for a clitic or suffix. */
 const MIN_STEM_CHARS = 4;
 /** A word found through the synonym table counts this much of a word the visitor typed (see synonyms.ts). */
@@ -191,6 +193,11 @@ function ingredientsNamed(entry: IndexedRow, terms: readonly QueryTerm[]): numbe
   return new Set(terms.map((t) => coverageStem(t.term)).filter((stem) => entry.ingredients.has(stem))).size;
 }
 
+/** Whether the question is about insects in food. */
+function asksAboutPests(question: string): boolean {
+  return (normalizeArabic(question).match(WORD) ?? []).map(stripArabicArticle).some((word) => PEST_WORDS.includes(word));
+}
+
 /** 0..1 relevance from a BM25 score and an n-gram cosine. Exported so tests can pin the calibration. */
 export function relevanceOf(bm25Score: number, cosine: number): number {
   const lexical = 1 - Math.exp(-bm25Score / LEXICAL_SCALE);
@@ -208,6 +215,7 @@ export function searchMemoryIndex(index: MemoryIndex, question: string, opts: Re
 
   const kitchenOnly = asksForKitchen(question);
   const cooking = asksWhatToCook(question);
+  const pests = asksAboutPests(question);
 
   const scored: RetrievedChunk[] = index.rows.map((entry) => {
     const cosine = dot(queryVector, entry.vector);
@@ -215,6 +223,8 @@ export function searchMemoryIndex(index: MemoryIndex, question: string, opts: Re
     if (isThinMatch(entry, typed, terms, cosine)) relevance = Math.min(relevance, MIN_RELEVANCE * THIN_MATCH_CAP_SHARE);
     if (cooking && ingredientsNamed(entry, terms) >= MIN_INGREDIENTS_NAMED) relevance += RECIPE_BOOST;
     if (kitchenOnly && !isAboutKitchens(entry)) relevance = 0;
+    // Only a passage that speaks of the insects can answer; none means the assistant says it does not know.
+    if (pests && !PEST_WORDS.some((word) => entry.counts.has(word))) relevance = 0;
     return {
       id: entry.row.id,
       sourceKey: entry.row.sourceKey,
