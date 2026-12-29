@@ -6,6 +6,10 @@ updated: 2026-12-29
 sources:
   - code: lib/rag/chat.ts
   - code: lib/rag/safety.ts
+  - code: lib/rag/emergencySigns.ts
+  - code: tests/rag-known-gaps.test.js
+  - ext: https://www.cdc.gov/food-safety/signs-symptoms/index.html
+  - ext: https://www.who.int/news-room/fact-sheets/detail/diarrhoeal-disease
   - code: lib/rag/infantFeeding.ts
   - code: lib/rag/types.ts
   - code: components/assistant/types.ts
@@ -40,7 +44,7 @@ sources:
   - code: components/assistant/idleTimer.ts
   - code: components/assistant/sseParser.ts
   - code: app/[lang]/assistant/loading.tsx
-verified_at: b4befc6
+verified_at: c5cad4f
 ---
 
 # Nutrition assistant (RAG)
@@ -64,6 +68,10 @@ user or IP, then `runChat` (`lib/rag/chat.ts`) does, in order:
    asking about her own drink stay normal questions. An age given only earlier is read from the last three user turns,
    and then the current question must point at the child ("اعطيها", "give her"). Fever or feeling cold in a newborn
    (first 28 days, WHO newborn mortality fact sheet) is an emergency.
+   Blood with diarrhoea or in the stool that no emergency rule takes gets a fixed "see a doctor now" reply (mode
+   `blood_in_stool`): the CDC food poisoning page says see a doctor and the WHO diarrhoea fact sheet says consult a
+   health professional, so it is not worded as an emergency. A child or fever with it, and the older dialect phrases
+   ("اسهال فيه دم"), stay emergencies.
 2. **Retrieve** (`lib/rag/retrieve.ts`): by default (`RAG_RETRIEVER` unset) an in-memory index (`lib/rag/memoryIndex.ts`)
    scores every passage with BM25 plus hashed character n-gram similarity (`lib/rag/ngram.ts`); no model, no pgvector.
    `RAG_RETRIEVER=pgvector` switches to the database-side hybrid search (e5 vectors plus Postgres full-text, merged by
@@ -100,12 +108,28 @@ user or IP, then `runChat` (`lib/rag/chat.ts`) does, in order:
 > match turned "اسم", "جسم" and "موسم" into emergencies. A bare leading "ب" is deliberately not allowed
 > as a prefix, so "بسم الله" stays quiet.
 
+> ⚠️ Emergency triage is keyword and stem matching (phrase lists in `lib/rag/safety.ts`, combined signs in
+> `lib/rag/emergencySigns.ts`), and it misses a lot of new wordings. On 2026-12-29, on 40 emergencies written after the
+> fixes and not tuned to, it missed 18 (45%; 33 before the fixes), with 1 false alarm in 40 everyday questions (fixed
+> afterwards). Sets written earlier and then tuned to reach 0 misses, which says nothing about the next wording. Do not
+> describe the assistant as detecting emergencies reliably.
+
+> ⚠️ In `emergencySigns.ts` most signs need two matches, `preventable` rules are skipped for prevention questions, and
+> the Arabic "cannot" stem only takes ي/ت verbs, so "ما بقدر اصحي" (about oneself) stays quiet. Loosening any of these
+> needs a matching everyday question in `tests/rag-known-gaps.test.js`.
+
+> ⚠️ "دم" also means blood pressure and anaemia, and beetroot colours stool: `NOT_BLOOD` in `lib/rag/safety.ts` removes
+> those before the blood-in-stool match.
+
+> ⚠️ Fever medicine has its own guard and synonym rule: "حرارة" is also food temperature, and without them the answer
+> quoted how long cooked food may stay out.
+
 > ⚠️ Stored passages and the question are untrusted. `clean` in `lib/rag/prompt.ts:50` strips
 > delimiter tags after NFKC and zero-width removal; keep that order or fullwidth and invisible-character
 > lookalikes can close the `<context>` block.
 
 > ⚠️ The in-memory retriever's calibration (`relevanceOf`, the thin-match guard and the synonym weight in
-> `lib/rag/memoryIndex.ts`) was measured on 88 answerable and 50 unanswerable questions over the 28 curated
+> `lib/rag/memoryIndex.ts`) was measured on 88 answerable and 50 unanswerable questions over the then 28 curated
 > documents (`tests/eval/retrieval-cases.json`): right document in the top 3 for all 88 and first for 83, all
 > answerable ones accepted, all 50 others rejected. The sample is small and the guards were tuned on it, so new
 > off-topic questions can still get through.
@@ -134,7 +158,8 @@ user or IP, then `runChat` (`lib/rag/chat.ts`) does, in order:
 > ⚠️ Changing `STOPWORDS` (`lib/rag/normalize.ts`) changes stored `searchText`: re-run `npm run ingest`.
 
 > ⚠️ A question naming insects (`PEST_WORDS` in `lib/rag/memoryIndex.ts`) is answered only by a passage that speaks of
-> them. No curated document does, so it is declined rather than given flour-storage advice. The pgvector path lacks this rule.
+> them. Only `flour-grain-insects-usda` does; it says that its source does not tell whether the food is safe to eat, so
+> keep that sentence. The pgvector path lacks this rule.
 
 > ⚠️ Thin-match guard (`memoryIndex.ts`): when a question has three or more content terms and a passage covers at most
 > one of them, its score is capped just under `MIN_RELEVANCE` unless the n-gram cosine is strong. That is what rejects

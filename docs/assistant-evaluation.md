@@ -111,10 +111,12 @@ How the scoring works (heuristics, so read failures by hand):
 ## Retrieval quality (default in-memory retriever)
 
 `tests/rag-memory.test.js` measures retrieval over the curated documents with `tests/eval/retrieval-cases.json`
-(88 answerable questions in Arabic and English, 50 unanswerable, as of 2026-12-29). It asserts: the right document in the
+(97 answerable questions in Arabic and English, 47 unanswerable, as of 2026-12-29). It asserts: the right document in the
 top 3 for at least 57 answerable questions, in first place for at least 50, at least 88% of answerable questions pass the
 cutoff, and at least 84% of the unanswerable ones do not. The two counts are absolute, so they loosen as cases are added.
-Measured on 2026-12-29 (28 documents): top 3 for 88/88, first place for 83/88, 88/88 accepted, 50/50 unanswerable rejected. The corpus and
+Measured on 2026-12-29 (33 documents): top 3 for 97/97, first place for 92/97, 97/97 accepted, 47/47 unanswerable rejected.
+Three insect questions moved from unanswerable to answerable with the USDA document, six questions were added for the new
+documents, and two existing cases accept the new documents that also answer them. The corpus and
 case file are still growing, so re-measure after changing either.
 
 The infant-feeding safety reply (including an age given in an earlier turn) and the newborn fever or cold emergency are

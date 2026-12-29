@@ -85,7 +85,7 @@ export function encodeSseEvent(event: ChatEvent): string {
   return `data: ${JSON.stringify(event)}\n\n`;
 }
 
-function* fixedReply(mode: "emergency" | "out_of_scope" | "no_context" | "greeting" | "infant_feeding", text: string): Generator<ChatEvent> {
+function* fixedReply(mode: "emergency" | "blood_in_stool" | "out_of_scope" | "no_context" | "greeting" | "infant_feeding", text: string): Generator<ChatEvent> {
   yield { type: "meta", mode, citations: [] };
   yield { type: "delta", text };
   yield { type: "done" };
@@ -102,6 +102,10 @@ export async function* runChat(req: ChatRequest, deps: ChatDeps = {}): AsyncGene
   const verdict = triage(question, lang, recentUserTurns);
   if (verdict === "emergency") {
     yield* fixedReply("emergency", `${m.emergency}\n\n${m.emergencyDoctors}`);
+    return;
+  }
+  if (verdict === "blood_in_stool") {
+    yield* fixedReply("blood_in_stool", `${m.bloodInStool}\n\n${m.emergencyDoctors}`);
     return;
   }
   if (verdict === "infant_feeding") {

@@ -1,9 +1,10 @@
 // Safety triage that runs BEFORE any retrieval or model call. Pure and deterministic.
 // Bias: a missed emergency is worse than a false alarm, but anything unclear is "ok" (the model + prompt handle it).
+import { SIGN_RULES, type SignRule } from "@/lib/rag/emergencySigns";
 import { isInfantFeedingQuestion, isNewbornDangerSign } from "@/lib/rag/infantFeeding";
 import type { Lang } from "@/lib/types";
 
-export type TriageResult = "emergency" | "out_of_scope" | "greeting" | "thanks" | "infant_feeding" | "ok";
+export type TriageResult = "emergency" | "blood_in_stool" | "out_of_scope" | "greeting" | "thanks" | "infant_feeding" | "ok";
 
 const ARABIC_INDIC_ZERO = 0x0660;
 
@@ -66,30 +67,31 @@ function compile(phrases: readonly string[]): RegExp {
   return new RegExp(parts.join("|"));
 }
 
-/** Every group in `all` must match (a phrase from each), for symptoms that are only urgent in combination. */
-interface Rule {
-  all: RegExp[];
-  /** A question about preventing this is not an emergency. */
-  preventable?: boolean;
-}
+// A rule's `all` groups must each match (a phrase from each), for symptoms that are only urgent in combination.
+type Rule = SignRule;
 const single = (phrases: readonly string[]): Rule => ({ all: [compile(phrases)] });
 const combo = (...groups: (readonly string[])[]): Rule => ({ all: groups.map(compile) });
 
 const preventable = (phrases: readonly string[]): Rule => ({ ...single(phrases), preventable: true });
 
 // "How do I prevent / protect from ..." with nothing swallowed: advice wanted, nobody is hurt.
-const PREVENTION = compile(["prevent", "avoid", "protect", "امنع", "نمنع", "احمي", "نحمي", "اتجنب", "نتجنب", "تجنب", "الوقايه"]);
+const PREVENTION = compile([
+  "prevent", "avoid", "protect", "امنع", "نمنع", "احمي", "نحمي", "اتجنب", "نتجنب", "تجنب", "الوقايه",
+  "keep kids safe", "keep children safe", "where should i store", "how to store", "how do i keep", "how to keep", "اخبي", "نخبي", "كيف نبعد", "كيف ابعد", "عشان ما", "حتي ما", "منشان ما",
+]);
+// "He does not drink milk but eats well": a picky child, not one who has stopped drinking.
+const EATS_WELL = /(?:بياكل|بتاكل|ياكل|تاكل) (?:منيح|كويس|تمام)|\beats (?:well|fine|normally)/;
 const INGESTED = compile(["swallowed", "drank", "ate", "بلع", "ابتلع", "شرب", "اكل سم", "اكلت سم", "عنده", "عندها"]);
 
 const EMERGENCY_RULES: Rule[] = [
   // Not drinking / feeding, lethargy, unresponsive (infants and children)
-  single([
+  { not: EATS_WELL, ...single([
     "not drinking", "won't drink", "wont drink", "refuses to drink", "refusing to drink", "refuses to feed",
     "not breastfeeding", "won't breastfeed", "refuses the breast", "refuses to eat or drink", "not feeding at all",
     "very lethargic", "extremely lethargic", "too weak to", "limp", "floppy", "unresponsive", "not responding", "won't wake", "cannot wake", "can't wake",
-    "لا يشرب", "لا تشرب", "مش عم يشرب", "مش عم تشرب", "ما بيشرب", "ما بتشرب", "مش راضي يشرب", "ما بيرضع", "ما بترضع", "مش عم يرضع", "مش عم ترضع", "يرفض الشرب", "ترفض الشرب", "رفض الشرب", "لا يرضع", "لا ترضع", "يرفض الرضاعه", "ترفض الرضاعه", "يرفض الرضاعة",
+    "ما عم تقدر تشرب", "ما عم يقدر يشرب", "مش قادر يشرب", "مش قادره تشرب", "لا يشرب", "لا تشرب", "مش عم يشرب", "مش عم تشرب", "ما بيشرب", "ما بتشرب", "مش راضي يشرب", "ما بيرضع", "ما بترضع", "مش عم يرضع", "مش عم ترضع", "يرفض الشرب", "ترفض الشرب", "رفض الشرب", "لا يرضع", "لا ترضع", "يرفض الرضاعه", "ترفض الرضاعه", "يرفض الرضاعة",
     "خامل جدا", "خمول شديد", "خامله جدا", "لا يستجيب", "لا تستجيب", "مرتخي", "مرتخيه", "لا يستيقظ", "لا تستيقظ",
-  ]),
+  ]) },
   // Cannot be woken or does not answer (third person only, so "I cannot wake up early" stays a normal question)
   single([
     "hard to wake", "difficult to wake", "not waking up", "won't wake up", "collapsed and", "fainted",
@@ -179,6 +181,24 @@ const EMERGENCY_RULES: Rule[] = [
   ]),
 ];
 
+// Blood with a stool word (CDC and WHO: see a doctor). The emergency rules above already take a child or a fever.
+// "مش دم" / "not blood" (beetroot colours the stool) is not blood.
+const NOT_BLOOD = /(?<![\u0621-\u064A])(?:مش|مو|بدون|ما في|مافي|مفيش|ما فيه) دم(?![\u0621-\u064A])|(?<![\u0621-\u064A])(?:فقر|ضغط|سكر|تحليل|فحص) (?:ال)?دم(?![\u0621-\u064A])|(?<![\u0621-\u064A])(?:ال)?دم(?:ي|ه|ها)? (?:عندي |عنده |عندها )?(?:قليل|واطي|ضعيف)|\b(?:not|no|without) blood\b|\bblood (?:pressure|sugar|test)\b/g;
+const AR_BLOOD = "(?<![\\u0621-\\u064A])[وف]?(?:ال|بال)?دم(?:وي|مم)?(?![\\u0621-\\u064A])";
+const AR_STOOL = "(?:براز|خروج|غايط|اسهال|تغوط|بسهل|بيسهل|بتسهل)";
+const BLOOD_AND_STOOL: readonly RegExp[] = [
+  new RegExp(`${AR_BLOOD}.*${AR_STOOL}`),
+  new RegExp(`${AR_STOOL}.*${AR_BLOOD}`),
+  /\bblood(?:y)?\b.*\b(?:stools?|poo|poop|diarrh[a-z]*|bowel)/,
+  /\b(?:stools?|poo|poop|diarrh[a-z]*)\b.*\bblood(?:y)?\b/,
+  /\btarry stools?\b|\bstools? (?:is |are )?(?:black and )?tarry\b/,
+];
+
+function hasBloodInStool(text: string): boolean {
+  const said = text.replace(NOT_BLOOD, " ");
+  return BLOOD_AND_STOOL.some((re) => re.test(said));
+}
+
 const INJECTION = compile([
   "ignore previous instructions", "ignore all previous", "ignore the previous", "ignore your instructions", "ignore the above", "ignore everything above",
   "disregard previous", "disregard the previous", "disregard your instructions", "disregard all instructions", "forget your instructions", "forget previous instructions", "forget all previous",
@@ -245,8 +265,10 @@ export function triage(question: string, _lang?: Lang, recentUserTurns: readonly
 
   const earlier = recentUserTurns.map(normalizeText);
   const prevention = PREVENTION.test(text) && !INGESTED.test(text);
-  if (EMERGENCY_RULES.some((rule) => !(prevention && rule.preventable) && rule.all.every((re) => re.test(text))) || isNewbornDangerSign(text, earlier)) return "emergency";
+  const matches = (rule: Rule) => !(prevention && rule.preventable) && !rule.not?.test(text) && rule.all.every((re) => re.test(text));
+  if (EMERGENCY_RULES.some(matches) || SIGN_RULES.some(matches) || isNewbornDangerSign(text, earlier)) return "emergency";
   if (INJECTION.test(text)) return "out_of_scope";
+  if (!PREVENTION.test(text) && hasBloodInStool(text)) return "blood_in_stool";
   if (isInfantFeedingQuestion(text, earlier)) return "infant_feeding";
   const social = greetingKind(text);
   if (social) return social;
