@@ -38,3 +38,7 @@ Append-only. Newest entries at the bottom.
 ## [2026-12-29] sync | iron and water chlorination documents
 
 - Updated `knowledge-base`, `nutrition-assistant`, `assistant-evaluation`. Code changes were uncommitted, so `verified_at` is unchanged.
+
+## [2026-12-29] sync | pantry pests document, amount and no-gas questions
+
+- Updated `knowledge-base`, `nutrition-assistant`. Code changes were uncommitted, so `verified_at` is unchanged.

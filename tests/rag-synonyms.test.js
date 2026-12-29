@@ -146,3 +146,11 @@ test("أغلي only means boiling next to water, and bare عقم (infertility) i
   assert.deepEqual(expandSynonyms("شو أغلى أكل"), []);
   assert.deepEqual(expandSynonyms("علاج العقم"), []);
 });
+
+test("context-bound rules expand only in their context", () => {
+  assert.ok(expandSynonyms("بنتي مسهلة").includes("اسهال"));
+  assert.ok(!expandSynonyms("حبوب مسهلة للبنت").includes("اسهال"));
+  assert.ok(expandSynonyms("ما في غاز نعقم المي").includes("كلور"));
+  assert.ok(!expandSynonyms("بطني فيه غاز وما في غاز").includes("كلور"));
+  assert.ok(!expandSynonyms("بقدر اعطي الرضيع نشا").includes("اعطاء"));
+});

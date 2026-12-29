@@ -20,7 +20,7 @@ The nutrition assistant answers only from passages stored in the `KnowledgeChunk
 
 ## Status
 
-`data/knowledge/` holds 28 documents. Most were gathered from web search summaries (see below); the two added on 2026-12-29 were written from the fetched pages.
+`data/knowledge/` holds 29 documents. Most were gathered from web search summaries (see below); those added on 2026-12-29 were written from the fetched pages.
 
 ## Run
 
@@ -148,6 +148,8 @@ Still uncovered or only partly covered: fuel-saving cooking (no official text fo
 | `water-chlorine-disinfection-no-fuel` | CDC "How to Make Water Safe in an Emergency" | bleach amount per litre at 1% and 5-9%, double if cloudy, 30 minutes, tablets by their label |
 | `insulin-storage-medlineplus` | CDC "Managing Insulin in an Emergency" | keep cool, do not freeze, no direct heat or sun, switching with a doctor, discard afterwards. The id is historical and kept so ingestion overwrites the old rows |
 
-No page on an allowed host was found for weevils or insects in flour, rice or legumes, or for starch or thickeners as a milk substitute, so neither is covered.
+| `pantry-pests-stored-food` | University of Minnesota Extension, pantry pests | throw away infested food, check the rest, clean, no insecticides, tight containers |
+
+No page was found for starch or thickeners as a milk substitute, so it is not covered. The UMN page is marked "All rights reserved" and no reuse policy for it was found: the document is a short own-words paraphrase, and the owner should decide whether to keep it. The page says nothing about illness from eating infested food; the document adds none. The ARS handbook 500 (grain insects) was read and not used.
 
 > ⚠️ MedlinePlus encyclopedia pages (A.D.A.M.) carry a notice forbidding use in retrieval systems. None was used on 2026-12-29; `insulin-storage-medlineplus` was rewritten from a CDC page for that reason.

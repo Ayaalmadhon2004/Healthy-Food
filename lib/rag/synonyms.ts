@@ -31,6 +31,8 @@ export interface SynonymRule {
   readonly unlessAny?: readonly string[];
 }
 
+const WATER_WORDS = ["مي", "المي", "للمي", "ماي", "الماي", "ميه", "المية", "ماء", "الماء", "مياه", "المياه"] as const;
+
 /** Repairing an appliance is not a food-safety question, so fridge and "broken" words stay unexpanded next to these. */
 const REPAIR_WORDS = ["أصلح", "نصلح", "أصلحها", "تصليح", "إصلاح", "fix", "repair"] as const;
 
@@ -98,6 +100,19 @@ export const SYNONYM_RULES: readonly SynonymRule[] = [
     reason: "And lentils, written as one word; there is no stemmer, so the joined form never meets the ingredient عدس.",
     example: "رز وعدس",
   },
+  {
+    from: ["تونة", "تونا", "سردين"],
+    to: ["علب", "معلبات"],
+    reason: "Tuna and sardines are sold in cans here, and the documents speak of العلب / المعلبات.",
+    example: "علبة التونة",
+  },
+  {
+    from: ["عدس", "العدس", "حمص", "الحمص", "فول", "الفول", "فاصوليا"],
+    to: ["بقول"],
+    whenAny: ["سوس", "حشرات", "السوس", "الحشرات"],
+    reason: "Lentils, chickpeas and beans are البقول, the word the pantry-pests document uses; only next to insects.",
+    example: "عدس فيه سوس",
+  },
   // --- Water ---
   {
     from: ["ماي", "ميه", "مي", "المي", "والمي", "بالمي", "للمي"],
@@ -144,8 +159,14 @@ export const SYNONYM_RULES: readonly SynonymRule[] = [
     example: "قديش لازم أغلي المي",
   },
   {
-    from: ["عكرة", "عكر"],
+    from: ["عكر"],
     to: ["عكرا"],
+    reason: "Cloudy water: the document has the accusative form عكرًا.",
+    example: "الماي عكر",
+  },
+  {
+    from: ["عكرة"],
+    to: ["عكرا", "عكر"],
     reason: "Cloudy water: the document has the accusative form عكرًا (إذا كان الماء عكرًا).",
     example: "الماي عكرة",
   },
@@ -155,6 +176,41 @@ export const SYNONYM_RULES: readonly SynonymRule[] = [
     whenAny: ["كلور", "الكلور"],
     reason: "Drop: the chlorine document counts نقطتان and 10 نقاط. Only next to chlorine, since نقطة is also a health point.",
     example: "كم نقطة كلور",
+  },
+  {
+    from: ["كم", "قديش", "اديش"],
+    to: ["نقاط", "نقطتان"],
+    whenAny: ["كلور", "الكلور"],
+    reason: "Asking how much chlorine: the chlorine document states the amounts as نقطتان and 10 نقاط.",
+    example: "قديش كلور",
+  },
+  {
+    from: ["how much", "how many"],
+    to: ["drops", "litre"],
+    whenAny: ["bleach", "chlorine"],
+    reason: "Asking the amount of bleach: the chlorine document states it as drops per litre.",
+    example: "how much bleach",
+  },
+  {
+    from: ["ما في غاز", "مافي غاز", "ما فيش غاز", "فش غاز", "بدون غاز", "بلا غاز"],
+    to: ["تعذر", "كلور"],
+    whenAny: WATER_WORDS,
+    reason: "No cooking gas next to a water question means the water cannot be boiled; the chlorine document opens with إذا تعذّر الغلي.",
+    example: "ما في غاز للمي",
+  },
+  {
+    from: ["no gas", "without gas", "cannot boil", "cant boil"],
+    to: ["chlorine", "bleach"],
+    whenAny: ["water"],
+    reason: "No way to boil water: the chlorine document is the one for when you cannot boil.",
+    example: "no gas to boil water",
+  },
+  {
+    from: ["اعطي", "نعطي", "اعطيه", "نعطيه", "اعطيها", "نعطيها", "بعطيه", "بنعطيه"],
+    to: ["اعطاء"],
+    whenAny: WATER_WORDS,
+    reason: "I/we give: verb forms of الإعطاء, as in دون إعطاء ماء in the breastfeeding documents.",
+    example: "نعطيه مي",
   },
   // --- Time and places ---
   {
@@ -230,6 +286,12 @@ export const SYNONYM_RULES: readonly SynonymRule[] = [
     reason: "Possessive forms of ذراع (arm); the MUAC document measures the upper arm.",
     example: "كيف بقيس ذراعه",
   },
+  {
+    from: ["اقيس", "بقيس", "نقيس", "بنقيس"],
+    to: ["قياس", "يقاس"],
+    reason: "I/we measure: verb forms of القياس / يقاس, which the arm-measurement document uses.",
+    example: "كيف بقيس ذراعه",
+  },
   // --- Cooking and energy ---
   {
     from: ["جنريتر", "جنراتور", "جنريتور", "جنيراتور", "جنراتر", "مولد"],
@@ -262,6 +324,14 @@ export const SYNONYM_RULES: readonly SynonymRule[] = [
     whenAny: ["مريض", "مريضة", "مصاب", "مصابة", "انسولين", "دواء", "ادوية", "علاج"],
     reason: "مريض سكر is a diabetic. Alone, سكر is sugar and must keep meaning sugar, so it only expands next to an illness word.",
     example: "جدي مريض سكر",
+  },
+  {
+    from: ["مسهلة"],
+    to: ["اسهال"],
+    whenAny: ["ابني", "ابنتي", "بنتي", "ولدي", "طفلي", "طفلتي", "البنت", "الولد", "البيبي"],
+    unlessAny: ["دواء", "حبوب", "مادة", "شراب"],
+    reason: "Gaza بنتي مسهلة means my daughter has diarrhoea. Next to a medicine word مسهلة is a laxative, so it stays.",
+    example: "بنتي مسهلة",
   },
   // --- English ---
   {

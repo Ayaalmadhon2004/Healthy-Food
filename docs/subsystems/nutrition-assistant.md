@@ -97,11 +97,12 @@ user or IP, then `runChat` (`lib/rag/chat.ts`) does, in order:
 > lookalikes can close the `<context>` block.
 
 > ⚠️ The in-memory retriever's calibration (`relevanceOf`, the thin-match guard and the synonym weight in
-> `lib/rag/memoryIndex.ts`) was measured on 79 answerable and 39 unanswerable questions over the 28 curated
-> documents (`tests/eval/retrieval-cases.json`): right document in the top 3 for 79 of 79 and first for 72, 94% of
-> the answerable ones accepted, 92% of the others rejected. The sample is small and some failures are real: three
+> `lib/rag/memoryIndex.ts`) was measured on 88 answerable and 38 unanswerable questions over the 29 curated
+> documents (`tests/eval/retrieval-cases.json`): right document in the top 3 for 88 of 88 and first for 82, 86 of the
+> answerable ones accepted, 35 of the others rejected. The sample is small and some failures are real: three
 > unanswerable questions are still accepted ("best diet to lose belly fat", an asthma question, "build muscle and gain
-> weight fast") because two generic words overlap, and five answerable ones are declined. The n-gram vectors measure
+> weight fast"), and two answerable ones are declined (a bulging tuna can asked as "بآكلها؟", "is my kid too skinny":
+> a symptom is deliberately not mapped to a condition). The n-gram vectors measure
 > shared spelling, not meaning; a truly semantic model is better where it can run. Re-measure after adding recipes,
 > tips and kitchens, and add every new failure to the cases file.
 
@@ -124,6 +125,9 @@ user or IP, then `runChat` (`lib/rag/chat.ts`) does, in order:
 > searched together with the previous USER question. A standalone question (three or more content terms, no cue) is never
 > merged, only the most recent user turn is used and lengths are capped. Triage, the injection scan and the model prompt
 > keep the real current question; only retrieval and the key-less generator see the merged text.
+
+> ⚠️ Only the first matching synonym rule of a word applies (`expandSynonyms`), so add targets to the existing rule
+> instead of writing a second one for the same word.
 
 > ⚠️ Generic query words must not count as evidence. Raising `LEXICAL_GAIN` once let a lone "best" in
 > "best protein for muscle building" pull in breastfeeding and chlorine passages, which reads as the
