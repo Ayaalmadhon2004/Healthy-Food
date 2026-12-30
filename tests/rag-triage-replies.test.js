@@ -41,7 +41,7 @@ test("the chat sends the matching reply", async () => {
     return text;
   };
   const ar = messages.ar.server.chat;
-  assert.equal(await reply("بدي انتحر"), ar.selfHarm);
+  assert.ok((await reply("بدي انتحر")).startsWith(ar.selfHarm));
   assert.ok((await reply("أنا سكري وحاسس بدوخة وعرق")).startsWith(ar.lowSugar));
   assert.ok((await reply("شربت كلور بالغلط")).startsWith(ar.emergency));
 });

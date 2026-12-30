@@ -1,3 +1,4 @@
+import { DIALECT_RULES } from "@/lib/rag/dialectSigns";
 // Emergency signs matched by stem, for wordings the phrase lists in safety.ts miss: injuries, poisoning, collapse,
 // labour and danger signs in dialect and English. Input is normalizeText output (lib/rag/safety.ts): lowercase,
 // alef / ta marbuta / hamza forms unified. Several rules need two signs together, so one shared word is not enough.
@@ -17,8 +18,8 @@ const ar = (body: string): string => `(?<![\\u0621-\\u064A])[وف]?(?:[بلكه]
 const en = (body: string): string => `(?<![a-z])(?:${body})`;
 const re = (arabic: string, english: string): RegExp => new RegExp([arabic && ar(arabic), english && en(english)].filter(Boolean).join("|"));
 
-const CHILD = re("ابن[يهاو]|بنت|ولد|طفل|رضيع|بيبي|مولود", "child|kid|baby|son|daughter|toddler|infant|newborn|little one");
-const PERSON = re(
+export const CHILD = re("ابن[يهاو]|بنت|ولد|طفل|رضيع|بيبي|مولود", "child|kid|baby|son|daughter|toddler|infant|newborn|little one");
+export const PERSON = re(
   "ابن[يهاو]|بنت|ولد|طفل|رضيع|بيبي|مولود|ابوي|ابويا|ابي |امي |جدي|جدتي|ستي|سيدي|اخوي|اخي |اختي|جوزي|زوجي|زوجتي|مرتي|جارنا|جارتنا|زلمه|شخص",
   "child|kid|baby|son|daughter|toddler|infant|newborn|he |she |him|her |dad|father|mom|mum|mother|grand|brother|sister|husband|wife|neighbou?r|someone|man |woman ",
 );
@@ -28,7 +29,7 @@ const BREASTFEEDING = re("رضاع|رضع|ارضاع|حلمه|دجاج|جاج", 
 // "Cannot" said of someone else: "ما عم يفيق", "مش قادره تبلع", "won't come round". The Arabic verbs are second or
 // third person (ي / ت), so "انا ما بقدر اصحي بدري" stays a normal question.
 const CANNOT_AR = "(?<![\\u0621-\\u064A])و?(?:ما|مش|مو) (?:عم )?(?:(?:ب|بي|بت)?(?:قدر|قادر|قادره|راضي|راضيه)ه? )?(?:عم )?(?:ب|بي|بت)?[يت]";
-const CANNOT_EN = "(?:can't|cannot|can not|couldn't|won't|will not|unable to|not able to) (?:be )?(?:[a-z]+ (?:her|him|them) )?(?:to )?(?:properly )?";
+const CANNOT_EN = "(?:can't|cant|cannot|can not|couldn't|won't|wont|will not|unable to|not able to) (?:be )?(?:[a-z]+ (?:her|him|them) )?(?:to )?(?:properly )?";
 const cannot = (arabic: string, english: string): RegExp => new RegExp(`${CANNOT_AR}(?:${arabic})|${CANNOT_EN}(?:${english})`);
 const FELL = re("وقع|وقعت|طاح|طاحت|سقط|سقطت|انهار", "fell|fall|fallen|collapsed");
 const PREGNANT = re("حامل|حمل |جنين", "pregnan|expecting");
@@ -43,9 +44,9 @@ export const SIGN_RULES: readonly SignRule[] = [
   // Electric shock
   { all: [re("انكهرب|تكهرب|كهرب(?:ه|ها|و|ته) |صعقه? كهرب|صعقته الكهرب|مسكته الكهرب|ضربته الكهرب", "electrocut|electric shock")], preventable: true },
   // Scorpion and snake bites
-  { all: [re("لدغ|لسع|قرص|عض", "stung|sting|bit |bitten|bite"), re("عقرب|عقربه|حيه |حيات|افعي|تعبان |ثعبان", "scorpion|snake|viper")], preventable: true },
+  { all: [re("لدغ|لسع|قرص|عض(?![لمو])", "stung|sting|bit(?![a-z])|bitten|bite"), re("عقرب|عقربه|حيه(?![\\u0621-\\u064A])|حيات(?![\\u0621-\\u064A])|حيايه|افعي|تعبان(?![\\u0621-\\u064A])|ثعبان", "scorpion|snake|viper")], preventable: true },
   // Animal bite on the face or neck, or a rabid animal
-  { all: [re("عض", "bit |bitten|bite"), re("مسعور|وجه|رقبت", "rabid|face|neck")], preventable: true },
+  { all: [re("عض(?![لمو])", "bit(?![a-z])|bitten|bite"), re("مسعور|وجه|رقبت", "rabid|face|neck")], preventable: true },
   // Head injury with a warning sign
   {
     all: [
@@ -83,7 +84,7 @@ export const SIGN_RULES: readonly SignRule[] = [
   // Cannot feel or move the legs after an injury
   { all: [re("(?:ما|مش) (?:عم )?(?:يحس|بحس|حاسس|حاس) (?:ب)?رجل", "(?:can't|cannot) feel (?:his|her|my|their) legs")] },
   // Labour complications
-  { all: [re("مي(?:ه)? (?:ال)?(?:راس|ولاده) (?:نزلت|طقت)|نزلت مي(?:ه)? (?:ال)?(?:راس|ولاده)|كيس (?:ال)?مي (?:انفجر|طق|انفقع)", "waters? (?:have |has |just )?(?:broke|broken)")] },
+  { all: [re("مي(?:ه|ت)? (?:ال)?(?:راس|ولاده)(?:ي|ها)? (?:نزلت|طقت)|نزلت مي(?:ه)? (?:ال)?(?:راس|ولاده)|كيس (?:ال)?مي (?:انفجر|طق|انفقع)", "waters? (?:have |has |just )?(?:broke|broken)")] },
   { all: [re("طلق|مخاض", "labou?r|contractions"), re("نزيف|دم |الشهر (?:ال)?(?:سابع|ثامن|تامن|سادس)|قبل (?:ال)?وقت|بكير", "bleed|blood|early|premature|[5-8] months")] },
   // A newborn that does not cry or breathe, or is grey or limp
   { all: [re("ولدت|انولد|خلق", "born|birth|delivered"), re("(?:ما|مش|لم) (?:عم )?(?:بكي|يبكي|صرخ|تنفس|يتنفس|تحرك|يتحرك)", "(?:did not|didn't|not|isn't|is not) (?:cry|crying|breath|mov)")] },
@@ -134,7 +135,7 @@ export const SIGN_RULES: readonly SignRule[] = [
   { all: [re("(?:تستفرغ|يستفرغ|بتستفرغ|بيستفرغ|استفرغ|تقيا|يتقيا) (?:لون )?اخضر", "vomit(?:s|ing|ed)? (?:up )?green|throwing up green")] },
   // Body going stiff, eyes rolling
   { all: [re("يتخشب|تخشب|خشب جسم|(?:عيونه|عيونها) (?:قلبو|قلبوا|انقلبو|انقلبوا)", "")] },
-  { all: [re("", "rabies|rabid"), re("", "bit |bitten|bite")], preventable: true },
+  { all: [re("", "rabies|rabid"), re("", "bit(?![a-z])|bitten|bite")], preventable: true },
   // No urine, said as nappies or with the time first
   { all: [re("ما تبول|ما تبولت|(?:ما|مش) (?:عم )?(?:يبلل|بيبلل|تبلل|بتبلل|بلل|بللت) (?:ال)?حفاض|الحفاض ناشف", "(?:not|hasn't|has not|haven't) (?:wet|soaked) (?:a |any |her |his )?(?:diaper|nappy|nappies|diapers)|dry (?:diaper|nappy) (?:all day|since)")] },
   // Gas or smoke with symptoms
@@ -147,6 +148,7 @@ export const SIGN_RULES: readonly SignRule[] = [
     all: [re("(?:بده|بدها|بدو|بدهم) (?:ي|ت)(?:موت|نتحر|قتل حال)|(?:يهدد|تهدد|بيهدد|بتهدد|عم يهدد|عم تهدد)[^.]*(?:انتحار|ينتحر|تنتحر|يقتل حاله|تقتل حالها|يموت|تموت)", "(?:wants?|going|threaten[a-z]*) to (?:die|kill (?:himself|herself|themselves)|end (?:his|her|their) life)")],
     not: re("من (?:ال)?(?:جوع|ضحك|برد|تعب|شوب|حر|خوف)", "of (?:hunger|laughter|boredom)"),
   },
+  ...DIALECT_RULES,
   // Wheezing or whistling breath
   { all: [re("صفير|تصفير|يصفر|بيصفر|تصفر|بتصفر", "wheez|whistl"), re("نفس|صدر|يتنفس|تتنفس", "breath|chest")], preventable: true },
 ];
