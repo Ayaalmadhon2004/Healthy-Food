@@ -4,6 +4,7 @@ import { revalidateLocalized } from "@/lib/revalidate";
 import { prisma } from "@/lib/prisma";
 import { getSessionUser } from "@/lib/auth";
 import { getServerMessages } from "@/lib/i18n";
+import { rateLimit } from "@/lib/rateLimit";
 import {
   ACTIVE_STATUSES,
   MAX_APPOINTMENTS_PER_DAY,
@@ -15,6 +16,9 @@ import {
 } from "@/lib/appointments";
 
 type Result = { success: true } | { success: false; error: string };
+
+// One account must not be able to fill doctors' days with requests.
+const REQUEST_LIMIT = { limit: 10, windowMs: 60 * 60 * 1000 };
 
 function refresh() {
   revalidateLocalized("/dashboard/patients");
@@ -36,6 +40,9 @@ export async function requestAppointmentAction(doctorId: number, date: string, n
   const doctor = await prisma.doctor.findUnique({ where: { id: doctorId }, select: { id: true, userId: true } });
   if (!doctor) return { success: false, error: m.doctorNotFound };
   if (doctor.userId === sessionUser.id) return { success: false, error: m.forbidden };
+
+  const limited = await rateLimit(`appointment:${sessionUser.id}`, REQUEST_LIMIT);
+  if (!limited.ok) return { success: false, error: m.tooManyAttempts };
 
   // Serializable transaction: two patients booking the last slot at once cannot both get it.
   const book = () =>

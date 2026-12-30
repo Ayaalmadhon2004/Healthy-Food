@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, memo, type FormEvent } from "react";
+import { useSearchParams } from "next/navigation";
 import { useLanguage } from "@/context/LanguageContext";
 
 export interface NewMealInput {
@@ -11,8 +12,10 @@ export interface NewMealInput {
 
 const AddMealForm = memo(({ onAdd }: { onAdd: (meal: NewMealInput) => void }) => {
   const { lang } = useLanguage();
-  const [mealName, setMealName] = useState("");
-  const [calories, setCalories] = useState("");
+  // "Log this meal" on a recipe links here with ?meal=…&cal=… ; the visitor still confirms with Add.
+  const params = useSearchParams();
+  const [mealName, setMealName] = useState(() => (params.get("meal") ?? "").slice(0, 200));
+  const [calories, setCalories] = useState(() => params.get("cal")?.match(/\d+/)?.[0] ?? "");
   const [option, setOption] = useState("Lunch");
 
   const handleSubmit = (e: FormEvent<HTMLFormElement>) => {

@@ -1,21 +1,10 @@
 import { createServerClient, type CookieOptions } from '@supabase/ssr'
 import { NextResponse, type NextRequest } from 'next/server'
 import { decideLocaleRoute, LANG_COOKIE, localePath, stripLocale } from '@/lib/i18n-routing'
+import { isProtected } from '@/lib/protectedRoutes'
 
 // Routes that require a signed-in user, written without the locale (/en/dashboard is /dashboard).
 // One entry per line to keep merges easy.
-const PROTECTED_ROUTES = [
-  '/dashboard',
-  '/doctors/book',
-  '/tracker',
-  '/report-area',
-  '/support',
-]
-
-function isProtected(pathWithoutLocale: string): boolean {
-  return PROTECTED_ROUTES.some((p) => pathWithoutLocale === p || pathWithoutLocale.startsWith(`${p}/`))
-}
-
 export async function proxy(request: NextRequest) {
   const { pathname, search } = request.nextUrl
 

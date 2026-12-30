@@ -2,7 +2,7 @@ import { getServerMessages } from "@/lib/i18n";
 import { getSessionUser } from "@/lib/auth";
 import { getClientIp, rateLimit } from "@/lib/rateLimit";
 import { CHAT_RATE_LIMIT, MAX_CHAT_BODY_CHARS } from "@/lib/rag/constants";
-import { encodeSseEvent, runChat } from "@/lib/rag/chat";
+import { encodeSseEvent, isSafetyQuestion, runChat } from "@/lib/rag/chat";
 import { chatRequestSchema } from "@/lib/rag/types";
 import type { ChatEvent } from "@/lib/rag/types";
 import { toLang } from "@/lib/types";
@@ -74,7 +74,8 @@ export async function POST(request: Request): Promise<Response> {
   const key = user ? `chat:user:${user.id}` : `chat:ip:${getClientIp(request)}`;
   const limit = await rateLimit(key, CHAT_RATE_LIMIT);
   const abort = new AbortController();
-  if (!limit.ok) {
+  // A shared address can use up the allowance; that must never hide an emergency reply.
+  if (!limit.ok && !isSafetyQuestion(parsed.data)) {
     return sseResponse(single({ type: "error", code: "rate_limited", retryAfter: limit.retryAfter }), abort, HTTP_TOO_MANY_REQUESTS, {
       "Retry-After": String(limit.retryAfter),
     });

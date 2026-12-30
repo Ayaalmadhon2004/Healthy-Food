@@ -3,7 +3,8 @@
 /// <reference lib="webworker" />
 import { defaultCache } from "@serwist/next/worker";
 import type { PrecacheEntry, RuntimeCaching, SerwistGlobalConfig } from "serwist";
-import { getLocaleFromPath, isLocaleExempt, LOCALES, localePath } from "@/lib/i18n-routing";
+import { getLocaleFromPath, isLocaleExempt, LOCALES, localePath, stripLocale } from "@/lib/i18n-routing";
+import { isProtected } from "@/lib/protectedRoutes";
 import { CacheFirst, ExpirationPlugin, NetworkOnly, Serwist, StaleWhileRevalidate } from "serwist";
 
 declare global {
@@ -24,6 +25,12 @@ const runtimeCaching: RuntimeCaching[] = [
     // Sessions, favorites and every other API response are personal: never store them,
     // so a shared device cannot show the previous person's data.
     matcher: ({ sameOrigin, url }) => sameOrigin && url.pathname.startsWith("/api/"),
+    handler: new NetworkOnly(),
+  },
+  {
+    // Signed-in pages (HTML and RSC data) are personal too: never store them, or they would
+    // still open offline after the person signs out.
+    matcher: ({ sameOrigin, url }) => sameOrigin && isProtected(stripLocale(url.pathname)),
     handler: new NetworkOnly(),
   },
   {
@@ -87,6 +94,12 @@ const serwist = new Serwist({
       },
     ],
   },
+});
+
+// Earlier versions of this worker stored signed-in pages in the stock page caches: drop them.
+const STALE_PAGE_CACHES = ["pages", "pages-rsc", "pages-rsc-prefetch", "others"];
+self.addEventListener("activate", (event) => {
+  event.waitUntil(Promise.all(STALE_PAGE_CACHES.map((name) => caches.delete(name))));
 });
 
 serwist.addEventListeners();

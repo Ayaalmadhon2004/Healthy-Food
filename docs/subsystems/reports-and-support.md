@@ -2,7 +2,7 @@
 title: Area reports, support tickets and rate limiting
 type: subsystem
 created: 2026-11-04
-updated: 2026-11-04
+updated: 2026-12-29
 sources:
   - code: app/actions/reportActions.ts
   - code: app/actions/supportActions.ts
@@ -17,14 +17,17 @@ sources:
   - code: tests/rateLimit.test.js
   - code: tests/support.test.js
   - code: tests/reportAuthActions.test.js
-verified_at: 959592c
+  - code: components/ReportForm.tsx
+verified_at: 1ed4b5a
 ---
 
 # Area reports, support tickets and rate limiting
 
 ## Area reports
 
-Residents report a neighbourhood that distribution does not reach at `/[lang]/report-area` (login required). `submitAreaReportAction` checks both fields are non-empty strings (area up to 200 chars, description up to 2000), stores an `AreaReport` with status `pending` and redirects to the dashboard. `ORG` and `ADMIN` ([[auth-and-roles]]) review them at `/dashboard/reports` (`getAllReportsAction`, which includes the reporter's name and email) and set the status to `pending`, `seen` or `investigated` (`updateReportStatusAction`, validated by `isReportStatus`). The report count also feeds the organisation cards in [[community-kitchens]].
+Residents report a neighbourhood that distribution does not reach at `/[lang]/report-area` (login required). `submitAreaReportAction` checks both fields are non-empty strings (area up to 200 chars, description up to 2000), allows 5 reports per 10 minutes per user, stores an `AreaReport` with status `pending` and returns `{ success: true }` or `{ error }`; `components/ReportForm.tsx` shows the error or goes to the dashboard. `ORG` and `ADMIN` ([[auth-and-roles]]) review them at `/dashboard/reports` (`getAllReportsAction`, which includes the reporter's name and email) and set the status to `pending`, `seen` or `investigated` (`updateReportStatusAction`, validated by `isReportStatus`). The report count also feeds the organisation cards in [[community-kitchens]].
+
+> ⚠️ Do not call `redirect()` inside `submitAreaReportAction`: called from the form's submit handler it throws, so a saved report was announced as "Submission failed", while a rejected one still went to the success page.
 
 ## Support tickets
 
@@ -32,7 +35,7 @@ Residents report a neighbourhood that distribution does not reach at `/[lang]/re
 
 ## Rate limiting
 
-`lib/rateLimit.ts` is a durable fixed-window limiter in the `rate_limits` table. One `INSERT ... ON CONFLICT DO UPDATE` increments the counter atomically and uses the database clock, so several instances agree on window edges; about 1% of calls also delete expired rows. `lib/rateLimitCore.ts` holds the pure window logic and `getClientIp` (`x-vercel-forwarded-for`, then `x-real-ip`, then the LAST `x-forwarded-for` entry, then "unknown"; values that are empty or longer than 45 characters are ignored). Keys: `signup:<ip>` 5 per 10 minutes, `login:<ip>` 10 per minute, `support:<userId>` 5 per 10 minutes. The assistant route has its own limit ([[nutrition-assistant]]).
+`lib/rateLimit.ts` is a durable fixed-window limiter in the `rate_limits` table. One `INSERT ... ON CONFLICT DO UPDATE` increments the counter atomically and uses the database clock, so several instances agree on window edges; about 1% of calls also delete expired rows. `lib/rateLimitCore.ts` holds the pure window logic and `getClientIp` (`x-vercel-forwarded-for`, then `x-real-ip`, then the LAST `x-forwarded-for` entry, then "unknown"; values that are empty or longer than 45 characters are ignored). Keys: `signup:<ip>` 5 per 10 minutes, `login:<ip>` 10 per minute, `support:<userId>` 5 per 10 minutes, `report:<userId>` 5 per 10 minutes, `appointment:<userId>` 10 per hour. The assistant route has its own limit ([[nutrition-assistant]]).
 
 > ⚠️ The limiter fails open: if the database call throws, it logs and allows the request. It protects against abuse, not outages; do not use it as an authorization gate.
 

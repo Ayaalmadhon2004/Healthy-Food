@@ -2,7 +2,7 @@
 title: Meal tracker
 type: subsystem
 created: 2026-11-04
-updated: 2026-11-04
+updated: 2026-12-29
 sources:
   - code: app/actions/mealActions.ts
   - code: lib/calorieGoal.ts
@@ -15,7 +15,9 @@ sources:
   - code: prisma/schema.prisma
   - code: tests/mealActions.test.js
   - code: tests/calorieGoal.test.js
-verified_at: 8b565be
+  - code: components/mealTracker/AddMealForm.tsx
+  - code: tests/actionInput.test.js
+verified_at: 1ed4b5a
 ---
 
 # Meal tracker
@@ -24,9 +26,13 @@ Signed-in users log meals (`Meal`: type, food name, calories) and see progress a
 
 ## Actions (`app/actions/mealActions.ts`)
 
-- `addMealAction`: calories must be an integer from 0 to 20000. `getMealsAction`: meals since Gaza midnight. `deleteMealAction`: deletes only the caller's own meal (`deleteMany` with the user id, so someone else's id reports "not found").
+- `addMealAction`: meal type (up to 50 chars) and food name (up to 200) must be non-empty text, calories an integer from 0 to 20000. `getMealsAction`: meals since Gaza midnight. `deleteMealAction`: deletes only the caller's own meal (`deleteMany` with the user id, so someone else's id reports "not found").
 - `getMonthlyGridDataAction` returns calories per Gaza day of month plus the goal; `getMonthlyStatsAction` returns the average of days that have meals, the number of "commitment days" (total above 0 and at or under the goal) and the meal count.
 - The user is always the session user; the `_userId` parameter of the monthly and reservation actions is ignored ([[auth-and-roles]]). Day boundaries come from [[gaza-time-and-reservation-day]].
+
+> ⚠️ Action arguments are whatever the caller sends. `deleteMealAction` must reject a missing id before querying: Prisma drops an `undefined` filter, so `deleteMany` would delete every meal of the user (`tests/actionInput.test.js`).
+
+A recipe's "Log this meal" button links to `/tracker?meal=…&cal=…`; `components/mealTracker/AddMealForm.tsx` fills the form from those and the user still presses Add.
 
 ## Calorie goal
 

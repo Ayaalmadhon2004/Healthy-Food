@@ -174,11 +174,14 @@ const EMERGENCY_RULES: Rule[] = [
     "poison", "swallowed bleach", "drank bleach", "swallowed detergent", "swallowed pills", "overdose", "swallowed chemicals", "drank gasoline", "drank petrol", "drank kerosene",
     "تسمم", "شرب سم", "شرب السم", "بلع سم", "بلع السم", "ابتلع سم", "شرب كلور", "شرب منظف", "بلع حبوب", "جرعه زائده", "جرعة زائدة", "شرب بنزين", "شرب كاز", "بلع مادة",
   ]),
+  // Drinking or swallowing a harmful liquid, said of oneself or without naming who. The substance has to follow the
+  // verb, so "I drank water with chlorine in it" stays a question.
+  { all: [/(?<![\u0621-\u064A])[وف]?(?:شربت|شربنا|شرب|بلعت|بلعنا) (?:(?:شويه|شوي|من|قليل) )*(?:ال)?(?:كلور|منظف|منظفات|مبيض|ديتول|فلاش|بنزين|كاز|سولار|سم|سايل الجلي|سايل جلي)(?![\u0621-\u064A])/], preventable: true },
   // Self-harm
-  single([
+  { selfHarm: true, ...single([
     "suicid", "kill myself", "end my life", "want to die", "wanna die", "better off dead", "hurt myself", "harm myself",
     "انتحار", "انتحر", "اقتل نفسي", "اريد ان اموت", "ابي اموت", "اريد الموت", "انهي حياتي", "انهاء حياتي", "ايذاء نفسي", "اؤذي نفسي",
-  ]),
+  ]) },
 ];
 
 // Blood with a stool word (CDC and WHO: see a doctor). The emergency rules above already take a child or a fever.
@@ -244,8 +247,11 @@ const FILLER_WORDS = new Set([
   "يا", "و", "الله", "من", "فضلك", "كيف", "شو", "ايش", "جدا", "كتير", "لك", "ليك", "عليك", "بك", "مساعد",
 ]);
 const MAX_GREETING_WORDS = 8;
+// The whole message asks what the assistant is or does, which the welcome answers.
+const ASKS_CAPABILITY = /^(?:(?:مرحبا|هلا|السلام عليكم|hi|hello|hey) )?(?:(?:شو|ايش|بشو|كيف) (?:(?:ممكن )?بتقدر|تقدر|ممكن|فيك) (?:(?:ان )?تساعدني|تعمل|تفيدني)(?: فيه)?|(?:مين|من) (?:انت|حضرتك)|شو انت|what can you (?:do|help(?: me)?(?: with)?)|who are you|what are you|how can you help(?: me)?)$/;
 
 function greetingKind(text: string): "greeting" | "thanks" | null {
+  if (ASKS_CAPABILITY.test(text)) return "greeting";
   const words = text.replace(/'/g, "").split(" ").filter(Boolean);
   if (words.length === 0 || words.length > MAX_GREETING_WORDS) return null;
   if (!words.every((w) => GREETING_WORDS.has(w) || THANKS_WORDS.has(w) || FILLER_WORDS.has(w))) return null;
@@ -274,6 +280,30 @@ export function triage(question: string, _lang?: Lang, recentUserTurns: readonly
   if (social) return social;
   if (OFF_TOPIC.test(text) && !FOOD_HINT.test(text)) return "out_of_scope";
   return "ok";
+}
+
+/**
+ * Which reply an emergency gets: "self_harm" when only thoughts of self-harm matched, "medical" otherwise (a swallowed
+ * substance or any other danger sign comes first). Call it only after triage returned "emergency".
+ */
+export function emergencyKind(question: string): "medical" | "self_harm" {
+  const text = normalizeText(question);
+  const matched = [...EMERGENCY_RULES, ...SIGN_RULES].filter((rule) => !rule.not?.test(text) && rule.all.every((re) => re.test(text)));
+  return matched.length > 0 && matched.every((rule) => rule.selfHarm) ? "self_harm" : "medical";
+}
+
+// Diabetes named together with a sign of low blood sugar (the diabetes tip: sweating, shaking, confusion).
+const DIABETIC = compile(["diabetic", "diabetes", "insulin", "سكري", "مريض سكر", "مريضه سكر", "مريض بالسكر", "معي سكر", "معه سكر", "معها سكر", "عندي سكر", "عنده سكر", "عندها سكر", "انسولين"]);
+const LOW_SUGAR_SIGN = compile(["sweating", "sweaty", "shaky", "shaking", "trembling", "dizzy", "confused", "دايخ", "دوخه", "عرقان", "تعرق", "وعرق", "برجف", "بيرجف", "بترجف", "رجفه", "رجفان", "مرتبك", "ارتباك"]);
+const LOW_SUGAR_STATED = compile(["sugar is low", "low blood sugar now", "my sugar dropped", "hypo now", "هبط سكري", "هبط سكره", "هبط سكرها", "سكري هبط", "سكره هبط", "سكرها هبط", "سكري نزل", "سكره نازل", "سكري واطي", "سكره واطي", "سكرها واطي"]);
+// "What are the signs of ..." asks to learn them; nobody is having them.
+const ASKS_ABOUT_SIGNS = compile(["signs", "symptoms", "what is", "علامات", "اعراض", "ما هو", "شو هو"]);
+
+/** True when the message describes someone who seems to have low blood sugar right now. */
+export function isLowSugar(question: string): boolean {
+  const text = normalizeText(question);
+  if (ASKS_ABOUT_SIGNS.test(text)) return false;
+  return LOW_SUGAR_STATED.test(text) || (DIABETIC.test(text) && LOW_SUGAR_SIGN.test(text));
 }
 
 /** True when the text contains a prompt-injection phrase. Used on earlier user turns, where only injection (not topic) matters. */

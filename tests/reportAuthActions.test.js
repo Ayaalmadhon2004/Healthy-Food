@@ -19,13 +19,8 @@ function form(fields) {
   return fd;
 }
 
-// submitAreaReportAction redirects on success, which Next implements by throwing.
 async function submit(fd) {
-  try {
-    return { returned: await submitAreaReportAction(fd) };
-  } catch (error) {
-    return { redirected: error.redirectUrl };
-  }
+  return { returned: await submitAreaReportAction(fd) };
 }
 
 describe("reportActions (real Postgres)", { skip: !hasDatabase && "DATABASE_URL is not set" }, () => {
@@ -57,13 +52,13 @@ describe("reportActions (real Postgres)", { skip: !hasDatabase && "DATABASE_URL 
     assert.equal(await prisma.areaReport.count({ where: { userId: user.id } }), 0);
   });
 
-  it("stores a valid report as pending for the session user, then redirects", async () => {
+  it("stores a valid report as pending for the session user", async () => {
     const user = await createUser();
     signInAs(user);
     resetRevalidated();
     // Exactly at the limits.
     const result = await submit(form({ areaName: "x".repeat(200), description: "y".repeat(2000) }));
-    assert.deepEqual(result, { redirected: "/en/dashboard?success=true" });
+    assert.deepEqual(result, { returned: { success: true } });
     assert.ok(revalidated().includes("/en/dashboard") && revalidated().includes("/ar/dashboard"));
 
     const rows = await prisma.areaReport.findMany({ where: { userId: user.id } });

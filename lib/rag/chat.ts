@@ -8,7 +8,7 @@ import { OVERVIEW_MAX_POINTS, OVERVIEW_TOPICS, isOverviewRequest } from "@/lib/r
 import { generate as defaultGenerate } from "@/lib/rag/providers";
 import type { AnswerGenerator } from "@/lib/rag/generate";
 import { buildPrompt, uniqueChunks } from "@/lib/rag/prompt";
-import { hasInjection, triage } from "@/lib/rag/safety";
+import { emergencyKind, hasInjection, isLowSugar, triage } from "@/lib/rag/safety";
 import type { ChatEvent, ChatRequest, Citation, Lang, RetrieveOptions, RetrievedChunk } from "@/lib/rag/types";
 
 /** How many earlier user turns triage may read for a baby's age. */
@@ -91,6 +91,16 @@ function* fixedReply(mode: "emergency" | "blood_in_stool" | "out_of_scope" | "no
   yield { type: "done" };
 }
 
+/**
+ * True when the fixed reply to this message is a safety one (emergency, low blood sugar, blood in stool). These cost
+ * no model call and must reach the person even after they have used up their question allowance.
+ */
+export function isSafetyQuestion({ question, history, lang }: ChatRequest): boolean {
+  const recent = history.filter((turn) => turn.role === "user").slice(-RECENT_USER_TURNS).map((turn) => turn.content);
+  const verdict = triage(question, detectLang(question, lang), recent);
+  return verdict === "emergency" || verdict === "blood_in_stool" || (verdict !== "out_of_scope" && isLowSugar(question));
+}
+
 export async function* runChat(req: ChatRequest, deps: ChatDeps = {}): AsyncGenerator<ChatEvent> {
   const { question, history } = req;
   const lang = detectLang(question, req.lang);
@@ -101,7 +111,12 @@ export async function* runChat(req: ChatRequest, deps: ChatDeps = {}): AsyncGene
   const recentUserTurns = history.filter((turn) => turn.role === "user").slice(-RECENT_USER_TURNS).map((turn) => turn.content);
   const verdict = triage(question, lang, recentUserTurns);
   if (verdict === "emergency") {
-    yield* fixedReply("emergency", `${m.emergency}\n\n${m.emergencyDoctors}`);
+    yield* fixedReply("emergency", emergencyKind(question) === "self_harm" ? m.selfHarm : `${m.emergency}\n\n${m.emergencyDoctors}`);
+    return;
+  }
+  // Low blood sugar needs sugar right away, which the general emergency reply does not say.
+  if (verdict !== "out_of_scope" && isLowSugar(question)) {
+    yield* fixedReply("emergency", `${m.lowSugar}\n\n${m.emergencyDoctors}`);
     return;
   }
   if (verdict === "blood_in_stool") {

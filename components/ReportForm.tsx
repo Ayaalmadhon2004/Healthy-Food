@@ -8,6 +8,7 @@ import { useLanguage } from "@/context/LanguageContext";
 
 export default function ReportForm({ userId, isAr }: { userId: string; isAr: boolean }) {
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
   const router = useRouter();
   const { path } = useLanguage();
 
@@ -15,17 +16,24 @@ export default function ReportForm({ userId, isAr }: { userId: string; isAr: boo
     e.preventDefault(); 
     setLoading(true);
 
+    setError("");
     const formData = new FormData(e.currentTarget);
+    const failed = isAr ? "فشل الإرسال، يرجى المحاولة لاحقاً" : "Submission failed, try again";
 
     try {
-      await submitAreaReportAction(formData);
-      router.push(path("/dashboard/tracker?success=true"));
-      router.refresh();
-    } catch (error) {
-      console.error("Submission failed:", error);
-      alert(isAr ? "فشل الإرسال، يرجى المحاولة لاحقاً" : "Submission failed, try again");
-      setLoading(false);
+      // Navigate only when the report was really saved.
+      const result = await submitAreaReportAction(formData);
+      if ("success" in result) {
+        router.push(path("/dashboard?success=true"));
+        router.refresh();
+        return;
+      }
+      setError(result.error);
+    } catch (err) {
+      console.error("Submission failed:", err);
+      setError(failed);
     }
+    setLoading(false);
   }
 
   return (
@@ -40,6 +48,7 @@ export default function ReportForm({ userId, isAr }: { userId: string; isAr: boo
           id="report-area-name"
           name="areaName"
           required
+          maxLength={200}
           className="field"
         />
       </div>
@@ -52,12 +61,15 @@ export default function ReportForm({ userId, isAr }: { userId: string; isAr: boo
           id="report-description"
           name="description"
           required
+          maxLength={2000}
           className="field h-40 resize-none"
         />
         <p className="mt-1.5 text-sm text-ink-mute">
           {isAr ? "كم عائلة تقريباً؟ ومنذ متى لم يصلهم طعام؟" : "Roughly how many families, and how long since food last arrived?"}
         </p>
       </div>
+
+      {error && <p role="alert" className="text-brick-700 font-medium">{error}</p>}
 
       <button
         type="submit"
