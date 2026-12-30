@@ -5,6 +5,7 @@ import { MapPin, Clock, Phone } from "lucide-react";
 import MealRegistration from "@/components/kitchen/MealRegistration";
 import SafeImage from "@/components/SafeImage";
 import { pickText, type KitchenView, type Lang } from "@/lib/types";
+import { arabicCount, KITCHEN_NOUN } from "@/lib/countLabel";
 
 const REGIONS = [
   { id: "ALL", en: "All", ar: "الكل" },
@@ -44,7 +45,7 @@ export default function KitchensFilterClient({ kitchens, lang }: { kitchens: Kit
   }, [selectedRegion, kitchens]);
 
   const countLabel = isAr
-    ? `${filteredKitchens.length} ${filteredKitchens.length === 1 ? "مطبخ" : "مطبخاً"}`
+    ? arabicCount(filteredKitchens.length, KITCHEN_NOUN)
     : `${filteredKitchens.length} ${filteredKitchens.length === 1 ? "kitchen" : "kitchens"}`;
 
   return (
