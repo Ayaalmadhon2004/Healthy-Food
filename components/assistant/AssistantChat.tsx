@@ -119,7 +119,12 @@ export default function AssistantChat({ lang, t }: Props) {
   useEffect(() => {
     if (!stickRef.current || messages.length === 0) return;
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    endRef.current?.scrollIntoView({ block: "end", behavior: reduce ? "auto" : "smooth" });
+    const behavior = reduce ? "auto" : "smooth";
+    // An urgent reply is read from its first line, where the call button is, not from its end.
+    const urgent = messages[messages.length - 1].mode === "emergency";
+    const bubbles = urgent ? endRef.current?.parentElement?.querySelectorAll("article") : undefined;
+    if (bubbles?.length) bubbles[bubbles.length - 1].scrollIntoView({ block: "start", behavior });
+    else endRef.current?.scrollIntoView({ block: "end", behavior });
   }, [messages]);
 
   const patch = useCallback((id: string, change: (m: ChatMessage) => ChatMessage) => {
@@ -276,7 +281,7 @@ export default function AssistantChat({ lang, t }: Props) {
         className={
           messages.length === 0
             ? "pb-4"
-            : "sticky bottom-0 -mx-5 px-5 md:mx-0 md:px-0 pt-3 pb-3 bg-paper/95 backdrop-blur-sm border-t border-line md:border-t-0"
+            : "sticky bottom-0 -mx-5 px-5 md:mx-0 md:px-0 pt-3 pb-3 bg-paper/95 backdrop-blur-sm border-t border-line md:border-t-0 [@media(max-height:500px)]:static"
         }
       >
         <label htmlFor="assistant-input" className={messages.length === 0 ? "label" : "sr-only"}>{t.input_label}</label>

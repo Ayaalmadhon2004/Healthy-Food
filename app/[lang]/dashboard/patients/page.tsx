@@ -184,24 +184,24 @@ export default async function PatientsPage({
           <p className="p-10 text-center text-ink-mute">{t.empty}</p>
         ) : (
           <div className="relative overflow-x-auto">
-            <table className="w-full border-collapse text-start">
-              <thead className="bg-paper-deep border-b border-line">
-                <tr>
+            <table role="table" className="stack-table w-full border-collapse text-start">
+              <thead role="rowgroup" className="bg-paper-deep border-b border-line">
+                <tr role="row">
                   {[t.patient, t.date, t.note, t.phone, t.status].map((h) => (
-                    <th key={h} scope="col" className="px-5 py-3 text-start text-sm font-medium text-ink-mute">{h}</th>
+                    <th key={h} role="columnheader" scope="col" className="px-5 py-3 text-start text-sm font-medium text-ink-mute">{h}</th>
                   ))}
                 </tr>
               </thead>
-              <tbody className="divide-y divide-line align-top">
+              <tbody role="rowgroup" className="divide-y divide-line align-top">
                 {appointments.map((a) => {
                   const status = isAppointmentStatus(a.status) ? a.status : "PENDING";
                   return (
-                    <tr key={a.id}>
-                      <th scope="row" className="px-5 py-4 text-start font-medium text-ink">{a.patient.name}</th>
-                      <td className="px-5 py-4 text-ink-soft whitespace-nowrap">{dateFormat.format(a.preferredDate)}</td>
-                      <td className="px-5 py-4 text-ink-soft min-w-56 max-w-md whitespace-pre-line">{a.note ?? "—"}</td>
-                      <td className="px-5 py-4 text-ink-soft whitespace-nowrap" dir="ltr">{a.patient.phone || "—"}</td>
-                      <td className="px-5 py-4">
+                    <tr key={a.id} role="row">
+                      <th role="rowheader" scope="row" className="px-5 py-4 text-start font-medium text-ink">{a.patient.name}</th>
+                      <td role="cell" data-label={t.date} className="px-5 py-4 text-ink-soft whitespace-nowrap">{dateFormat.format(a.preferredDate)}</td>
+                      <td role="cell" data-label={t.note} className="px-5 py-4 text-ink-soft min-w-56 max-w-md whitespace-pre-line">{a.note ?? "—"}</td>
+                      <td role="cell" data-label={t.phone} className="px-5 py-4 text-ink-soft whitespace-nowrap"><bdi dir="ltr">{a.patient.phone || "—"}</bdi></td>
+                      <td role="cell" data-label={t.status} className="px-5 py-4">
                         {isExpiredRequest(a.status, a.preferredDate) && <p className="mb-1 text-sm text-clay-700">{t.expired}</p>}
                         <AppointmentStatusSelect
                           appointmentId={a.id}

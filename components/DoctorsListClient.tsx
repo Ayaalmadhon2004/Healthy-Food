@@ -95,7 +95,7 @@ export default function DoctorsListClient({ initialDoctors, lang: langProp }: { 
             </div>
 
             {/* About */}
-            <p className="mt-5 text-ink leading-relaxed line-clamp-3">
+            <p className="mt-5 text-ink leading-relaxed">
               {doctor.about[lang]}
             </p>
 
