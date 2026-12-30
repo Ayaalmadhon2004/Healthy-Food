@@ -220,6 +220,23 @@ export function asksWhatToCook(question: string): boolean {
   return ONLY_HAVE.test(text) || (text.match(WORD) ?? []).map(stripArabicArticle).some((word) => COOKING_WORDS.includes(word));
 }
 
+// Normalised words: the visitor asks for a recipe by name or by a food in it.
+const RECIPE_WORDS = ["وصفه", "وصفات", "recipe", "recipes"];
+// Words of such a request that do not name a dish or a food.
+const RECIPE_FILLER = new Set([...RECIPE_WORDS, "سهله", "سهل", "بسيطه", "سريعه", "طبخه", "اكله", "easy", "simple", "quick", "cheap", "any", "some"]);
+
+/**
+ * How much a recipe passage matches a request for a recipe: by its title first, then by an ingredient, and every recipe
+ * when no dish or food is named. 0 for every other passage, and for a dish the recipes do not hold.
+ */
+function recipeMatch(entry: IndexedRow, typed: readonly string[]): number {
+  if (entry.row.kind !== "RECIPE" || !typed.some((t) => RECIPE_WORDS.includes(t))) return 0;
+  const named = typed.filter((t) => !RECIPE_FILLER.has(t)).map(coverageStem);
+  if (named.length === 0) return MIN_RELEVANCE;
+  if (named.some((stem) => [...entry.titleWords].map(coverageStem).includes(stem))) return MIN_RELEVANCE + RECIPE_BOOST;
+  return named.some((stem) => entry.ingredients.has(stem)) ? MIN_RELEVANCE : 0;
+}
+
 /** How many foods the question names that the recipe's ingredient list holds. */
 function ingredientsNamed(entry: IndexedRow, terms: readonly QueryTerm[]): number {
   return new Set(terms.filter((t) => !PANTRY_WORDS.has(t.term)).map((t) => coverageStem(t.term)).filter((stem) => entry.ingredients.has(stem))).size;
@@ -265,9 +282,12 @@ export function searchMemoryIndex(index: MemoryIndex, question: string, opts: Re
     const cosine = dot(queryVector, entry.vector);
     let relevance = relevanceOf(bm25(index, entry, terms), cosine);
     if (isThinMatch(entry, typed, terms, cosine)) relevance = Math.min(relevance, MIN_RELEVANCE * THIN_MATCH_CAP_SHARE);
+    relevance = Math.max(relevance, recipeMatch(entry, typed));
     if (cooking && ingredientsNamed(entry, terms) >= MIN_INGREDIENTS_NAMED) relevance += RECIPE_BOOST;
     if (typed.some((t) => SPECIFIC_TOPIC_WORDS.has(t) && entry.titleWords.has(t))) relevance += TITLE_BOOST;
     if (terms.some((t) => CARRYING_SYNONYMS.has(t.term) && entry.counts.has(t.term))) relevance = Math.max(relevance, MIN_RELEVANCE);
+    // A thin child: the arm measurement is what answers it, ahead of passages that only share the word "child".
+    if (terms.some((t) => t.term === "muac") && entry.counts.has("muac")) relevance = Math.max(relevance, MIN_RELEVANCE) + RECIPE_BOOST;
     if (kitchenOnly) {
       // With kitchen rows the answer is the list of kitchens (of the named place); each of them is relevant.
       if (kitchenRows.length) relevance = listed.has(entry.row.id) ? Math.max(relevance, MIN_RELEVANCE) : 0;

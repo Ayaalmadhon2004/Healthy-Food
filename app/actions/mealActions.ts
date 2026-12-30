@@ -56,10 +56,23 @@ interface NewMeal {
   calories: number | string;
 }
 
+// Server Actions are public endpoints, so the declared argument types are not a guarantee.
+const MAX_FOOD_NAME = 200;
+const MAX_MEAL_TYPE = 50;
+
+function boundedText(value: unknown, max: number): string | null {
+  const text = typeof value === "string" ? value.trim() : "";
+  return text && text.length <= max ? text : null;
+}
+
 export async function addMealAction(data: NewMeal) {
   try {
     const sessionUser = await getSessionUser();
     if (!sessionUser) return { success: false, error: (await getServerMessages()).unauthorized };
+
+    const mealType = boundedText(data?.mealType, MAX_MEAL_TYPE);
+    const foodName = boundedText(data?.foodName, MAX_FOOD_NAME);
+    if (!mealType || !foodName) return { success: false, error: (await getServerMessages()).invalidData };
 
     const calories = Number.parseInt(String(data.calories), 10);
     if (!Number.isFinite(calories) || calories < 0 || calories > 20000) {
@@ -69,8 +82,8 @@ export async function addMealAction(data: NewMeal) {
     const meal = await prisma.meal.create({
       data: {
         userId: sessionUser.id,
-        mealType: data.mealType,
-        foodName: data.foodName,
+        mealType,
+        foodName,
         calories,
       }
     });
@@ -116,6 +129,9 @@ export async function deleteMealAction(mealId: string) {
   try {
     const sessionUser = await getSessionUser();
     if (!sessionUser) return { success: false, error: (await getServerMessages()).unauthorized };
+
+    // An undefined id would drop the filter and delete every meal of this user.
+    if (typeof mealId !== "string" || !mealId) return { success: false, error: (await getServerMessages()).mealNotFound };
 
     const { count } = await prisma.meal.deleteMany({
       where: { id: mealId, userId: sessionUser.id },
@@ -275,7 +291,7 @@ export async function reserveMealAction(_userId: unknown, kitchenId: number | st
 
 export async function checkUserReservation(_userId: unknown, kitchenId: number | string) {
   const sessionUser = await getSessionUser();
-  if (!sessionUser) return false;
+  if (!sessionUser || !Number.isInteger(Number(kitchenId))) return false;
   const userId = sessionUser.id;
   const tomorrow = getReservationTargetDate();
 
@@ -291,6 +307,7 @@ export async function cancelMealAction(_userId: unknown, kitchenId: number | str
   if (!sessionUser) return { success: false, error: (await getServerMessages()).unauthorized };
   const userId = sessionUser.id;
   const kId = Number(kitchenId);
+  if (!Number.isInteger(kId)) return { success: false, error: (await getServerMessages()).invalidData };
   const tomorrow = getReservationTargetDate();
 
   const orders = await prisma.mealOrder.findMany({

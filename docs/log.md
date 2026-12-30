@@ -60,3 +60,8 @@ Append-only. Newest entries at the bottom.
 ## 2026-12-29 known gaps: blood in stool, low milk, fever, fuel, weevils, emergency wording
 - Added the `blood_in_stool` fixed reply, `lib/rag/emergencySigns.ts` and five curated documents.
 - Updated [[nutrition-assistant]] and [[knowledge-base]]; verified against c5cad4f plus the uncommitted working tree.
+
+## [2026-12-29] sync | visitor, signed-in and security pass
+
+- Updated `meal-tracker`, `community-kitchens`, `doctors-and-appointments`, `auth-and-roles`, `reports-and-support`, `overview`, `gaza-time-and-reservation-day` (sha only).
+- Added one trap to `nutrition-assistant` without moving `verified_at`: that page, `knowledge-base`, `assistant-evaluation`, `assistant-setup` and `free-by-default-assistant` still need a full check.

@@ -2,7 +2,7 @@
 title: Auth and roles
 type: subsystem
 created: 2026-11-04
-updated: 2026-11-04
+updated: 2026-12-29
 sources:
   - code: app/api/auth/signup/route.ts
   - code: app/api/auth/login/route.ts
@@ -18,7 +18,8 @@ sources:
   - code: app/[lang]/dashboard/doctors/page.tsx
   - code: app/[lang]/dashboard/organization/[id]/edit/page.tsx
   - code: hooks/useUserData.tsx
-verified_at: 8b565be
+  - code: lib/protectedRoutes.ts
+verified_at: 1ed4b5a
 ---
 
 # Auth and roles
@@ -27,7 +28,7 @@ Sign-in is Supabase Auth with session cookies; the app's own `User` table (same 
 
 ## Routes
 
-- `POST /api/auth/signup`: rate limited (5 per 10 minutes per IP), validates with a Zod schema built from the request's messages (`lib/validations/auth.ts`: name 2-50 chars, password at least 8 with an upper-case letter, a digit and a symbol), rejects a registered email with 409, creates the Supabase user with the service-role client (email pre-confirmed), then inserts the `User` row.
+- `POST /api/auth/signup`: rate limited (5 per 10 minutes per IP), validates with a Zod schema built from the request's messages (`lib/validations/auth.ts`: name 2-50 chars, password at least 8 with an upper-case letter, a digit and a symbol), rejects a registered email with 409, creates the Supabase user with the service-role client (email pre-confirmed), then inserts the `User` row. A provider error is logged and answered with a localized generic message.
 - `POST /api/auth/login`: rate limited (10 per minute per IP), `signInWithPassword`, then returns the profile and the user's favourite recipes.
 - `POST /api/auth/logout` signs out of Supabase; `GET /api/auth/me` returns `{ user }` or `null`.
 - Rate limiting is explained in [[reports-and-support]].
@@ -38,7 +39,7 @@ Sign-in is Supabase Auth with session cookies; the app's own `User` table (same 
 
 ## Where checks happen
 
-`proxy.ts` only answers "is anyone signed in" for `/dashboard`, `/doctors/book`, `/tracker`, `/report-area`, `/support` (see [[overview]]). Role checks live in the Server Actions and in a few server pages (reports, doctors admin, kitchen edit).
+`proxy.ts` only answers "is anyone signed in" for the pages in `lib/protectedRoutes.ts` (see [[overview]]). Role checks live in the Server Actions and in a few server pages (reports, doctors admin, kitchen edit).
 
 > ⚠️ Authorization must be repeated inside every Server Action and route. Server Actions are callable without visiting the page, and the proxy checks neither role nor the `/dashboard/organization` client page. Always derive the user from `getSessionUser()`; actions ignore any user id passed by the browser (several keep an unused `_userId` argument only for compatibility).
 

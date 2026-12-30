@@ -22,7 +22,8 @@ sources:
   - code: components/Navbar.tsx
   - code: tests/locales.test.js
   - code: tests/i18nRouting.test.js
-verified_at: 76a6dfe
+  - code: lib/protectedRoutes.ts
+verified_at: 1ed4b5a
 ---
 
 # Architecture overview
@@ -45,7 +46,7 @@ The protected list is `/dashboard`, `/doctors/book`, `/tracker`, `/report-area`,
 
 > ⚠️ The locale redirect depends on the `lang` cookie and `Accept-Language`, so the proxy marks it `private, no-store` and `Vary: Cookie, Accept-Language`. Dropping those headers lets a shared cache send one visitor's language to everyone.
 
-> ⚠️ The list of signed-in pages exists twice: `PROTECTED_ROUTES` in `proxy.ts` (redirect to login) and `PROTECTED_PAGES` in `next.config.ts` (`private, no-store` cache header). Adding a protected page means editing both, otherwise the page is guarded but may be stored by a shared cache.
+> ⚠️ The list of signed-in pages exists twice: `PROTECTED_ROUTES` in `lib/protectedRoutes.ts` (used by `proxy.ts` to redirect to login and by `app/sw.ts` to skip caching) and `PROTECTED_PAGES` in `next.config.ts` (`private, no-store` cache header). Adding a protected page means editing both lists, otherwise the page is guarded but may be stored by a shared cache.
 
 > ⚠️ Server Actions and API routes have no `[lang]` route param. They read the language from the `x-lang` header the proxy sets, then the Referer path, then the `lang` cookie (`getRequestLang` in `lib/i18n.ts`). Code that bypasses the proxy (tests, direct calls) falls back to the cookie or English.
 
@@ -65,9 +66,11 @@ Read-mostly content (recipes, tips, doctors, nutrition guide) is read through `l
 
 ## PWA
 
-`next.config.ts` wraps the config with Serwist, which builds `app/sw.ts` into the worker file under `public` and is disabled in development. The worker never caches `/api/*` (network only), caches build assets and images, and for a bare navigation that fails offline falls back to a cached localized page and then the static offline page in `public`. `next.config.ts` also sets security headers and a no-cache header for the generated worker, and keeps the embedding runtime out of the `/api/chat` function (see [[nutrition-assistant]]).
+`next.config.ts` wraps the config with Serwist, which builds `app/sw.ts` into the worker file under `public` and is disabled in development. The worker never caches `/api/*` or signed-in pages (network only), caches build assets and images, and for a bare navigation that fails offline falls back to a cached localized page and then the static offline page in `public`. `next.config.ts` also sets security headers and a no-cache header for the generated worker, and keeps the embedding runtime out of the `/api/chat` function (see [[nutrition-assistant]]).
 
 > ⚠️ The generated worker file under `public` is a build artefact (git-ignored). Edit `app/sw.ts`, never the generated file, and keep API responses network-only so a shared device cannot show the previous person's data.
+
+> ⚠️ The stock Serwist `defaultCache` stores every page and RSC response. Signed-in pages still opened offline after sign-out until a network-only rule was placed before it; keep that rule first, and keep the `activate` cleanup of the old page caches.
 
 ## Look and fonts
 

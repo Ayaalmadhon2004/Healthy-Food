@@ -8,6 +8,8 @@ export interface SignRule {
   not?: RegExp;
   /** A question about preventing this is not an emergency. */
   preventable?: boolean;
+  /** Thoughts of self-harm, which get their own reply (see emergencyKind in safety.ts). */
+  selfHarm?: boolean;
 }
 
 // Arabic stems start a word, after an optional و/ف, ب/ل/ه, article or verb prefix (عم is its own word).
@@ -102,7 +104,7 @@ export const SIGN_RULES: readonly SignRule[] = [
   // Breathing
   { all: [re("", "gasping|wheez[a-z]* (?:badly|a lot)|(?:can't|cannot) (?:talk|speak) (?:for|because of) (?:breath|wheez)|(?:wheez|breath)[^.]*(?:can't|cannot) (?:talk|speak)")] },
   // Self-harm
-  { all: [re("(?:اخلص|اتخلص) من حياتي|(?:ما|مش) (?:عاد )?(?:بدي|حابب|حابه) (?:اعيش|ضل عايش)|بدي (?:اموت|انهي حياتي)|اذي حالي|اقتل حالي", "(?:don't|do not) want to (?:live|be alive)|end it all|take my (?:own )?life|no reason to live")], not: re("اموت من (?:ال)?(?:جوع|ضحك|برد|تعب|شوب|حر|خوف)", "") },
+  { selfHarm: true, all: [re("(?:اخلص|اتخلص) من حياتي|(?:ما|مش) (?:عاد )?(?:بدي|حابب|حابه) (?:اعيش|ضل عايش)|بدي (?:اموت|انهي حياتي)|اذي حالي|اقتل حالي", "(?:don't|do not) want to (?:live|be alive)|end it all|take my (?:own )?life|no reason to live")], not: re("اموت من (?:ال)?(?:جوع|ضحك|برد|تعب|شوب|حر|خوف)", "") },
   // Cannot wake, swallow or come round
   { all: [cannot("فيق|صحي|صحصح|بلع", "wake|swallow|come round|come to|wake up properly"), PERSON] },
   // Fell or was hurt and cannot get up or move; an old person's hip
@@ -137,10 +139,11 @@ export const SIGN_RULES: readonly SignRule[] = [
   { all: [re("ما تبول|ما تبولت|(?:ما|مش) (?:عم )?(?:يبلل|بيبلل|تبلل|بتبلل|بلل|بللت) (?:ال)?حفاض|الحفاض ناشف", "(?:not|hasn't|has not|haven't) (?:wet|soaked) (?:a |any |her |his )?(?:diaper|nappy|nappies|diapers)|dry (?:diaper|nappy) (?:all day|since)")] },
   // Gas or smoke with symptoms
   { all: [re("ريحه (?:ال)?غاز|تسرب غاز|دخان|صوبه|سخان|دفايه", "gas (?:leak|heater|smell)|smoke|heater"), re("دخنا|دايخ|دوخ|مغمي|يستفرغ|استفرغ|صداع|نعسان", "faint|dizzy|vomit|passing out|sleepy|headache")] },
-  // A baby of about a month or younger with a fever
-  { all: [re("عمر(?:ه|ها) (?:شهر(?! و ?نص)(?![ينا])|شهر واحد|اسبوع|اسبوعين|(?:[1-9]|1[0-9]|2[0-8]) (?:يوم|ايام)|[1-4] اسابيع)", "(?:1|one)[ -]month[ -]old|(?:[1-9]|1[0-9]|2[0-8])[ -]days?[ -]old|[1-4][ -]weeks?[ -]old"), re("حرار|سخن|سخون|محموم|(?:38|39|40|41)(?![0-9])", "fever|temperature|(?:38|39|40|41)(?![0-9])")], not: re("(?:ما|مش|مو) (?:عنده|عندها|في) حرار|بدون حرار", "(?:no|not have a|without a?) (?:fever|temperature)"), preventable: true },
+  // A baby under 3 months with a fever (the fever document: under 12 weeks)
+  { all: [re("عمر(?:ه|ها) (?:شهر(?! و ?نص)(?![ينا])|شهر واحد|شهرين|(?:5|6|7|8|9|10|11) اسابيع|اسبوع|اسبوعين|(?:[1-9]|1[0-9]|2[0-8]) (?:يوم|ايام)|[1-4] اسابيع)", "(?:1|one|2|two)[ -]months?[ -]old|(?:[5-9]|1[01])[ -]weeks?[ -]old|(?:[1-9]|1[0-9]|2[0-8])[ -]days?[ -]old|[1-4][ -]weeks?[ -]old"), re("حرار|سخن|سخون|محموم|(?:38|39|40|41)(?![0-9])", "fever|temperature|(?:38|39|40|41)(?![0-9])")], not: re("(?:ما|مش|مو) (?:عنده|عندها|في) حرار|بدون حرار", "(?:no|not have a|without a?) (?:fever|temperature)"), preventable: true },
   // Someone else says they want to die ("من الجوع" or "من الضحك" is a figure of speech)
   {
+    selfHarm: true,
     all: [re("(?:بده|بدها|بدو|بدهم) (?:ي|ت)(?:موت|نتحر|قتل حال)|(?:يهدد|تهدد|بيهدد|بتهدد|عم يهدد|عم تهدد)[^.]*(?:انتحار|ينتحر|تنتحر|يقتل حاله|تقتل حالها|يموت|تموت)", "(?:wants?|going|threaten[a-z]*) to (?:die|kill (?:himself|herself|themselves)|end (?:his|her|their) life)")],
     not: re("من (?:ال)?(?:جوع|ضحك|برد|تعب|شوب|حر|خوف)", "of (?:hunger|laughter|boredom)"),
   },

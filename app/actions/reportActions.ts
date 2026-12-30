@@ -1,13 +1,14 @@
 "use server";
 import { prisma } from "@/lib/prisma";
 import { revalidateLocalized } from "@/lib/revalidate";
-import { redirect } from "next/navigation";
 import { getSessionUser, isOrgRole } from "@/lib/auth";
-import { getRequestLang, getServerMessages } from "@/lib/i18n";
-import { localePath } from "@/lib/i18n-routing";
+import { getServerMessages } from "@/lib/i18n";
+import { rateLimit } from "@/lib/rateLimit";
 import { isReportStatus } from "@/lib/reportStatus";
 
-export async function submitAreaReportAction(formData: FormData): Promise<{ error: string } | undefined> {
+const REPORT_LIMIT = { limit: 5, windowMs: 10 * 60 * 1000 };
+
+export async function submitAreaReportAction(formData: FormData): Promise<{ success: true } | { error: string }> {
   const areaName = formData.get("areaName");
   const description = formData.get("description");
 
@@ -21,7 +22,8 @@ export async function submitAreaReportAction(formData: FormData): Promise<{ erro
     return { error: (await getServerMessages()).invalidData };
   }
 
-  let success = false;
+  const limited = await rateLimit(`report:${userId}`, REPORT_LIMIT);
+  if (!limited.ok) return { error: (await getServerMessages()).tooManyAttempts };
 
   try {
     await prisma.areaReport.create({
@@ -32,16 +34,13 @@ export async function submitAreaReportAction(formData: FormData): Promise<{ erro
         status: "pending", 
       },
     });
-    success = true;
   } catch (error) {
     console.error("Prisma Error:", error);
     return { error: (await getServerMessages()).reportSaveFailed };
   }
 
-  if (success) {
-    revalidateLocalized("/dashboard");
-    redirect(localePath(await getRequestLang(), "/dashboard?success=true"));
-  }
+  revalidateLocalized("/dashboard");
+  return { success: true };
 }
 
 export async function getAllReportsAction() {
