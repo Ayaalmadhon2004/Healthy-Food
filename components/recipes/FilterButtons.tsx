@@ -3,6 +3,7 @@ import { useState } from "react";
 import RecipeCard from "./RecipeCard";
 import { useLanguage } from "@/context/LanguageContext";
 import type { Localized, Recipe } from "@/lib/types";
+import { arabicCount, RECIPE_NOUN } from "@/lib/countLabel";
 
 export default function FilterButtons({ initialRecipes, loading = false }: { initialRecipes: Recipe[]; loading?: boolean }) {
   const { lang } = useLanguage();
@@ -25,7 +26,7 @@ export default function FilterButtons({ initialRecipes, loading = false }: { ini
 
   const count = filtered.length;
   const countLabel = lang === "ar"
-    ? `${count} ${count === 1 ? "وصفة" : "وصفات"}`
+    ? arabicCount(count, RECIPE_NOUN)
     : `${count} ${count === 1 ? "recipe" : "recipes"}`;
 
   return (
