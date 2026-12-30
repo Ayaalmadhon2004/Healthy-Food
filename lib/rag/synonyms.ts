@@ -432,6 +432,20 @@ export const SYNONYM_RULES: readonly SynonymRule[] = [
     example: "عيالي بيسهلوا",
   },
   {
+    from: ["حامل", "حبلى"],
+    to: ["حوامل", "الحمل", "الصحي"],
+    whenAny: ["اكل", "آكل", "أكل", "الأكل", "تغذية", "غذاء", "تاكل", "آكله"],
+    reason: "A pregnant woman asking what to eat. The diet document is titled الغذاء الصحي أثناء الحمل.",
+    example: "انا حامل شو لازم آكل",
+  },
+  {
+    from: ["التسمم", "تسمم"],
+    to: ["الجراثيم", "أمانا"],
+    whenAny: ["الغذائي", "غذائي", "الأكل", "الطعام"],
+    reason: "Food poisoning prevention: the food safety documents speak of germs and safer food (غذاء أكثر أمانا).",
+    example: "كيف أمنع التسمم الغذائي",
+  },
+  {
     from: ["حامل", "حاملة", "حاملات", "حبلى"],
     to: ["حوامل"],
     reason: "Pregnant woman. The documents use the plural الحوامل only, so singular, feminine and plural forms must meet it.",

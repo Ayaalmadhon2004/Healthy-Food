@@ -3,12 +3,24 @@ import { getServerMessages } from "@/lib/i18n";
 import type { ServerMessages } from "@/lib/i18n";
 import { buildSearchQuestion } from "@/lib/rag/context";
 import { MIN_RELEVANCE, RETRIEVE_TIMEOUT_MS, RETRIEVE_TOP_K } from "@/lib/rag/constants";
+import {
+  FAVA_WARNING,
+  HELPLINE_LINE,
+  SYMPTOM_LINE,
+  emergencyExtra,
+  findGuidance,
+  guidanceCitations,
+  mentionsFava,
+  reportedSymptoms,
+} from "@/lib/rag/guidance";
 import { detectLang } from "@/lib/rag/language";
+import { normalizeArabic } from "@/lib/rag/normalize";
 import { OVERVIEW_MAX_POINTS, OVERVIEW_TOPICS, isOverviewRequest } from "@/lib/rag/overview";
 import { generate as defaultGenerate } from "@/lib/rag/providers";
 import type { AnswerGenerator } from "@/lib/rag/generate";
 import { buildPrompt, uniqueChunks } from "@/lib/rag/prompt";
-import { emergencyKind, hasInjection, isLowSugar, triage } from "@/lib/rag/safety";
+import { emergencyKind, hasInjection, isLowSugar, joinedFollowUp, triage } from "@/lib/rag/safety";
+import type { TriageResult } from "@/lib/rag/safety";
 import type { ChatEvent, ChatRequest, Citation, Lang, RetrieveOptions, RetrievedChunk } from "@/lib/rag/types";
 
 /** How many earlier user turns triage may read for a baby's age. */
@@ -91,14 +103,25 @@ function* fixedReply(mode: "emergency" | "blood_in_stool" | "out_of_scope" | "no
   yield { type: "done" };
 }
 
+/** The verdict, and the text it was reached on: a follow-up can only be urgent together with the question before it. */
+function judge(question: string, lang: Lang, history: ChatRequest["history"]): { verdict: TriageResult; subject: string; lowSugar: boolean } {
+  const recent = history.filter((turn) => turn.role === "user").slice(-RECENT_USER_TURNS).map((turn) => turn.content);
+  const verdict = triage(question, lang, recent);
+  if (verdict !== "ok") return { verdict, subject: question, lowSugar: verdict !== "out_of_scope" && isLowSugar(question) };
+  const joined = joinedFollowUp(question, recent[recent.length - 1]);
+  const together = joined ? triage(joined, lang) : "ok";
+  if (joined && (together === "emergency" || together === "blood_in_stool")) return { verdict: together, subject: joined, lowSugar: isLowSugar(joined) };
+  if (joined && isLowSugar(joined)) return { verdict, subject: joined, lowSugar: true };
+  return { verdict, subject: question, lowSugar: isLowSugar(question) };
+}
+
 /**
- * True when the fixed reply to this message is a safety one (emergency, low blood sugar, blood in stool). These cost
- * no model call and must reach the person even after they have used up their question allowance.
+ * True when the fixed reply to this message is a safety one (emergency, low blood sugar, blood in stool, fixed safety
+ * guidance). These cost no model call and must reach the person even after they have used up their question allowance.
  */
 export function isSafetyQuestion({ question, history, lang }: ChatRequest): boolean {
-  const recent = history.filter((turn) => turn.role === "user").slice(-RECENT_USER_TURNS).map((turn) => turn.content);
-  const verdict = triage(question, detectLang(question, lang), recent);
-  return verdict === "emergency" || verdict === "blood_in_stool" || (verdict !== "out_of_scope" && isLowSugar(question));
+  const { verdict, lowSugar } = judge(question, detectLang(question, lang), history);
+  return verdict === "emergency" || verdict === "blood_in_stool" || (verdict !== "out_of_scope" && (lowSugar || findGuidance(question)?.safety === true));
 }
 
 export async function* runChat(req: ChatRequest, deps: ChatDeps = {}): AsyncGenerator<ChatEvent> {
@@ -108,19 +131,30 @@ export async function* runChat(req: ChatRequest, deps: ChatDeps = {}): AsyncGene
   const m = await getMessages(lang);
 
   // 1. Safety first: fixed replies, no retrieval and no model call.
-  const recentUserTurns = history.filter((turn) => turn.role === "user").slice(-RECENT_USER_TURNS).map((turn) => turn.content);
-  const verdict = triage(question, lang, recentUserTurns);
+  const { verdict, subject, lowSugar } = judge(question, lang, history);
   if (verdict === "emergency") {
-    yield* fixedReply("emergency", emergencyKind(question) === "self_harm" ? m.selfHarm : `${m.emergency}\n\n${m.emergencyDoctors}`);
+    const reply =
+      emergencyKind(subject) === "self_harm"
+        ? `${m.selfHarm}\n\n${HELPLINE_LINE[lang]}`
+        : `${m.emergency}\n\n${emergencyExtra(subject, lang)}\n\n${m.emergencyDoctors}`;
+    yield* fixedReply("emergency", reply);
     return;
   }
   // Low blood sugar needs sugar right away, which the general emergency reply does not say.
-  if (verdict !== "out_of_scope" && isLowSugar(question)) {
-    yield* fixedReply("emergency", `${m.lowSugar}\n\n${m.emergencyDoctors}`);
+  if (verdict !== "out_of_scope" && lowSugar) {
+    yield* fixedReply("emergency", `${m.lowSugar}\n\n${emergencyExtra("", lang)}\n\n${m.emergencyDoctors}`);
     return;
   }
   if (verdict === "blood_in_stool") {
-    yield* fixedReply("blood_in_stool", `${m.bloodInStool}\n\n${m.emergencyDoctors}`);
+    yield* fixedReply("blood_in_stool", `${m.bloodInStool}\n\n${emergencyExtra("", lang)}\n\n${m.emergencyDoctors}`);
+    return;
+  }
+  const guidance = verdict !== "out_of_scope" && !history.some((turn) => turn.role === "user" && hasInjection(turn.content)) ? findGuidance(question) : undefined;
+  if (guidance) {
+    const cited = guidanceCitations(guidance);
+    yield { type: "meta", mode: guidance.safety ? "answer" : "no_context", citations: cited };
+    yield { type: "delta", text: `${guidance.text[lang]}${cited.length ? " [1]" : ""}` };
+    yield { type: "done" };
     return;
   }
   if (verdict === "infant_feeding") {
@@ -170,9 +204,13 @@ export async function* runChat(req: ChatRequest, deps: ChatDeps = {}): AsyncGene
     return;
   }
 
+  // A report of symptoms is only answered from passages that speak of them, under a line saying when to get help.
+  const symptoms = reportedSymptoms(question);
+  if (symptoms.length) chunks = chunks.filter((c) => symptoms.some((s) => s.test(normalizeArabic(`${c.title}\n${c.content}`))));
+
   // 3. Nothing relevant: decline plainly instead of letting the model guess.
   if (chunks.length === 0) {
-    yield* fixedReply("no_context", m.noContext);
+    yield* fixedReply("no_context", symptoms.length ? `${SYMPTOM_LINE[lang]}\n\n${m.noContext}` : m.noContext);
     return;
   }
 
@@ -181,6 +219,8 @@ export async function* runChat(req: ChatRequest, deps: ChatDeps = {}): AsyncGene
   yield { type: "meta", mode: "answer", citations: prompt.passages.map(toCitation) };
 
   const events = generate({ system: prompt.system, messages: prompt.messages, notes: { refusal: m.refusal, truncated: m.truncated }, passages: prompt.passages, question: searchQuestion, lang, disclaimer: m.disclaimer, overviewIntro: overview ? m.overviewIntro : undefined, signal });
+  if (symptoms.length) yield { type: "delta", text: `${SYMPTOM_LINE[lang]}\n\n` };
+  let written = "";
   const iterator = events[Symbol.asyncIterator]();
   try {
     let next = await iterator.next();
@@ -191,9 +231,11 @@ export async function* runChat(req: ChatRequest, deps: ChatDeps = {}): AsyncGene
         yield { type: "error", code: event.code };
         return;
       }
+      written += event.text;
       yield { type: "delta", text: event.text };
       next = await iterator.next();
     }
+    if (mentionsFava(written)) yield { type: "delta", text: `\n\n${FAVA_WARNING[lang]}` };
     yield { type: "done" };
   } finally {
     await iterator.return?.();

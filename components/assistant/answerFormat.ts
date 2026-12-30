@@ -85,3 +85,23 @@ export function safeHttpUrl(value: string | null | undefined): string | null {
     return null;
   }
 }
+
+/** The source numbers the answer cites with [n] markers. */
+export function citedNumbers(text: string): Set<number> {
+  return new Set([...text.matchAll(/\[(\d{1,2})\]/g)].map((match) => Number(match[1])));
+}
+
+const DATE_NOTE = {
+  ar: { accessed: "تاريخ الاطلاع", unread: "لم تُراجَع الصفحة الأصلية" },
+  en: { accessed: "accessed", unread: "original page not checked" },
+} as const;
+
+/** A source date as a visitor should read it; a source known only through a search summary says so plainly. */
+export function formatSourceDate(value: string | null, lang: "ar" | "en"): string {
+  if (!value) return "";
+  const date = /\d{4}-\d{2}-\d{2}/.exec(value)?.[0];
+  if (!date) return value;
+  const note = DATE_NOTE[lang];
+  const base = `${note.accessed} ${date}`;
+  return value.includes("search summary") ? `${base} · ${note.unread}` : base;
+}

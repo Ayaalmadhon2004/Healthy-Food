@@ -7,10 +7,13 @@ import type { ChatEvent, ChatRequest } from "@/lib/rag/types";
 import type { Lang } from "@/lib/types";
 import MessageBubble, { formatWait } from "./MessageBubble";
 import { streamChat } from "./chatStream";
+import { restoreMessages } from "./restoreMessages";
 import type { AssistantDict, ChatMessage } from "./types";
 
 const DRAFT_KEY = "assistant-draft";
 const MAX_HISTORY_CONTENT = 4000;
+// The conversation survives a reload but not closing the tab (sessionStorage), as phones here are often shared.
+const MESSAGES_KEY = "assistant-messages";
 const NEAR_BOTTOM_PX = 160;
 
 let counter = 0;
@@ -29,6 +32,22 @@ function writeDraft(value: string): void {
     else window.sessionStorage.removeItem(DRAFT_KEY);
   } catch {
     // storage unavailable: the draft just isn't remembered
+  }
+}
+
+function readMessages(): ChatMessage[] {
+  try {
+    return restoreMessages(window.sessionStorage.getItem(MESSAGES_KEY));
+  } catch {
+    return [];
+  }
+}
+function writeMessages(messages: ChatMessage[]): void {
+  try {
+    if (messages.length) window.sessionStorage.setItem(MESSAGES_KEY, JSON.stringify(messages));
+    else window.sessionStorage.removeItem(MESSAGES_KEY);
+  } catch {
+    // storage unavailable or full: the conversation just isn't remembered
   }
 }
 
@@ -77,6 +96,16 @@ export default function AssistantChat({ lang, t }: Props) {
   useEffect(() => {
     setDraft(readDraft());
   }, []);
+  // Saving starts only after the saved conversation is read, so the empty first render does not erase it.
+  const restoredRef = useRef(false);
+  useEffect(() => {
+    const saved = readMessages();
+    if (saved.length) setMessages(saved);
+  }, []);
+  useEffect(() => {
+    if (restoredRef.current) writeMessages(messages);
+    else restoredRef.current = true;
+  }, [messages]);
   useEffect(() => () => abortRef.current?.abort(), []);
 
   // Keep the newest text in view while it streams, unless the reader scrolled up.
