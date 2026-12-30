@@ -2,7 +2,7 @@
 title: Architecture overview
 type: architecture
 created: 2026-11-04
-updated: 2026-12-29
+updated: 2026-12-30
 sources:
   - code: proxy.ts
   - code: next.config.ts
@@ -23,7 +23,12 @@ sources:
   - code: tests/locales.test.js
   - code: tests/i18nRouting.test.js
   - code: lib/protectedRoutes.ts
-verified_at: 1ed4b5a
+  - code: lib/precache.ts
+  - code: lib/seo.ts
+  - code: public/offline.html
+  - code: components/OfflineNotice.tsx
+  - code: tests/pwa.test.js
+verified_at: d2d86b7
 ---
 
 # Architecture overview
@@ -40,7 +45,7 @@ Next 16 calls the request interceptor `proxy.ts` (the repo has no legacy middlew
 
 1. skips static files and framework paths,
 2. applies the locale decision from `lib/i18n-routing.ts` (bare paths get a 307 to `/en/...` or `/ar/...`, using the `lang` cookie, then `Accept-Language`, then English) and passes the language on in an `x-lang` request header,
-3. for protected pages checks for a Supabase session cookie, verifying the user with Supabase; on public pages with a session cookie it only refreshes the session.
+3. for protected pages checks for a Supabase session cookie, verifying the user with Supabase; on public pages with a session cookie it only refreshes the session. A redirect to login carries `?next=` ([[auth-and-roles]]).
 
 The protected list is `/dashboard`, `/doctors/book`, `/tracker`, `/report-area`, `/support`. Details of who may do what are in [[auth-and-roles]].
 
@@ -72,9 +77,19 @@ Read-mostly content (recipes, tips, doctors, nutrition guide) is read through `l
 
 > ⚠️ The stock Serwist `defaultCache` stores every page and RSC response. Signed-in pages still opened offline after sign-out until a network-only rule was placed before it; keep that rule first, and keep the `activate` cleanup of the old page caches.
 
+`public/offline.html` is bilingual and lists the pages the worker has stored; `components/OfflineNotice.tsx` warns that an offline copy may be out of date.
+
+> ⚠️ Keep the precache small (`lib/precache.ts`): visitors are often on slow or metered connections, and a first visit downloads all of it.
+
+## Share previews
+
+`lib/seo.ts` builds the metadata.
+
+> ⚠️ A page's `openGraph` replaces the layout's as a whole, so build it with `socialMetadata`. SVG pictures are swapped for the site card because chat apps do not draw SVG.
+
 ## Look and fonts
 
-Colors and radii are theme tokens in `app/globals.css`; the default Tailwind color names are remapped there onto the site's own ramps. Fonts are self-hosted files under `app/fonts`, loaded in `app/[lang]/layout.tsx`: Alexandria for headings and IBM Plex Sans Arabic for text, each split into a Latin and an Arabic family. The navbar shows its full link row only from the `xl` breakpoint (`components/Navbar.tsx`); below that it is the menu button.
+Colors and radii are theme tokens in `app/globals.css`; the default Tailwind color names are remapped there onto the site's own ramps. The header is fixed, so `scroll-padding-top` keeps scrolled-to content below it. Fonts are self-hosted files under `app/fonts`, loaded in `app/[lang]/layout.tsx`: Alexandria for headings and IBM Plex Sans Arabic for text, each split into a Latin and an Arabic family. The Arabic text family ships no 500 weight, to save data. The navbar shows its full link row only from the `xl` breakpoint (`components/Navbar.tsx`); below that it is the menu button.
 
 > ⚠️ The Arabic families set `adjustFontFallback: false` and come first for `html[lang="ar"]`. With the generated fallback on, it would catch Latin characters before the Latin family is tried.
 

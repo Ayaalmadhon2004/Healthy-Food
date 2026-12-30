@@ -2,7 +2,7 @@
 title: Community kitchens and meal reservations
 type: subsystem
 created: 2026-11-04
-updated: 2026-12-29
+updated: 2026-12-30
 sources:
   - code: app/actions/kitchenActions.ts
   - code: app/actions/mealActions.ts
@@ -19,7 +19,10 @@ sources:
   - code: prisma/schema.prisma
   - code: tests/kitchenActions.test.js
   - code: tests/capacity.test.js
-verified_at: 1ed4b5a
+  - code: lib/kitchens.ts
+  - code: lib/validations/kitchen.ts
+  - code: app/[lang]/gaza-kitchen/KitchensFilterClient.tsx
+verified_at: d2d86b7
 ---
 
 # Community kitchens and meal reservations
@@ -28,15 +31,17 @@ Kitchens are rows of `Kitchen` (localized name, region, distribution time, today
 
 ## Public page
 
-`/[lang]/gaza-kitchen` loads every kitchen through `loadAllKitchens` (`lib/kitchens.ts`), which pages through `getKitchensAction` (newest first, then id; the action is public, so page and page size are clamped, at most 50 a page). The chosen region is kept in `?region=`. If loading fails while the page is being rebuilt, the page throws so the last good copy stays online. Each `KitchenView` carries `capacityLimit` and `reservedTomorrow` (sum of `MealOrder.quantity` for tomorrow), so the UI shows the same remaining places the server enforces. The page is rebuilt at most once a minute (`revalidate = 60`) and immediately after reservation or kitchen changes. `GET /api/kitchens` returns the raw kitchen list.
+`/[lang]/gaza-kitchen` loads every kitchen through `loadAllKitchens` (`lib/kitchens.ts`), which pages through `getKitchensAction` (newest first, then id; `GET /api/kitchens` uses the same order; the action is public, so page and page size are clamped, at most 50 a page). The chosen region is kept in `?region=`. If loading fails while the page is being rebuilt, the page throws so the last good copy stays online. Each `KitchenView` carries `capacityLimit` and `reservedTomorrow` (sum of `MealOrder.quantity` for tomorrow), so the UI shows the same remaining places the server enforces. The page is rebuilt at most once a minute (`revalidate = 60`) and immediately after reservation or kitchen changes. `GET /api/kitchens` returns the raw kitchen list.
 
 ## Reservations
 
 `reserveMealAction` (`app/actions/mealActions.ts`) accepts a quantity of 1 to 20, for tomorrow in Gaza time ([[gaza-time-and-reservation-day]]). Inside one transaction it refuses a second booking by the same user for the same kitchen and day (`ALREADY_RESERVED`), sums existing quantities, and returns `NOT_ENOUGH_LEFT` with `remaining` if the total would pass the capacity; otherwise it creates the `MealOrder`. `MealOrder` is unique on user, kitchen and target date. `cancelMealAction` deletes the user's order for tomorrow; `getMyReservationsAction` lists the user's orders for today and tomorrow, shown at the top of the public page (`checkUserReservation` is no longer used by the UI). Error codes are plain strings (`LOGIN_REQUIRED`, `INVALID_QUANTITY`, `BUSY`, `GENERIC`) that `components/kitchen/MealRegistration.tsx` translates.
 
-> ⚠️ The check-then-insert must stay inside the `Serializable` transaction (`app/actions/mealActions.ts:229`). Outside it, concurrent users all read the same total and overbook. A serialization failure (Prisma `P2034`) is retried up to five times with jitter, and a leftover failure becomes `BUSY`. `tests/kitchenActions.test.js` fires 12 parallel reservations at a 5-meal kitchen and asserts the total never exceeds capacity.
+> ⚠️ The check-then-insert must stay inside the `Serializable` transaction (`app/actions/mealActions.ts:241`). Outside it, concurrent users all read the same total and overbook. A serialization failure (Prisma `P2034`) is retried up to five times with jitter, and a leftover failure becomes `BUSY`. `tests/kitchenActions.test.js` fires 12 parallel reservations at a 5-meal kitchen and asserts the total never exceeds capacity.
 
 > ⚠️ Capacity is a `Json` column holding messy legacy values (`500`, `"350-500 families"`, `{ en, ar }`). Always read it with `getCapacityLimit` from `lib/capacity.ts` (largest number found, Arabic digits accepted, default 500, cap 100000), never as a raw number. Form input is validated strictly by `validateCapacityInput`.
+
+> ⚠️ An empty contact is stored as the sentinel `NO_CONTACT` ("No Contact", `lib/validations/kitchen.ts`). It is not a phone number; anything that renders `contact` must not offer to call it.
 
 ## Organisation dashboard
 

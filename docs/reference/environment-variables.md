@@ -2,7 +2,7 @@
 title: Environment variables
 type: reference
 created: 2026-11-04
-updated: 2026-12-29
+updated: 2026-12-30
 sources:
   - code: .env.example
   - code: lib/prisma.ts
@@ -21,7 +21,8 @@ sources:
   - code: lib/rag/mode.ts
   - code: next.config.ts
   - code: prisma/seed.js
-verified_at: 76a6dfe
+  - code: prisma/seedGuard.js
+verified_at: d2d86b7
 ---
 
 # Environment variables
@@ -34,6 +35,7 @@ Names only; values are never recorded. Template: `.env.example`. Assistant varia
 | `DIRECT_URL` | `tests/eval/run-live.mjs` only | Direct connection for the live assistant evaluation |
 | `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` | `proxy.ts`, `lib/supabase/*` | Supabase client (public) |
 | `SUPABASE_SERVICE_ROLE_KEY` | `lib/supabase/server.ts` | Server only, used by signup to create users |
+| `SEED_FORCE` | `prisma/seedGuard.js` | `1` lets the full seed wipe a database that has users or appointments; CI sets it |
 | `CRON_SECRET` | `app/api/cron/keep-alive/route.ts` | Bearer secret for the keep-alive route |
 | `NEXT_PUBLIC_SITE_URL` | `lib/site.ts` | Public origin for canonicals, sitemap, robots |
 | `VERCEL_PROJECT_PRODUCTION_URL` | `lib/site.ts` | Set by Vercel; fallback for the site origin |
