@@ -16,7 +16,12 @@ export interface DoctorView {
   qualifications: Record<Lang, string[]>;
   rating: number;
   image: string;
+  // False while no account is linked to the profile: a request would reach nobody.
+  bookable: boolean;
+  phone?: string;
 }
+
+const hasDigits = (phone?: string) => /\d{6,}/.test(phone?.replace(/[\s-]/g, "") ?? "");
 
 export default function DoctorsListClient({ initialDoctors, lang: langProp }: { initialDoctors: DoctorView[]; lang: string }) {
   const lang = toLang(langProp);
@@ -106,10 +111,26 @@ export default function DoctorsListClient({ initialDoctors, lang: langProp }: { 
               </ul>
             )}
 
+            {!doctor.bookable && (
+              <p className="mt-5 text-sm text-ink-soft">
+                {isAr
+                  ? "الحجز عبر الموقع غير متاح لهذا الطبيب بعد، ولن يصل أي طلب إليه."
+                  : "Online booking is not available for this doctor yet: a request would reach nobody."}
+              </p>
+            )}
+
             <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-2">
-              <Link href={`/doctors/book?doctor=${doctor.id}`} className="btn btn-primary min-h-11">
-                {isAr ? "اطلب موعداً" : "Request an appointment"}
-              </Link>
+              {doctor.bookable ? (
+                <Link href={`/doctors/book?doctor=${doctor.id}`} className="btn btn-primary min-h-11">
+                  {isAr ? "اطلب موعداً" : "Request an appointment"}
+                </Link>
+              ) : (
+                hasDigits(doctor.phone) && (
+                  <a href={`tel:${doctor.phone!.replace(/[^+\d]/g, "")}`} className="btn btn-primary min-h-11">
+                    {isAr ? "اتصل:" : "Call"} <bdi dir="ltr">{doctor.phone}</bdi>
+                  </a>
+                )
+              )}
               <a
                 href={whatsappLink(
                   isAr

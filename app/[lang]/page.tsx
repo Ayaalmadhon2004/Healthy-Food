@@ -33,16 +33,16 @@ export default async function LandingPage({ params }: LangParams) {
       ? "العدس يُخزَّن طويلاً، وسعره قليل، وفيه بروتين وحديد. تكفيك قدر واحدة وبصلة وقليل من الزيت."
       : "Lentils keep for months, cost little, and give you protein and iron. All you need is one pot, an onion and a little oil.",
     featuredLink: isAr ? "كل الوصفات" : "All recipes",
-    tipsTitle: isAr ? "نصائح قصيرة من أطباء، بالعربية." : "Short advice from doctors, in plain language.",
+    tipsTitle: isAr ? "نصائح قصيرة، بلغة بسيطة." : "Short advice, in plain language.",
     tipsText: isAr
-      ? "كم ماءً نشرب؟ ماذا نُطعم الطفل حين يقل الطعام؟ كيف ننام أفضل في الخيمة؟ كتبها أطباء وأخصائيو تغذية، وتقرؤها في دقيقتين."
-      : "How much water to drink, what to feed a child when food is short, how to sleep better in a tent. Written by doctors and dietitians, and quick to read.",
+      ? "كم ماءً نشرب؟ ماذا نُطعم الطفل حين يقل الطعام؟ كيف ننام أفضل في الخيمة؟ إرشادات عامة تقرؤها في دقيقتين، ولا تغني عن الطبيب."
+      : "How much water to drink, what to feed a child when food is short, how to sleep better in a tent. General guidance that is quick to read. It does not replace a doctor.",
     tipsLink: isAr ? "اقرأ النصائح" : "Read the tips",
     doctorsLink: isAr ? "تعرّف على الأطباء" : "Meet the doctors",
     joinTitle: isAr ? "هناك شوارع لم يصلها الطعام بعد." : "Some streets still aren't being reached.",
     joinText: isAr
-      ? "إذا كنت متطوعاً أو تدير مطبخاً، سجّل معنا. وإذا رأيت حياً محروماً، بلّغنا ليصل إليه الفريق."
-      : "If you volunteer or run a kitchen, sign up with us. If you know a neighbourhood that is going without, tell us so teams can go there.",
+      ? "إذا رأيت حياً لا يصله الطعام، فأنشئ حساباً وأرسل بلاغاً ليطّلع عليه منظّمو المطابخ."
+      : "If you know a neighbourhood that is going without, create an account and send a report for kitchen organisers to see.",
     join: isAr ? "إنشاء حساب" : "Create an account",
     report: isAr ? "بلّغ عن منطقة" : "Report an area",
   };

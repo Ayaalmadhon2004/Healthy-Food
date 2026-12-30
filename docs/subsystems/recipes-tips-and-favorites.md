@@ -32,11 +32,14 @@ Recipes (`FoodRecipe`) and health tips (`HealthTip`) are read-only content seede
 `/api/favorites` works only for the signed-in user taken from the session ([[auth-and-roles]]):
 
 - `GET` returns the user's favourites (an empty list when signed out) merged from the stored `recipeData` snapshot plus the recipe id.
-- `POST { recipeId }` is a toggle: it removes an existing favourite or creates one, and answers `Removed` or `Added`. Unknown recipe ids get 404.
+- `POST { recipeId, favorite }` sets the state and is safe to repeat (without `favorite` it toggles), and answers `Removed` or `Added`. Unknown recipe ids get 404.
+- A failed `GET` answers 500, never an empty list.
 
 The client side is `store/useFavStore.ts` (Zustand): it updates the UI first and then calls the endpoint. `Favorite` is unique on user and recipe, and its `recipeData` snapshot is copied from the database row, never from the request body.
 
-> ⚠️ The POST is a toggle, not an "add". A retried or double-fired request flips the state back. Keep the optimistic UI in step with the response.
+> ⚠️ Send `favorite` from the client: a plain toggle flips back when a request is repeated. The store undoes its optimistic change when saving fails.
+
+> ⚠️ Only `guestIds` (saved while signed out) are uploaded at sign-in. Uploading the whole local list would bring back favourites removed on another device, or leak one account's list into another.
 
 > ⚠️ `recipeData` is JSON but older rows may hold it as a JSON string; `parseRecipeData` in the route tolerates both. Do not simplify it to a plain object cast.
 

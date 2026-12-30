@@ -1,118 +1,17 @@
-"use client";
+import { redirect } from "next/navigation";
+import { getCurrentUserRole } from "@/app/actions/authActions";
+import { localePath, routeLang, type LangParams } from "@/lib/i18n-routing";
+import OrganizationClient from "./OrganizationClient";
 
-import { useCallback, useEffect, useState, use } from "react"; 
-import { getKitchensAction } from "@/app/actions/kitchenActions";
-import OrgKitchenTable from "@/components/dashboard/OrgKitchenTable";
-import AddKitchenModal from "@/components/dashboard/AddKitchenModal";
-import type { KitchenView } from "@/lib/types";
-import { useLanguage } from "@/context/LanguageContext"; 
-// استيراد أيقونات إضافية لتمييز القسم الجديد
-import { Users, Info } from "lucide-react";
+// Depends on the session and on ?page=. A prerendered copy would hand one visitor's page number to everyone.
+export const dynamic = "force-dynamic";
 
-export default function OrganizationPage({ searchParams }: { searchParams: Promise<{ page?: string }> }) {
-  const params = use(searchParams);
-  const currentPage = Number(params?.page) || 1;
-  const { lang } = useLanguage(); 
-  const [data, setData] = useState<{ kitchens: KitchenView[]; totalPages: number }>({ kitchens: [], totalPages: 1 });
-  const [isLoading, setIsLoading] = useState(true);
+export default async function OrganizationPage({
+  params,
+  searchParams,
+}: LangParams & { searchParams: Promise<{ page?: string }> }) {
+  const [lang, role, { page }] = await Promise.all([routeLang(params), getCurrentUserRole(), searchParams]);
+  if (role !== "ADMIN" && role !== "ORG") redirect(localePath(lang, "/dashboard"));
 
-  const isAr = lang === "ar";
-
-  const refreshData = useCallback(async () => {
-    setIsLoading(true);
-    // تأكدي أن الأكشن يجلب الحقول الجديدة (capacity, contact)
-    const result = await getKitchensAction(currentPage, 5);
-    if (result.success) {
-      setData({ 
-        kitchens: result.kitchens || [], 
-        totalPages: result.totalPages || 1 
-      });
-    }
-    setIsLoading(false);
-  }, [currentPage]);
-
-  useEffect(() => {
-    // Deferred so the state updates inside refreshData are not synchronous in the effect body.
-    void Promise.resolve().then(refreshData);
-  }, [refreshData]);
-
-  const t = {
-    ar: { 
-      title: "إدارة المطابخ", 
-      desc: "إدارة وتعديل وحذف المطابخ التابعة لمؤسستك.",
-      statsTitle: "نظرة عامة على البيانات",
-      capacityLabel: "إجمالي السعة"
-    },
-    en: { 
-      title: "Kitchen Management", 
-      desc: "Manage, edit, and delete your kitchens.",
-      statsTitle: "Data Overview",
-      capacityLabel: "Total Capacity"
-    }
-  };
-  
-  const currentT = t[lang];
-
-  return (
-    <div className="p-4 md:p-8 max-w-7xl mx-auto space-y-8" dir={isAr ? "rtl" : "ltr"}>
-      
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 bg-white p-6 rounded-xl border border-gray-100 shadow-sm">
-        <div>
-          <h1 className="text-3xl font-black text-gray-900">{currentT.title}</h1>
-          <p className="text-ink-mute text-sm mt-1">{currentT.desc}</p>
-        </div>
-
-        <AddKitchenModal 
-          lang={lang} 
-          kitchens={data.kitchens} 
-          onSuccess={refreshData} 
-        />
-      </div>
-
-      {/* 2. قسم معلومات التواصل والسعة السريع (اختياري كـ Dashboard Cards) */}
-      {!isLoading && (
-        <div className="grid grid-cols-1 gap-4">
-          <div className="bg-emerald-50 border border-emerald-100 p-5 rounded-3xl flex items-center gap-4">
-            <div className="bg-emerald-600 p-3 rounded-lg text-white">
-              <Users size={24} />
-            </div>
-            <div>
-              <p className="text-emerald-800 text-xs font-bold uppercase">{currentT.statsTitle}</p>
-              <h3 className="text-emerald-900 font-black">
-                {isAr ? "يتم عرض السعة والاتصال لكل مطبخ في الجدول أدناه" : "Capacity and contact are listed in the table below"}
-              </h3>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* 3. جدول البيانات الرئيسي */}
-      <div className="bg-white rounded-xl border border-gray-100 shadow-sm overflow-hidden transition-all duration-500">
-        {isLoading ? (
-          <div className="p-32 text-center flex flex-col items-center gap-4">
-             <div className="w-12 h-12 border-4 border-emerald-600 border-t-transparent rounded-full animate-spin"></div>
-             <p className="text-ink-mute font-bold">{isAr ? "جاري جلب بيانات المطابخ..." : "Fetching kitchen data..."}</p>
-          </div>
-        ) : (
-          <OrgKitchenTable 
-            initialKitchens={data.kitchens} 
-            totalPages={data.totalPages}
-            currentPage={currentPage}
-            lang={lang} 
-          />
-        )}
-      </div>
-
-      {/* 4. قسم ملاحظات إدارة السعة */}
-      <footer className="bg-gray-50 p-6 rounded-3xl border border-dashed border-gray-200 flex items-start gap-3">
-        <Info size={20} className="text-ink-mute mt-1 shrink-0" />
-        <p className="text-sm text-ink-mute leading-relaxed">
-          {isAr 
-            ? "تأكد من تحديث أرقام التواصل وسعة الوجبات بشكل دوري لضمان وصول المساعدات للأهالي بدقة." 
-            : "Ensure contact numbers and meal capacities are updated regularly to guarantee accurate aid delivery."}
-        </p>
-      </footer>
-
-    </div>
-  );
+  return <OrganizationClient currentPage={Number(page) || 1} />;
 }

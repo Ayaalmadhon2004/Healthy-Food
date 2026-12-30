@@ -39,7 +39,7 @@ The Prisma seed command is configured in `package.json` as `node prisma/seed.js`
 
 ## CI (`.github/workflows/ci.yml`)
 
-Runs on pull requests and pushes to `main`, on Node 22 with a `pgvector/pgvector:pg16` service. Steps in order: `npm ci`, lint, typecheck, create the `vector` extension, `prisma db push`, `npm test`, `prisma db seed`, `npm run build`. Database and Supabase variables are placeholders; see [[environment-variables]].
+Runs on pull requests and pushes to `main`, on Node 22 with a `pgvector/pgvector:pg16` service. Steps in order: `npm ci`, lint, typecheck, create the `vector` extension, `prisma db push`, `npm test`, `prisma db seed` (with `SEED_FORCE=1`, because the tests leave accounts behind), `npm run build`. The workflow token is read-only (`permissions: contents: read`). Database and Supabase variables are placeholders; see [[environment-variables]].
 
 > ⚠️ Action tests run against a real Postgres and are skipped when `DATABASE_URL` is unset (`skip: !hasDatabase` in `tests/*.test.js`). A local `npm test` without a database passes while skipping the reservation, booking, meal and report tests, which is why those protections ([[community-kitchens]], [[doctors-and-appointments]]) need a database to be exercised.
 

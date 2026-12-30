@@ -12,6 +12,9 @@ const STUBS = {
 };
 
 export function resolve(specifier, context, nextResolve) {
+  // Route handlers import "next/server"; plain Node needs the file name.
+  if (specifier === "next/server") return nextResolve("next/server.js", context);
+
   if (STUBS[specifier]) return { url: STUBS[specifier], shortCircuit: true };
 
   if (specifier.startsWith("@/")) {

@@ -44,9 +44,16 @@ export async function proxy(request: NextRequest) {
   // Supabase stores the session in cookies named sb-<project>-auth-token (possibly chunked: ...-token.0).
   const hasSession = request.cookies.getAll().some((c) => c.name.startsWith('sb-') && c.name.includes('-auth-token'))
 
+  // To the sign-in page, remembering where the visitor was going.
+  const toLogin = () => {
+    const url = new URL(localePath(lang ?? 'en', '/login'), request.url)
+    url.searchParams.set('next', stripLocale(pathname) + search)
+    return NextResponse.redirect(url)
+  }
+
   // A protected page without any session cookie cannot have a signed-in user: no need to ask Supabase.
   if (isProtectedRoute && !hasSession) {
-    return NextResponse.redirect(new URL(localePath(lang ?? 'en', '/login'), request.url))
+    return toLogin()
   }
 
   // Anonymous visitors on public pages need nothing from Supabase. Skipping the client
@@ -83,7 +90,7 @@ export async function proxy(request: NextRequest) {
     // 2. Protected routes: verify the user with Supabase (and refresh the session if needed).
     const { data: { user } } = await supabase.auth.getUser()
     if (!user) {
-      return NextResponse.redirect(new URL(localePath(lang ?? 'en', '/login'), request.url))
+      return toLogin()
     }
   } else {
     // 3. Public routes with a session cookie: only keep the session fresh (this is what stops

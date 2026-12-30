@@ -79,7 +79,7 @@ export default function ReportForm({ userId, isAr }: { userId: string; isAr: boo
         {loading ? (
           <>
             <Loader2 className="animate-spin" size={18} />
-            <span>{isAr ? "جاري الإرسال..." : "Sending..."}</span>
+            <span>{isAr ? "جارٍ الإرسال..." : "Sending..."}</span>
           </>
         ) : (
           <span>{isAr ? "أرسل البلاغ" : "Send report"}</span>

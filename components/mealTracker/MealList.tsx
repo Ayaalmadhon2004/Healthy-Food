@@ -4,6 +4,7 @@ import { memo } from "react";
 import { Trash } from "lucide-react";
 import { useLanguage } from "@/context/LanguageContext";
 import type { Lang, Localized, TrackedMeal } from "@/lib/types";
+import { CALORIE_UNIT, arabicUnit } from "@/lib/countLabel";
 
 // 1. استخدام memo لكل وجبة بشكل منفصل
 // هذا يضمن أن الوجبة القديمة لا تتأثر نهائياً عند إضافة وجبة جديدة فوقها
@@ -27,7 +28,7 @@ const MealItem = memo(({ meal, onDelete, lang }: MealItemProps) => {
     <li className="settle flex items-center justify-between gap-4 py-4 border-b border-line">
       <div className="min-w-0">
         <p className="text-sm text-ink-mute">
-          {translatedOption} <span className="tabular-nums">· {meal.calories} {lang === "ar" ? "سعرة" : "cal"}</span>
+          {translatedOption} <span className="tabular-nums">· {meal.calories.toLocaleString(lang)} {lang === "ar" ? arabicUnit(meal.calories, CALORIE_UNIT) : "cal"}</span>
         </p>
         <p className="text-lg font-medium text-ink break-words">{meal.foodName}</p>
       </div>
@@ -60,7 +61,7 @@ const MealList = memo(({ meals, onDelete }: { meals: TrackedMeal[]; onDelete: (i
     <div className="mt-10" dir={isRtl ? "rtl" : "ltr"}>
       <h2 className="text-2xl font-medium mb-2 text-ink">
         {t.title[lang]}
-        <span className="text-ink-mute text-lg ms-2 tabular-nums">{meals.length}</span>
+        <span className="text-ink-mute text-lg ms-2 tabular-nums">{meals.length.toLocaleString(lang)}</span>
       </h2>
 
       {meals.length === 0 ? (

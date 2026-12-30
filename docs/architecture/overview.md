@@ -66,7 +66,7 @@ Read-mostly content (recipes, tips, doctors, nutrition guide) is read through `l
 
 ## PWA
 
-`next.config.ts` wraps the config with Serwist, which builds `app/sw.ts` into the worker file under `public` and is disabled in development. The worker never caches `/api/*` or signed-in pages (network only), caches build assets and images, and for a bare navigation that fails offline falls back to a cached localized page and then the static offline page in `public`. `next.config.ts` also sets security headers and a no-cache header for the generated worker, and keeps the embedding runtime out of the `/api/chat` function (see [[nutrition-assistant]]).
+`next.config.ts` wraps the config with Serwist, which builds `app/sw.ts` into the worker file under `public` and is disabled in development. Only the offline page and a few small files are precached (`lib/precache.ts`, size checked in `tests/pwa.test.js`); build output and pictures are cached when a page first uses them. The worker never caches `/api/*` or signed-in pages (network only), caches build assets and images, and for a bare navigation that fails offline falls back to a cached localized page and then the static offline page in `public`. `next.config.ts` also sets security headers and a no-cache header for the generated worker, and keeps the embedding runtime out of the `/api/chat` function (see [[nutrition-assistant]]).
 
 > ⚠️ The generated worker file under `public` is a build artefact (git-ignored). Edit `app/sw.ts`, never the generated file, and keep API responses network-only so a shared device cannot show the previous person's data.
 

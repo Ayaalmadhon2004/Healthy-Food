@@ -1,6 +1,7 @@
 "use client";
 import MonthlyGrid from "@/components/mealTracker/MonthlyGrid";
 import CountUp from "@/components/CountUp";
+import { CALORIE_UNIT, DAY_UNIT, MEAL_UNIT, arabicUnit } from "@/lib/countLabel";
 
 export interface MonthlyStats {
     avgCalories?: number;
@@ -9,7 +10,9 @@ export interface MonthlyStats {
     goal?: number;
 }
 
-export default function MonthlyDashboard({ data = {}, stats = {}, lang }: {
+export default function MonthlyDashboard({ data = {}, stats = {}, lang, year, month }: {
+    year: number;
+    month: number;
     data?: Record<string, number>;
     stats?: MonthlyStats;
     lang: string;
@@ -32,16 +35,15 @@ export default function MonthlyDashboard({ data = {}, stats = {}, lang }: {
         </h1>
 
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-x-8 gap-y-6 mb-10">
-            <StatCard label={isRtl ? "متوسط الاستهلاك" : "Average intake"} value={avg} unit={isRtl ? "سعرة" : "cal"} lang={lang} />
-            <StatCard label={isRtl ? "أيام الالتزام" : "Days on track"} value={commitment} unit={isRtl ? "يوم" : "days"} lang={lang} />
-            <StatCard label={isRtl ? "إجمالي الوجبات" : "Meals logged"} value={total} unit={isRtl ? "وجبة" : "meals"} lang={lang} />
+            <StatCard label={isRtl ? "متوسط الاستهلاك" : "Average intake"} value={avg} unit={isRtl ? arabicUnit(avg, CALORIE_UNIT) : "cal"} lang={lang} />
+            <StatCard label={isRtl ? "أيام الالتزام" : "Days on track"} value={commitment} unit={isRtl ? arabicUnit(commitment, DAY_UNIT) : commitment === 1 ? "day" : "days"} lang={lang} />
+            <StatCard label={isRtl ? "إجمالي الوجبات" : "Meals logged"} value={total} unit={isRtl ? arabicUnit(total, MEAL_UNIT) : total === 1 ? "meal" : "meals"} lang={lang} />
         </div>
 
         <MonthlyGrid 
-            key={JSON.stringify(formattedGridData)} 
             dailyTotals={formattedGridData}
-            year={new Date().getFullYear()} 
-            month={new Date().getMonth() + 1} 
+            year={year} 
+            month={month} 
             lang={lang} 
             goal={stats?.goal || 2000}
         />

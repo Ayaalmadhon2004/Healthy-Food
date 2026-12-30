@@ -9,6 +9,7 @@ import { notFound } from "next/navigation";
 import { dirOf, isLocale, LOCALES, otherLocale } from "@/lib/i18n-routing";
 import { getSiteUrl, SITE_NAME } from "@/lib/site";
 import { UserInitializer } from "@/components/UserInitializer";
+import OfflineNotice from "@/components/OfflineNotice";
 import localFont from "next/font/local";
 
 // Fonts are committed under app/fonts so the build does not need network access
@@ -31,12 +32,11 @@ const headings = localFont({
   display: "swap",
 });
 
-// Arabic files. Not preloaded: the preload would be sent on every page, English included.
+// Arabic files (no 500 weight: medium text uses the 400 file, which spares 41 KB). Not preloaded: the preload would be sent on every page, English included.
 // No adjusted fallback, so that Latin characters inside Arabic text reach the Latin family above.
 const bodyArabic = localFont({
   src: [
     { path: "../fonts/ibm-plex-sans-arabic-arabic-400-normal.woff2", weight: "400" },
-    { path: "../fonts/ibm-plex-sans-arabic-arabic-500-normal.woff2", weight: "500" },
     { path: "../fonts/ibm-plex-sans-arabic-arabic-600-normal.woff2", weight: "600" },
   ],
   variable: "--font-arabic",
@@ -58,14 +58,14 @@ const COPY = {
   ar: {
     title: "NutriFlow | غذاء صحي لكل بيت في غزة",
     description:
-      "وجبات مجانية من المطابخ المجتمعية، ووصفات من مكونات متوفرة، ونصائح صحية من أطباء وأخصائيي تغذية في قطاع غزة.",
+      "وجبات مجانية من المطابخ المجتمعية، ووصفات من مكونات متوفرة، ونصائح صحية مبسّطة للعائلات في قطاع غزة.",
     skip: "تخطّ إلى المحتوى",
     locale: "ar_AR",
   },
   en: {
     title: "NutriFlow | Eating well in Gaza",
     description:
-      "Free meals from community kitchens, recipes made from ingredients that are available, and health advice from doctors and dietitians in Gaza.",
+      "Free meals from community kitchens, recipes made from ingredients that are available, and plain-language health advice for families in Gaza.",
     skip: "Skip to content",
     locale: "en_US",
   },
@@ -122,6 +122,8 @@ export default async function RootLayout({ children, params }: { children: React
     <html
       lang={lang}
       dir={dirOf(lang)}
+      // Next switches smooth scrolling off while it changes pages, so a new page opens at its top.
+      data-scroll-behavior="smooth"
       className={`${body.variable} ${headings.variable} ${bodyArabic.variable} ${headingsArabic.variable}`}
     >
       <body className="min-h-screen bg-paper text-ink antialiased">
@@ -139,6 +141,7 @@ export default async function RootLayout({ children, params }: { children: React
               {children}
             </main>
             <Footer lang={lang} />
+            <OfflineNotice />
           </ErrorProvider>
         </LanguageProvider>
       </body>

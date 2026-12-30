@@ -3,8 +3,9 @@ import { redirect } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { getSessionUser } from "@/lib/auth";
 import { localePath, routeLang, type LangParams } from "@/lib/i18n-routing";
-import { canPatientCancel, isAppointmentStatus, type AppointmentStatus } from "@/lib/appointments";
+import { canPatientCancel, isAppointmentStatus, isExpiredRequest, type AppointmentStatus } from "@/lib/appointments";
 import { asLocalized } from "@/lib/types";
+import { APP_TIMEZONE } from "@/lib/dates";
 import CancelButton from "./CancelButton";
 import MarkNotificationsRead from "./MarkNotificationsRead";
 
@@ -22,6 +23,7 @@ const COPY = {
     error: "تعذّر الإلغاء. حاول مرة أخرى.",
     updates: "آخر التحديثات",
     newBadge: "جديد",
+    expired: "انتهى موعده دون رد",
     message: {
       CONFIRMED: (doctor: string, day: string) => `${doctor} أكّد موعدك يوم ${day}.`,
       COMPLETED: (doctor: string, day: string) => `تم تسجيل زيارتك عند ${doctor} يوم ${day} كمنتهية.`,
@@ -42,6 +44,7 @@ const COPY = {
     error: "Could not cancel. Try again.",
     updates: "Latest updates",
     newBadge: "New",
+    expired: "Expired without an answer",
     message: {
       CONFIRMED: (doctor: string, day: string) => `${doctor} confirmed your appointment on ${day}.`,
       COMPLETED: (doctor: string, day: string) => `Your visit with ${doctor} on ${day} was marked as done.`,
@@ -76,6 +79,8 @@ export default async function MyAppointmentsPage({ params }: LangParams) {
   ]);
   const hasUnread = updates.some((u) => !u.read);
   const dateFormat = new Intl.DateTimeFormat(isAr ? "ar" : "en", { dateStyle: "medium", timeZone: "UTC" });
+  // Visit days are calendar days kept at 00:00 UTC; the time of an update is shown as a Gaza date.
+  const sentFormat = new Intl.DateTimeFormat(isAr ? "ar" : "en", { dateStyle: "medium", timeZone: APP_TIMEZONE });
 
   return (
     <div className="p-4 md:p-8 max-w-5xl mx-auto" dir={isAr ? "rtl" : "ltr"}>
@@ -98,7 +103,7 @@ export default async function MyAppointmentsPage({ params }: LangParams) {
                     {text}
                   </p>
                   <time dateTime={u.createdAt.toISOString()} className="shrink-0 text-sm text-ink-mute">
-                    {dateFormat.format(u.createdAt)}
+                    {sentFormat.format(u.createdAt)}
                   </time>
                 </li>
               );
@@ -115,7 +120,7 @@ export default async function MyAppointmentsPage({ params }: LangParams) {
           <Link href="/doctors" className="text-link mt-3 inline-block">{t.find}</Link>
         </div>
       ) : (
-        <div className="surface overflow-x-auto">
+        <div className="surface relative overflow-x-auto">
           <table className="w-full border-collapse text-start">
             <thead className="bg-paper-deep border-b border-line">
               <tr>
@@ -134,9 +139,9 @@ export default async function MyAppointmentsPage({ params }: LangParams) {
                   </th>
                   <td className="px-5 py-4 text-ink-soft whitespace-nowrap">{dateFormat.format(a.preferredDate)}</td>
                   <td className="px-5 py-4 text-ink-soft min-w-48 max-w-sm whitespace-pre-line">{a.note ?? "—"}</td>
-                  <td className="px-5 py-4 text-ink">{t.statuses[isAppointmentStatus(a.status) ? a.status : "PENDING"]}</td>
+                  <td className="px-5 py-4 text-ink">{isExpiredRequest(a.status, a.preferredDate) ? t.expired : t.statuses[isAppointmentStatus(a.status) ? a.status : "PENDING"]}</td>
                   <td className="px-5 py-4 text-end">
-                    {canPatientCancel(a.status) && <CancelButton appointmentId={a.id} label={t.cancel} errorText={t.error} />}
+                    {canPatientCancel(a.status) && !isExpiredRequest(a.status, a.preferredDate) && <CancelButton appointmentId={a.id} label={t.cancel} errorText={t.error} />}
                   </td>
                 </tr>
               ))}

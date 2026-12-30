@@ -7,12 +7,19 @@ import { createSignupSchema } from "@/lib/validations/auth"
 
 export async function POST(req: Request) {
   const m = await getServerMessages();
-  const limited = await rateLimit(`signup:${getClientIp(req)}`, { limit: 5, windowMs: 600000 });
-  if (!limited.ok) {
-    return NextResponse.json(
+  // Two counters. A generous one for every request, and the strict one only for complete, valid
+  // forms, so that correcting typing mistakes does not lock anyone (or a whole shared network) out.
+  const ip = getClientIp(req);
+  const tooMany = (retryAfter: number) =>
+    NextResponse.json(
       { error: m.tooManyAttempts },
-      { status: 429, headers: { "Retry-After": String(limited.retryAfter) } }
+      { status: 429, headers: { "Retry-After": String(retryAfter) } }
     );
+  const attempts = await rateLimit(`signup-attempt:${ip}`, { limit: 30, windowMs: 600000 });
+  if (!attempts.ok) return tooMany(attempts.retryAfter);
+
+  if (!req.headers.get("content-type")?.toLowerCase().startsWith("application/json")) {
+    return NextResponse.json({ error: m.invalidData }, { status: 415 });
   }
 
   try {
@@ -37,6 +44,9 @@ export async function POST(req: Request) {
     }
 
     const { name, email, password } = validation.data
+
+    const limited = await rateLimit(`signup:${ip}`, { limit: 5, windowMs: 600000 });
+    if (!limited.ok) return tooMany(limited.retryAfter);
 
     const existingUser = await prisma.user.findUnique({
       where: { email },

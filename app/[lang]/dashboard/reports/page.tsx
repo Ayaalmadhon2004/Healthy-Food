@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { getSessionUser, isOrgRole } from "@/lib/auth";
 import { localePath, routeLang, type LangParams } from "@/lib/i18n-routing";
 import { isReportStatus, REPORT_STATUSES, type ReportStatus } from "@/lib/reportStatus";
+import { APP_TIMEZONE } from "@/lib/dates";
 import ReportStatusSelect from "./ReportStatusSelect";
 
 const PAGE_SIZE = 15;
@@ -80,7 +81,7 @@ export default async function ReportsPage({
   const counts = new Map(grouped.map((g) => [g.status, g._count._all]));
   const allCount = grouped.reduce((sum, g) => sum + g._count._all, 0);
 
-  const dateFormat = new Intl.DateTimeFormat(isAr ? "ar" : "en", { dateStyle: "medium" });
+  const dateFormat = new Intl.DateTimeFormat(isAr ? "ar" : "en", { dateStyle: "medium", timeZone: APP_TIMEZONE });
   const href = (status: string | undefined, p = 1) => {
     const q = new URLSearchParams();
     if (status) q.set("status", status);
@@ -133,8 +134,8 @@ export default async function ReportsPage({
               <tbody className="divide-y divide-line align-top">
                 {reports.map((r) => (
                   <tr key={r.id}>
-                    <th scope="row" className="px-5 py-4 text-start font-medium text-ink">{r.areaName}</th>
-                    <td className="px-5 py-4 text-ink-soft min-w-64 max-w-md whitespace-pre-line">{r.description}</td>
+                    <th scope="row" className="px-5 py-4 text-start font-medium text-ink min-w-32 max-w-56 [overflow-wrap:anywhere]">{r.areaName}</th>
+                    <td className="px-5 py-4 text-ink-soft min-w-64 max-w-md whitespace-pre-line [overflow-wrap:anywhere]">{r.description}</td>
                     <td className="px-5 py-4 text-ink-soft">{r.user.name}</td>
                     <td className="px-5 py-4 text-ink-soft whitespace-nowrap">{dateFormat.format(r.createdAt)}</td>
                     <td className="px-5 py-4">
