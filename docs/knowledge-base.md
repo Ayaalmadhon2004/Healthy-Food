@@ -8,7 +8,7 @@ sources:
   - code: lib/rag/chunking.ts
   - code: tests/rag-chunking.test.js
   - code: data/knowledge
-verified_at: c5cad4f
+verified_at: d2d86b7
 ---
 
 # Knowledge base (RAG)

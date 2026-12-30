@@ -2,7 +2,7 @@
 title: npm scripts and CI
 type: reference
 created: 2026-11-04
-updated: 2026-12-29
+updated: 2026-12-30
 sources:
   - code: package.json
   - code: .github/workflows/ci.yml
@@ -11,7 +11,7 @@ sources:
   - code: tests/helpers/db.js
   - code: tests/helpers/hooks.mjs
   - code: prisma/rag-setup.sql
-verified_at: 76a6dfe
+verified_at: d2d86b7
 ---
 
 # npm scripts and CI
@@ -27,7 +27,7 @@ verified_at: 76a6dfe
 | `test` | Node test runner over `tests/*.test.js`, with TypeScript and `@/` aliases resolved by `tests/helpers/register.mjs` |
 | `ingest` | Rebuilds the assistant knowledge base (see [[nutrition-assistant]]). `npm run ingest -- --dry-run` only validates `data/knowledge/*.json` and prints the chunk counts; it writes nothing and needs no database |
 
-`npm test` runs every `tests/*.test.js` file (30 files). Without a database it reports 321 tests: 315 pass, 2 skipped, 4 `todo` (known defects), 0 fail (counts as of 2026-12-29; they grow as tests are added, so treat them as a snapshot, not a contract). `npm run ingest -- --dry-run` reports 29 curated documents, 58 chunks (29 Arabic, 29 English).
+`npm test` runs every `tests/*.test.js` file (42 files). Without a database it reports 392 tests: 384 pass, 4 skipped, 4 `todo` (known defects), 0 fail (counts as of 2026-12-30; they grow as tests are added, so treat them as a snapshot, not a contract). `npm run ingest -- --dry-run` reports 33 curated documents, 66 chunks (33 Arabic, 33 English).
 
 The Prisma seed command is configured in `package.json` as `node prisma/seed.js`.
 
