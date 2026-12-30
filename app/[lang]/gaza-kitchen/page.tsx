@@ -2,14 +2,13 @@ import type { Metadata } from "next";
 import KitchensFilterClient from "./KitchensFilterClient";
 import NutritionSectionClient from "@/components/NutritionSection";
 import ErrorBoundaryWrapper from "@/components/ErrorBoundaryWrapper";
-import { getKitchensAction } from "@/app/actions/kitchenActions";
+import { loadAllKitchens } from "@/lib/kitchens";
 import { MessageCircle } from "lucide-react";
 import Link from "@/components/LocaleLink";
 import { whatsappLink } from "@/lib/contact";
 import SafeImage from "@/components/SafeImage";
 import { routeLang, type LangParams } from "@/lib/i18n-routing";
 import { localizedMetadata } from "@/lib/seo";
-import type { KitchenView } from "@/lib/types";
 
 // Reservation counts and "tomorrow" change during the day: the page is rebuilt at most once a minute, and
 // straight away after a reservation or a kitchen change (revalidateLocalized in the actions).
@@ -30,10 +29,12 @@ export async function generateMetadata({ params }: LangParams): Promise<Metadata
 
 export default async function Page({ params }: LangParams) {
   const lang = await routeLang(params);
-  const result = await getKitchensAction(1, 5, lang);
+  const { success, kitchens } = await loadAllKitchens(lang);
   const isAr = lang === "ar";
 
-  const kitchens = (result.success ? result.kitchens : []) as unknown as KitchenView[];
+  // Throwing while the page is being rebuilt keeps the last good copy online instead of caching an empty list.
+  // The production build may run without a database, so there it renders the error message instead.
+  if (!success && process.env.NEXT_PHASE !== "phase-production-build") throw new Error("Could not load kitchens");
 
   return (
     <div className="max-w-7xl mx-auto px-5 md:px-8 pt-10 md:pt-16 pb-20" dir={isAr ? "rtl" : "ltr"}>
@@ -61,7 +62,7 @@ export default async function Page({ params }: LangParams) {
       </header>
 
       <ErrorBoundaryWrapper message={isAr ? "فشل تحميل قائمة المطابخ" : "Failed to load Kitchens list"}>
-        <KitchensFilterClient lang={lang} kitchens={kitchens} />
+        <KitchensFilterClient lang={lang} kitchens={kitchens} loadFailed={!success} />
       </ErrorBoundaryWrapper>
 
       <section className="mt-20 md:mt-28 grid grid-cols-1 md:grid-cols-2 gap-6 items-stretch">
@@ -94,8 +95,8 @@ export default async function Page({ params }: LangParams) {
             </h2>
             <p className="mt-3 text-ink-soft text-lg leading-relaxed">
               {isAr
-                ? "أخبرنا أين هو. تعتمد فرقنا الميدانية على هذه البلاغات لتقرر وجهتها التالية."
-                : "Tell us where it is. Our field teams use these reports to decide where to go next."}
+                ? "أخبرنا أين هو، ليطّلع منظّمو المطابخ على بلاغك."
+                : "Tell us where it is, so kitchen organisers can see your report."}
             </p>
           </div>
           <Link href="/report-area" className="btn btn-clay self-start !px-5 !py-3">

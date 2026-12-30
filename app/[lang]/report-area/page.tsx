@@ -11,8 +11,8 @@ export async function generateMetadata({ params }: LangParams): Promise<Metadata
     await routeLang(params),
     "/report-area",
     {
-      ar: { title: "بلّغ عن منطقة محرومة", description: "أرسل بلاغاً عن حي أو مخيّم لا يصله الطعام ليصل إليه فريقنا الميداني." },
-      en: { title: "Report an underserved area", description: "Tell us about a neighbourhood or camp that is not getting food so our field teams can reach it." },
+      ar: { title: "بلّغ عن منطقة محرومة", description: "أرسل بلاغاً عن حي أو مخيّم لا يصله الطعام ليطّلع عليه منظّمو المطابخ." },
+      en: { title: "Report an underserved area", description: "Tell us about a neighbourhood or camp that is not getting food, for kitchen organisers to see." },
     },
     NO_INDEX,
   );
@@ -72,8 +72,8 @@ export default async function ReportAreaPage({ params }: LangParams) {
         </h1>
         <p className="mt-3 text-lg text-ink-soft leading-relaxed">
           {isAr
-            ? "إذا كان في حيّك أو مخيّمك من لا يصلهم طعام، أخبرنا. تقرأ فرقنا كل بلاغ."
-            : "If people in your neighbourhood or camp are not getting food, tell us. Our teams read every report."}
+            ? "إذا كان في حيّك أو مخيّمك من لا يصلهم طعام، أخبرنا. يطّلع منظّمو المطابخ على البلاغات."
+            : "If people in your neighbourhood or camp are not getting food, tell us. Kitchen organisers can see the reports."}
         </p>
       </header>
 

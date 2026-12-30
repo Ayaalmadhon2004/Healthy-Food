@@ -1,8 +1,11 @@
 "use client";
 
 import { useState, useEffect, useMemo } from "react";
+import Link from "@/components/LocaleLink";
+import { arabicCount, MEAL_NOUN } from "@/lib/countLabel";
+import { withNext } from "@/lib/nextPath";
 import { Check } from "lucide-react";
-import { reserveMealAction , cancelMealAction , checkUserReservation } from "@/app/actions/mealActions";
+import { reserveMealAction } from "@/app/actions/mealActions";
 import { useUserData } from "@/hooks/useUserData";
 
 interface MealRegistrationProps {
@@ -10,76 +13,81 @@ interface MealRegistrationProps {
     initialCount?: number;
     capacity?: number;
     lang?: string;
+    reserved: boolean;
+    onReserved: (quantity: number) => void;
+    // Resolves to the number of meals given back, or null when the cancellation failed.
+    onCancel: () => Promise<number | null>;
 }
 
-export default function MealRegistration({ kitchenId, initialCount = 0, capacity = 500, lang = "ar" }: MealRegistrationProps) {
-    const { user } = useUserData();
+export default function MealRegistration({ kitchenId, initialCount = 0, capacity = 500, lang = "ar", reserved, onReserved, onCancel }: MealRegistrationProps) {
+    const { user, hint, loading: userLoading } = useUserData();
     const [loading, setLoading] = useState(false);
     const [status, setStatus] = useState<"success" | "error" | null>(null);
     const [message, setMessage] = useState("");
-    const [currentCount, setCurrentCount] = useState(Number(initialCount) || 0);
+    const [needsSignIn, setNeedsSignIn] = useState(false);
+    // What this card knows before the page is refreshed; dropped as soon as the server's count changes.
+    const [local, setLocal] = useState<{ base: number; count: number } | null>(null);
     const [quantity, setQuantity] = useState(1);
-    const [isReserved, setIsReserved] = useState(false);
-
-    useEffect(() => {
-        setCurrentCount(Number(initialCount) || 0);
-    }, [initialCount]);
+    const serverCount = Number(initialCount) || 0;
+    const currentCount = local && local.base === serverCount ? local.count : serverCount;
 
     useEffect(() => {
         if (message) {
             const timer = setTimeout(() => {
                 setMessage("");
                 setStatus(null);
-            }, 5000);
+            }, 8000);
             return () => clearTimeout(timer);
         }
     }, [message]);
-
-    useEffect(() => {
-    const verifyReservation = async () => {
-        if (user?.id) {
-            const reserved = await checkUserReservation(user.id, kitchenId);
-            setIsReserved(reserved);
-        }
-    };
-    verifyReservation();
-    }, [user, kitchenId]);
 
     const t = useMemo(() => {
         const translations = {
             ar: {
                 title: "وجبة الغد",
                 subtitle: "احجز مسبقاً",
-                remaining: "متبقي",
-                meal: "وجبة",
+                remaining: "المتبقي:",
                 familySize: "عدد أفراد الأسرة:",
                 description: "الحجز المسبق يساعد المطبخ على توزيع الوجبات بعدل، ولا يضيع منها شيء.",
-                reserveBtn: "احجز الوجبات لغدًا",
-                loading: "جاري الحجز...",
-                full: "عذراً، اكتمل العدد",
-                loginAlert: "يرجى تسجيل الدخول أولاً",
+                reserveBtn: "احجز الآن",
+                loading: "جارٍ الحجز...",
+                full: "اكتمل العدد لغد",
+                signInNeeded: "لحجز وجبة تحتاج إلى تسجيل الدخول.",
+                signIn: "سجّل الدخول",
+                signUp: "أنشئ حساباً",
+                cancel: "إلغاء الحجز",
+                cancelled: "تم إلغاء الحجز بنجاح",
+                cancelFailed: "تعذّر إلغاء الحجز. حاول مرة أخرى.",
+                fewer: "إنقاص عدد الأفراد",
+                more: "زيادة عدد الأفراد",
                 errorDefault: "حدث خطأ غير متوقع",
                 success: "تم حجز الوجبات بنجاح",
                 errors: {
                     LOGIN_REQUIRED: "يرجى تسجيل الدخول أولاً.",
                     INVALID_QUANTITY: "يجب اختيار وجبة واحدة على الأقل.",
                     KITCHEN_NOT_FOUND: "المطبخ غير موجود.",
-                    ALREADY_RESERVED: "لقد قمت بالحجز مسبقاً لهذا المطبخ لغدًا.",
-                    NOT_ENOUGH_LEFT: (n: number) => `عذراً، المتبقي فقط ${n} وجبة.`,
+                    ALREADY_RESERVED: "لقد قمت بالحجز مسبقاً لهذا المطبخ للغد.",
+                    NOT_ENOUGH_LEFT: (n: number) => (n === 0 ? "عذراً، اكتمل العدد لغد." : `عذراً، المتبقي فقط: ${arabicCount(n, MEAL_NOUN)}.`),
                     BUSY: "الطلبات كثيرة حالياً، حاول مرة أخرى."
                 }
             },
             en: {
                 title: "Tomorrow's meal",
                 subtitle: "Reserve ahead",
-                remaining: "Remaining",
-                meal: "meals",
+                remaining: "Remaining:",
                 familySize: "Family members:",
                 description: "Reserving ahead lets the kitchen share meals fairly, and nothing goes to waste.",
-                reserveBtn: "Reserve meals for tomorrow",
+                reserveBtn: "Reserve now",
                 loading: "Reserving...",
-                full: "Sorry, fully booked",
-                loginAlert: "Please login first",
+                full: "Fully booked for tomorrow",
+                signInNeeded: "You need to sign in to reserve a meal.",
+                signIn: "Sign in",
+                signUp: "Create an account",
+                cancel: "Cancel reservation",
+                cancelled: "Reservation cancelled",
+                cancelFailed: "Could not cancel the reservation. Try again.",
+                fewer: "Fewer family members",
+                more: "More family members",
                 errorDefault: "An unexpected error occurred",
                 success: "Reservation successful",
                 errors: {
@@ -87,7 +95,7 @@ export default function MealRegistration({ kitchenId, initialCount = 0, capacity
                     INVALID_QUANTITY: "Please choose at least one meal.",
                     KITCHEN_NOT_FOUND: "Kitchen not found.",
                     ALREADY_RESERVED: "You have already reserved at this kitchen for tomorrow.",
-                    NOT_ENOUGH_LEFT: (n: number) => `Sorry, only ${n} meals left.`,
+                    NOT_ENOUGH_LEFT: (n: number) => (n === 0 ? "Sorry, fully booked for tomorrow." : `Sorry, only ${n} ${n === 1 ? "meal" : "meals"} left.`),
                     BUSY: "Many requests right now, please try again."
                 }
             }
@@ -99,56 +107,57 @@ export default function MealRegistration({ kitchenId, initialCount = 0, capacity
     const limit = Math.max(Number(capacity) || 500, 1);
     const remaining = Math.max(limit - currentCount, 0);
     const percentage = Math.min((currentCount / limit) * 100, 100);
+    const full = remaining === 0;
+    const remainingText = `${t.remaining} ${isAr ? arabicCount(remaining, MEAL_NOUN) : `${remaining} ${remaining === 1 ? "meal" : "meals"}`}`;
+
+    const show = (kind: "success" | "error", text: string) => {
+        setStatus(kind);
+        setMessage(text);
+    };
 
     const handleReserve = async () => {
-        if (!user) return alert(t.loginAlert);
-        if (currentCount >= limit) return;
-
-        setLoading(true);
         setMessage("");
         setStatus(null);
+        // Known to be signed out: say so without a round trip.
+        if (!user && !hint && !userLoading) return setNeedsSignIn(true);
+        setNeedsSignIn(false);
+        setLoading(true);
 
         try {
-            const result = await reserveMealAction(user.id, kitchenId, quantity);
-            
+            const result = await reserveMealAction(user?.id, kitchenId, quantity);
+
             if ("success" in result) {
-                setIsReserved(true); 
-                setStatus("success");
-                setStatus("success");
-                setMessage(t.success);
-                setCurrentCount(prev => prev + quantity);
+                onReserved(quantity);
+                setLocal({ base: serverCount, count: currentCount + quantity });
+                show("success", t.success);
+            } else if (result.error === "LOGIN_REQUIRED") {
+                setNeedsSignIn(true);
             } else {
-                setStatus("error");
+                if (result.error === "NOT_ENOUGH_LEFT") setLocal({ base: serverCount, count: limit - (result.remaining ?? 0) });
+                if (result.error === "ALREADY_RESERVED") onReserved(quantity);
                 const known: string | ((remaining: number) => string) | undefined =
                     (t.errors as Record<string, string | ((remaining: number) => string)>)[result.error];
-                setMessage(typeof known === "function" ? known(result.remaining ?? 0) : known || t.errorDefault);
+                show("error", typeof known === "function" ? known(result.remaining ?? 0) : known || t.errorDefault);
             }
         } catch {
-            setStatus("error");
-            setMessage(t.errorDefault);
+            show("error", t.errorDefault);
         } finally {
             setLoading(false);
         }
     };
 
-    const handleCancel = async()=>{
-        if (!user) return alert(t.loginAlert);
+    const handleCancel = async () => {
         setLoading(true);
-
-        try{
-            const result = await cancelMealAction(user.id,kitchenId);
-            if(result?.success){
-                setIsReserved(false); 
-                setStatus("success");
-                setMessage(isAr ? "تم إلغاء الحجز بنجاح" : "Reservation cancelled");
-                setCurrentCount(prev => Math.max(0, prev - (result.quantity || 0)));
-            }
-        } catch {
-            setMessage(t.errorDefault);
-        } finally{
-            setLoading(false);
+        setMessage("");
+        const returned = await onCancel();
+        if (returned === null) {
+            show("error", t.cancelFailed);
+        } else {
+            setLocal({ base: serverCount, count: Math.max(0, currentCount - returned) });
+            show("success", t.cancelled);
         }
-    }
+        setLoading(false);
+    };
 
     return (
         <div
@@ -165,7 +174,7 @@ export default function MealRegistration({ kitchenId, initialCount = 0, capacity
                     </span>
                 </div>
                 <span className={`text-sm font-medium ${remaining === 0 ? 'text-brick-700' : 'text-olive-800'}`}>
-                    {t.remaining} {remaining} {t.meal}
+                    {remainingText}
                 </span>
             </div>
 
@@ -173,7 +182,7 @@ export default function MealRegistration({ kitchenId, initialCount = 0, capacity
             <div
                 className="w-full bg-paper-deep h-2 rounded-sm overflow-hidden"
                 role="progressbar"
-                aria-label={`${t.title}: ${t.remaining} ${remaining} ${t.meal}`}
+                aria-label={`${t.title}: ${remainingText}`}
                 aria-valuemin={0}
                 aria-valuemax={limit}
                 aria-valuenow={Math.min(currentCount, limit)}
@@ -191,18 +200,20 @@ export default function MealRegistration({ kitchenId, initialCount = 0, capacity
                 <div className="flex items-center gap-3">
                     <button
                         onClick={() => setQuantity(prev => Math.max(1, prev - 1))}
-                        aria-label={isAr ? "أقل" : "Fewer"}
-                        className="w-9 h-9 rounded-md bg-white border border-line-strong flex items-center justify-center text-lg hover:bg-paper-deep transition-colors"
+                        type="button"
+                        aria-label={t.fewer}
+                        className="w-11 h-11 rounded-md bg-white border border-line-strong flex items-center justify-center text-lg hover:bg-paper-deep transition-colors"
                     >
                         -
                     </button>
-                    <span className="text-lg font-semibold text-ink min-w-[1.5rem] text-center tabular-nums">
+                    <span aria-live="polite" className="text-lg font-semibold text-ink min-w-[1.5rem] text-center tabular-nums">
                         {quantity}
                     </span>
                     <button
                         onClick={() => setQuantity(prev => Math.min(10, prev + 1))} // حد أقصى 10 أفراد
-                        aria-label={isAr ? "أكثر" : "More"}
-                        className="w-9 h-9 rounded-md bg-white border border-line-strong flex items-center justify-center text-lg hover:bg-paper-deep transition-colors"
+                        type="button"
+                        aria-label={t.more}
+                        className="w-11 h-11 rounded-md bg-white border border-line-strong flex items-center justify-center text-lg hover:bg-paper-deep transition-colors"
                     >
                         +
                     </button>
@@ -224,23 +235,35 @@ export default function MealRegistration({ kitchenId, initialCount = 0, capacity
                 </div>
             )}
 
-            {isReserved ? (
+            {needsSignIn && !user && (
+                <div role="alert" className="px-3 py-2.5 rounded-md text-sm border bg-brick-50 text-brick-800 border-brick-200">
+                    <p className="font-medium">{t.signInNeeded}</p>
+                    <p className="flex flex-wrap gap-x-5">
+                        <Link href={withNext("/login", "/gaza-kitchen")} className="text-link inline-flex items-center min-h-11">{t.signIn}</Link>
+                        <Link href="/signup" className="text-link inline-flex items-center min-h-11">{t.signUp}</Link>
+                    </p>
+                </div>
+            )}
+
+            {reserved ? (
                 <button
+                    type="button"
                     onClick={handleCancel}
                     disabled={loading}
                     className="btn btn-quiet w-full !text-brick-700 !border-brick-300"
                 >
-                    {loading ? "..." : (isAr ? "إلغاء الحجز" : "Cancel reservation")}
+                    {loading ? "..." : t.cancel}
                 </button>
-                ) : (
+            ) : (
                 <button
+                    type="button"
                     onClick={handleReserve}
-                    disabled={loading}
+                    disabled={loading || full}
                     className="btn btn-primary w-full"
                 >
-                    {loading ? "..." : (isAr ? "احجز الآن" : "Reserve now")}
+                    {loading ? t.loading : full ? t.full : t.reserveBtn}
                 </button>
-                )}
-                </div>
-            );
+            )}
+        </div>
+    );
 }

@@ -9,9 +9,12 @@ import {
   ACTIVE_STATUSES,
   MAX_APPOINTMENTS_PER_DAY,
   MAX_NOTE_LENGTH,
+  availableWeekdays,
   canDoctorMove,
   canPatientCancel,
   isAppointmentStatus,
+  isExpiredRequest,
+  isFutureVisit,
   parseAppointmentDate,
 } from "@/lib/appointments";
 
@@ -37,41 +40,52 @@ export async function requestAppointmentAction(doctorId: number, date: string, n
   const cleanNote = typeof note === "string" ? note.trim() : "";
   if (!Number.isInteger(doctorId) || cleanNote.length > MAX_NOTE_LENGTH) return { success: false, error: m.invalidData };
 
-  const doctor = await prisma.doctor.findUnique({ where: { id: doctorId }, select: { id: true, userId: true } });
+  const doctor = await prisma.doctor.findUnique({ where: { id: doctorId }, select: { id: true, userId: true, availability: true } });
   if (!doctor) return { success: false, error: m.doctorNotFound };
+  // Without a linked account nobody can see or answer a request.
+  if (!doctor.userId) return { success: false, error: m.doctorNotAccepting };
+  const weekdays = availableWeekdays(doctor.availability);
+  if (weekdays && !weekdays.includes(preferredDate.getUTCDay())) return { success: false, error: m.appointmentDayUnavailable };
   if (doctor.userId === sessionUser.id) return { success: false, error: m.forbidden };
 
   const limited = await rateLimit(`appointment:${sessionUser.id}`, REQUEST_LIMIT);
   if (!limited.ok) return { success: false, error: m.tooManyAttempts };
 
   // Serializable transaction: two patients booking the last slot at once cannot both get it.
+  // There is one row per patient, doctor and day, so asking again after a cancellation reopens it.
   const book = () =>
     prisma.$transaction(
-      async (tx) => {
+      async (tx): Promise<"booked" | "duplicate" | "full"> => {
+        const existing = await tx.appointment.findUnique({
+          where: { patientId_doctorId_preferredDate: { patientId: sessionUser.id, doctorId, preferredDate } },
+          select: { id: true, status: true },
+        });
+        if (existing && existing.status !== "CANCELLED") return "duplicate";
         const taken = await tx.appointment.count({
           where: { doctorId, preferredDate, status: { in: ACTIVE_STATUSES } },
         });
-        if (taken >= MAX_APPOINTMENTS_PER_DAY) return false;
-        await tx.appointment.create({
-          data: { doctorId, patientId: sessionUser.id, preferredDate, note: cleanNote || null },
-        });
-        return true;
+        if (taken >= MAX_APPOINTMENTS_PER_DAY) return "full";
+        const data = { note: cleanNote || null, status: "PENDING", createdAt: new Date() };
+        if (existing) await tx.appointment.update({ where: { id: existing.id }, data });
+        else await tx.appointment.create({ data: { ...data, doctorId, patientId: sessionUser.id, preferredDate } });
+        return "booked";
       },
       { isolationLevel: "Serializable" },
     );
 
   try {
-    let booked: boolean;
+    let outcome: "booked" | "duplicate" | "full";
     for (let attempt = 0; ; attempt++) {
       try {
-        booked = await book();
+        outcome = await book();
         break;
       } catch (e) {
         if ((e as { code?: string })?.code !== "P2034" || attempt >= 4) throw e;
         await new Promise((r) => setTimeout(r, 25 * (attempt + 1) + Math.random() * 50));
       }
     }
-    if (!booked) return { success: false, error: m.appointmentDayFull };
+    if (outcome === "duplicate") return { success: false, error: m.appointmentDuplicate };
+    if (outcome === "full") return { success: false, error: m.appointmentDayFull };
   } catch (error) {
     if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
       return { success: false, error: m.appointmentDuplicate };
@@ -97,6 +111,12 @@ export async function updateAppointmentStatusAction(appointmentId: number, statu
   });
   if (!appointment || appointment.doctor.userId !== sessionUser.id) return { success: false, error: m.appointmentNotFound };
   if (!canDoctorMove(appointment.status, status)) return { success: false, error: m.appointmentTransition };
+  if (status === "CONFIRMED" && isExpiredRequest(appointment.status, appointment.preferredDate)) {
+    return { success: false, error: m.appointmentExpired };
+  }
+  if (status === "COMPLETED" && isFutureVisit(appointment.preferredDate)) {
+    return { success: false, error: m.appointmentFuture };
+  }
 
   try {
     // The status in the where clause keeps two quick clicks from skipping a step; the patient's
@@ -137,13 +157,41 @@ export async function cancelMyAppointmentAction(appointmentId: number): Promise<
 
   const appointment = await prisma.appointment.findUnique({
     where: { id: appointmentId },
-    select: { patientId: true, status: true },
+    select: {
+      patientId: true,
+      status: true,
+      preferredDate: true,
+      patient: { select: { name: true } },
+      doctor: { select: { userId: true } },
+    },
   });
   if (!appointment || appointment.patientId !== sessionUser.id) return { success: false, error: m.appointmentNotFound };
   if (!canPatientCancel(appointment.status)) return { success: false, error: m.appointmentTransition };
 
   try {
-    await prisma.appointment.update({ where: { id: appointmentId }, data: { status: "CANCELLED" } });
+    const changed = await prisma.$transaction(async (tx) => {
+      // The status in the where clause: a visit the doctor has just closed stays closed.
+      const { count } = await tx.appointment.updateMany({
+        where: { id: appointmentId, status: { in: ACTIVE_STATUSES } },
+        data: { status: "CANCELLED" },
+      });
+      if (count === 0) return false;
+      // Tell the doctor. The row's name column holds the patient's name for this status.
+      if (appointment.doctor.userId) {
+        const name = appointment.patient.name ?? "";
+        await tx.notification.create({
+          data: {
+            userId: appointment.doctor.userId,
+            appointmentId,
+            status: "PATIENT_CANCELLED",
+            doctorName: { ar: name, en: name },
+            visitDate: appointment.preferredDate,
+          },
+        });
+      }
+      return true;
+    });
+    if (!changed) return { success: false, error: m.appointmentTransition };
   } catch (error) {
     console.error("Appointment cancel failed:", error);
     return { success: false, error: m.appointmentSaveFailed };
@@ -196,6 +244,8 @@ export async function linkDoctorAccountAction(doctorId: number, email: string): 
   }
 
   revalidateLocalized("/dashboard/doctors");
+  // Whether online booking is offered depends on the link.
+  revalidateLocalized("/doctors");
   return { success: true };
 }
 

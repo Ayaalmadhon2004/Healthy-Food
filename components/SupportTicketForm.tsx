@@ -1,6 +1,8 @@
 "use client";
 
-import { useActionState } from "react";
+import { startTransition, useActionState, useRef, type FormEvent } from "react";
+import { useLanguage } from "@/context/LanguageContext";
+import { redirectIfSignedOut } from "@/lib/clientSession";
 import { createTicketAction, type SupportActionState } from "@/app/actions/supportActions";
 
 interface Labels {
@@ -13,10 +15,30 @@ interface Labels {
 }
 
 export default function SupportTicketForm({ labels }: { labels: Labels }) {
-  const [state, action, pending] = useActionState<SupportActionState, FormData>(createTicketAction, null);
+  const formRef = useRef<HTMLFormElement>(null);
+  const { lang } = useLanguage();
+  const [state, action, pending] = useActionState<SupportActionState, FormData>(async (previous, formData) => {
+    try {
+      const result = await createTicketAction(previous, formData);
+      // Clear only what was really sent.
+      if (result?.ok) formRef.current?.reset();
+      return result;
+    } catch (error) {
+      console.error(error);
+      await redirectIfSignedOut(lang);
+      return { ok: false, error: "failed" };
+    }
+  }, null);
+
+  // Submitted by hand: a form `action` empties the fields after every attempt, rejected ones too.
+  const submit = (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const formData = new FormData(e.currentTarget);
+    startTransition(() => action(formData));
+  };
 
   return (
-    <form action={action} className="surface p-5 md:p-6 space-y-5">
+    <form ref={formRef} onSubmit={submit} className="surface p-5 md:p-6 space-y-5">
       <div>
         <label htmlFor="ticket-subject" className="label">{labels.subject}</label>
         <input id="ticket-subject" name="subject" required minLength={3} maxLength={120} className="field" />

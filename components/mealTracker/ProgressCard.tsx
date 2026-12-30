@@ -3,6 +3,7 @@
 import { useLanguage } from "@/context/LanguageContext";
 import { memo, useEffect, useMemo, useState } from "react";
 import CountUp from "@/components/CountUp";
+import { CALORIE_UNIT, arabicUnit } from "@/lib/countLabel";
 
 interface ProgressCardProps {
   calories: number;
@@ -40,7 +41,6 @@ const ProgressCard = memo(({ calories, goal = 2000, onGoalChange }: ProgressCard
   const content = {
     title: { en: "Today's Goal", ar: "هدف اليوم" },
     unit: { en: "calories", ar: "سعرة حرارية" },
-    remaining: { en: "calories remaining", ar: "سعرة متبقية" },
     edit: { en: "Change goal", ar: "تغيير الهدف" },
     save: { en: "Save", ar: "حفظ" },
     cancel: { en: "Cancel", ar: "إلغاء" },
@@ -69,7 +69,7 @@ const ProgressCard = memo(({ calories, goal = 2000, onGoalChange }: ProgressCard
       dir={isRtl ? "rtl" : "ltr"}
     >
       <div className="flex items-center justify-between mb-6">
-        <h3 className="font-semibold text-lg text-ink">{content.title[lang]}</h3>
+        <h2 className="font-semibold text-lg text-ink">{content.title[lang]}</h2>
         <span className="font-medium text-olive-800 tabular-nums">
           <CountUp value={percent} locale={lang} suffix="%" />
         </span>
@@ -77,7 +77,7 @@ const ProgressCard = memo(({ calories, goal = 2000, onGoalChange }: ProgressCard
 
       <div className="mb-4 font-bold flex items-baseline gap-1">
         <span className="text-4xl text-gray-900 tracking-tight"><CountUp value={calories} locale={lang} /></span>
-        <span className="text-ink-mute text-lg">/ {goal}</span>
+        <span className="text-ink-mute text-lg">/ {goal.toLocaleString(lang)}</span>
         <span className="text-sm text-ink-mute font-medium mx-1">{content.unit[lang]}</span>
       </div>
 
@@ -89,13 +89,14 @@ const ProgressCard = memo(({ calories, goal = 2000, onGoalChange }: ProgressCard
       </div>
 
       <p className="text-gray-600 font-semibold text-sm flex items-center gap-2">
-                {remaining.toLocaleString()} {content.remaining[lang]}
+                {remaining.toLocaleString(lang)}{" "}
+                {lang === "ar" ? `${arabicUnit(remaining, CALORIE_UNIT)} متبقية` : `${remaining === 1 ? "calorie" : "calories"} remaining`}
       </p>
 
       {onGoalChange && (
         <div className="mt-4">
           {editing ? (
-            <div className="flex flex-wrap items-center gap-2">
+            <form noValidate onSubmit={(e) => { e.preventDefault(); void save(); }} className="flex flex-wrap items-center gap-2">
               <input
                 type="number"
                 inputMode="numeric"
@@ -107,8 +108,7 @@ const ProgressCard = memo(({ calories, goal = 2000, onGoalChange }: ProgressCard
                 aria-label={content.edit[lang]}
               />
               <button
-                type="button"
-                onClick={save}
+                type="submit"
                 disabled={saving}
                 className="px-3 py-1.5 rounded-lg bg-olive-700 text-white text-sm font-semibold disabled:opacity-50"
               >
@@ -122,7 +122,7 @@ const ProgressCard = memo(({ calories, goal = 2000, onGoalChange }: ProgressCard
                 {content.cancel[lang]}
               </button>
               {error && <p className="w-full text-brick-600 text-xs font-semibold">{error}</p>}
-            </div>
+            </form>
           ) : (
             <button type="button" onClick={startEdit} className="text-sm font-bold text-green-800 underline underline-offset-4">
               {content.edit[lang]}

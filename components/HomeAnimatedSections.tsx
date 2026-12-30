@@ -3,7 +3,7 @@ import SafeImage from "@/components/SafeImage";
 import Reveal from "@/components/Reveal";
 
 // The home page's two content sections: four cards showing where to start, and a
-// short account of how field reports are used. Entrances use <Reveal>.
+// short account of who sees area reports. Entrances use <Reveal>.
 export default function HomeAnimatedSections({ isAr }: { isAr: boolean }) {
   const places = [
     {
@@ -63,8 +63,8 @@ export default function HomeAnimatedSections({ isAr }: { isAr: boolean }) {
           </h2>
           <p className="mt-5 text-lg text-ink-soft leading-relaxed max-w-lg">
             {isAr
-              ? "نجمع ما يصلنا من البلاغات عن الأحياء والمخيمات التي ينقصها الطعام، ثم نستخدمها لنقرر أين تذهب الطرود التالية."
-              : "We collect reports about neighbourhoods and camps that are short of food, then use them to decide where the next parcels go."}
+              ? "أبلغ عن الأحياء والمخيمات التي ينقصها الطعام. يطّلع منظّمو المطابخ على البلاغات ويتابعونها."
+              : "Tell us about neighbourhoods and camps that are short of food. Kitchen organisers can see each report and follow it up."}
           </p>
           <Link href="/report-area" className="text-link mt-6 inline-block">
             {isAr ? "قدّم بلاغاً" : "Send a report"}

@@ -2,6 +2,8 @@
 
 import Link from "@/components/LocaleLink";
 import { useState, useTransition, type FormEvent } from "react";
+import { useLanguage } from "@/context/LanguageContext";
+import { redirectIfSignedOut } from "@/lib/clientSession";
 import { requestAppointmentAction } from "@/app/actions/appointmentActions";
 
 interface Labels {
@@ -20,24 +22,36 @@ export default function BookingForm({
   minDate,
   maxDate,
   maxNote,
+  weekdays,
+  unavailableDay,
   labels,
 }: {
   doctorId: number;
   minDate: string;
   maxDate: string;
   maxNote: number;
+  // Days of the week the doctor works (0 = Sunday), or null when unknown.
+  weekdays: number[] | null;
+  unavailableDay: string;
   labels: Labels;
 }) {
   const [error, setError] = useState<string | null>(null);
   const [sent, setSent] = useState(false);
   const [pending, startTransition] = useTransition();
+  const { lang } = useLanguage();
 
   const submit = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const data = new FormData(e.currentTarget);
     setError(null);
     startTransition(async () => {
-      const result = await requestAppointmentAction(doctorId, String(data.get("date") ?? ""), String(data.get("note") ?? ""));
+      const result = await requestAppointmentAction(doctorId, String(data.get("date") ?? ""), String(data.get("note") ?? "")).catch(() => null);
+      if (!result) {
+        if (!(await redirectIfSignedOut(lang))) {
+          setError(lang === "ar" ? "تعذّر إرسال الطلب. تأكد من الاتصال وحاول مرة أخرى." : "Could not send the request. Check your connection and try again.");
+        }
+        return;
+      }
       if (result.success) setSent(true);
       else setError(result.error);
     });
@@ -57,7 +71,15 @@ export default function BookingForm({
     <form onSubmit={submit} className="surface p-6 space-y-5">
       <div>
         <label htmlFor="date" className="label">{labels.date}</label>
-        <input id="date" name="date" type="date" required min={minDate} max={maxDate} className="field" />
+        <input id="date" name="date" type="date" required min={minDate} max={maxDate} className="field"
+          onChange={(e) => {
+            const value = e.currentTarget.value;
+            const off = weekdays && value && !weekdays.includes(new Date(`${value}T00:00:00Z`).getUTCDay());
+            // The browser then refuses to submit and says why, next to the field.
+            e.currentTarget.setCustomValidity(off ? unavailableDay : "");
+            setError(off ? unavailableDay : null);
+          }}
+        />
       </div>
       <div>
         <label htmlFor="note" className="label">{labels.note}</label>

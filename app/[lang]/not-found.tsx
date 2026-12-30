@@ -1,13 +1,20 @@
 "use client";
 
+import { useEffect } from "react";
 import Link from "@/components/LocaleLink";
 import { LogoMark } from "@/components/Logo";
 import { useLanguage } from "@/context/LanguageContext";
+import { SITE_NAME } from "@/lib/site";
 
 // Any unknown address, or a recipe, tip or doctor that does not exist. The navbar and footer stay on screen.
 export default function NotFound() {
   const { lang } = useLanguage();
   const isAr = lang === "ar";
+
+  // A not-found screen keeps the layout's (home) title, and a client component cannot export metadata.
+  useEffect(() => {
+    document.title = `${isAr ? "الصفحة غير موجودة" : "Page not found"} | ${SITE_NAME}`;
+  }, [isAr]);
 
   const links = [
     { href: "/recipes", label: isAr ? "الوصفات" : "Recipes" },

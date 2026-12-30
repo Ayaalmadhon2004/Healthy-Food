@@ -10,6 +10,15 @@
     "signing_in": "Signing in...",
     "no_account": "Don't have an account?",
     "create_account": "Create an account",
+    "registered": "Your account is ready. Sign in to continue.",
+    "reasons": {
+      "tracker": "Sign in to use the meal tracker.",
+      "dashboard": "Sign in to see your dashboard.",
+      "booking": "Sign in to request an appointment.",
+      "report": "Sign in to report an area.",
+      "support": "Sign in to contact support.",
+      "favorites": "Sign in to keep your saved recipes in your account."
+    },
     "errors": {
       "invalidCredentials": "Invalid email or password.",
       "general_error": "An error occurred. Please try again."
@@ -111,6 +120,8 @@
     "reportsFetchFailed": "Failed to fetch reports",
     "kitchensLoadFailed": "Failed to load kitchens",
     "nameRequired": "Name is required",
+    "kitchenFieldsRequired": "Please fill in today's meal and the distribution time in both languages",
+    "kitchenFieldTooLong": "One of the fields is too long",
     "invalidCapacity": "Invalid capacity",
     "invalidImage": "Photo link must be an https:// link or a path starting with /assets/",
     "kitchenSaveFailed": "Failed to save kitchen",
@@ -142,6 +153,7 @@
     "passwordRequired": "Password is required",
     "nameTooShort": "Name must be at least 2 characters",
     "nameTooLong": "Name is too long",
+    "passwordTooLong": "Password is too long (at most 72 characters; Arabic letters count double).",
     "passwordTooShort": "Password must be at least 8 characters",
     "passwordNeedsUpper": "Password must contain at least one uppercase letter",
     "passwordNeedsNumber": "Password must contain at least one number",
@@ -153,6 +165,10 @@
     "appointmentSaveFailed": "Could not save the appointment",
     "appointmentNotFound": "Appointment not found",
     "appointmentTransition": "That change is not allowed for this appointment",
+    "doctorNotAccepting": "Online booking is not available for this doctor yet, so nobody would receive the request",
+    "appointmentDayUnavailable": "The doctor does not work on that day of the week. Choose one of their days",
+    "appointmentExpired": "That day has already passed, so it can no longer be confirmed",
+    "appointmentFuture": "The visit day has not come yet, so it cannot be marked as done",
     "doctorNotFound": "Doctor not found",
     "userNotFound": "No account with that email",
     "doctorAlreadyLinked": "That account is already linked to another doctor",

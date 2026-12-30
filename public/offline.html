@@ -1,15 +1,98 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" dir="ltr">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Offline</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="robots" content="noindex" />
+  <title>غير متصل · Offline</title>
   <style>
-    body { text-align:center; font-family:sans-serif; margin-top:50px; }
+    body { margin: 0; font-family: system-ui, sans-serif; background: #fbfbf8; color: #15211b; line-height: 1.7; }
+    main { max-width: 30rem; margin: 0 auto; padding: 3rem 1.25rem; display: flex; flex-direction: column; gap: 2rem; }
+    h1 { font-size: 1.5rem; line-height: 1.4; margin: 0 0 .5rem; }
+    h2 { font-size: 1rem; margin: 0 0 .25rem; }
+    p { margin: 0; color: #46554c; }
+    button { min-height: 2.75rem; padding: 0 1.5rem; border: 0; border-radius: 999px; background: #1e5b43; color: #fff; font: inherit; font-weight: 600; cursor: pointer; }
+    ul { list-style: none; margin: 0; padding: 0; }
+    a { display: block; min-height: 2.75rem; padding: .5rem 0; box-sizing: border-box; color: #143d2e; font-weight: 600; border-bottom: 1px solid #e3e8e1; }
+    :focus-visible { outline: 2px solid #1e5b43; outline-offset: 2px; }
   </style>
 </head>
 <body>
-  <h1>You are offline</h1>
-  <p>NutriFlow is not available without internet.</p>
+  <main>
+    <div id="texts">
+      <section lang="ar" dir="rtl">
+        <h1>لا يوجد اتصال بالإنترنت</h1>
+        <p>هذه الصفحة غير محفوظة على جهازك. إذا كانت الحالة طارئة فتوجّه إلى أقرب عيادة أو نقطة طبية.</p>
+      </section>
+      <section lang="en" dir="ltr" style="margin-top: 1.5rem">
+        <h1>You are offline</h1>
+        <p>This page is not saved on your device. In an emergency, go to the nearest clinic or medical point.</p>
+      </section>
+    </div>
+
+    <button type="button" id="retry">إعادة المحاولة · Try again</button>
+
+    <nav id="saved" hidden>
+      <h2><span lang="ar" dir="rtl">صفحات محفوظة (قد تكون قديمة)</span> · <span lang="en">Saved pages (may be out of date)</span></h2>
+      <ul></ul>
+    </nav>
+  </main>
+
+  <script>
+    (function () {
+      // The address bar still shows the page that was asked for: put its language first.
+      var english = /^\/en(\/|$)/.test(location.pathname);
+      var texts = document.getElementById("texts");
+      if (english) {
+        texts.insertBefore(texts.children[1], texts.children[0]);
+        texts.children[0].style.marginTop = "0";
+        texts.children[1].style.marginTop = "1.5rem";
+      }
+
+      document.getElementById("retry").addEventListener("click", function () { location.reload(); });
+      window.addEventListener("online", function () { location.reload(); });
+
+      if (!window.caches) return;
+      // List the pages the service worker has already stored, so there is something to open.
+      var found = new Map();
+      caches.keys()
+        .then(function (names) {
+          return Promise.all(names.map(function (name) {
+            return caches.open(name).then(function (cache) {
+              return cache.keys().then(function (requests) {
+                return Promise.all(requests.map(function (request) {
+                  var url = new URL(request.url);
+                  if (url.origin !== location.origin || url.search || !/^\/(ar|en)(\/|$)/.test(url.pathname)) return null;
+                  return cache.match(request).then(function (response) {
+                    if (!response || !response.ok || !/text\/html/.test(response.headers.get("content-type") || "")) return null;
+                    return response.text().then(function (html) {
+                      var title = new DOMParser().parseFromString(html, "text/html").title;
+                      if (title) found.set(url.pathname, title);
+                    });
+                  });
+                }));
+              });
+            });
+          }));
+        })
+        .then(function () {
+          var mine = english ? "/en" : "/ar";
+          var paths = Array.from(found.keys()).sort(function (a, b) {
+            return (b.indexOf(mine) === 0) - (a.indexOf(mine) === 0) || a.localeCompare(b);
+          }).slice(0, 10);
+          if (!paths.length) return;
+          var list = document.querySelector("#saved ul");
+          paths.forEach(function (path) {
+            var link = document.createElement("a");
+            link.href = path;
+            link.textContent = found.get(path);
+            link.dir = "auto";
+            list.appendChild(document.createElement("li")).appendChild(link);
+          });
+          document.getElementById("saved").hidden = false;
+        })
+        .catch(function () {});
+    })();
+  </script>
 </body>
 </html>

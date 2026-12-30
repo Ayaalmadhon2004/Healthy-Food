@@ -10,11 +10,11 @@ export async function generateMetadata({ params }: LangParams): Promise<Metadata
   return localizedMetadata(await routeLang(params), "/tips", {
     ar: {
       title: "نصائح صحية",
-      description: "نصائح قصيرة وعملية من أطباء وأخصائيي تغذية عن الماء والغذاء والنوم لعائلات غزة.",
+      description: "نصائح قصيرة وعملية عن الماء والغذاء والنوم لعائلات غزة.",
     },
     en: {
       title: "Health tips",
-      description: "Short, practical advice from doctors and dietitians on water, food and sleep for families in Gaza.",
+      description: "Short, practical advice on water, food and sleep for families in Gaza.",
     },
   });
 }
@@ -36,8 +36,8 @@ export default async function TipsPage({ params }: LangParams) {
           </h1>
           <p className="mt-4 text-lg text-ink-soft leading-relaxed">
             {lang === "ar"
-              ? "نصائح قصيرة وعملية من أطباء وأخصائيي تغذية، عن الماء والغذاء والنوم."
-              : "Short, practical advice from doctors and dietitians on water, food, sleep and staying well."}
+              ? "إرشادات عامة قصيرة وعملية عن الماء والغذاء والنوم، ولا تغني عن استشارة الطبيب."
+              : "Short, practical general advice on water, food, sleep and staying well. It does not replace a doctor."}
           </p>
         </header>
 

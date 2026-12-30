@@ -43,11 +43,11 @@ export function UserInitializer() {
 
       if (window.requestIdleCallback) {
         idleCallbackId.current = window.requestIdleCallback(() => {
-          fetchUser();
+          if (!useUserData.getState().user) void fetchUser();
         });
       } else {
         idleCallbackId.current = window.setTimeout(() => {
-          fetchUser();
+          if (!useUserData.getState().user) void fetchUser();
         }, 250);
       }
     };

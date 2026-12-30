@@ -1,13 +1,33 @@
 "use client";
-import { useState } from "react";
+import { Suspense, useEffect } from "react";
+import { useSearchParams } from "next/navigation";
 import RecipeCard from "./RecipeCard";
 import { useLanguage } from "@/context/LanguageContext";
 import type { Localized, Recipe } from "@/lib/types";
 import { arabicCount, RECIPE_NOUN } from "@/lib/countLabel";
+import { rememberRecipeFilter } from "@/lib/recipeFilter";
 
-export default function FilterButtons({ initialRecipes, loading = false }: { initialRecipes: Recipe[]; loading?: boolean }) {
+interface Props {
+  initialRecipes: Recipe[];
+  loading?: boolean;
+}
+
+// The chosen meal lives in the URL (?type=Lunch), so Back and a shared link keep it. useSearchParams
+// needs a Suspense boundary for the page to stay static; the fallback is the full, unfiltered list.
+export default function FilterButtons(props: Props) {
+  return (
+    <Suspense fallback={<FilteredRecipes {...props} type={null} />}>
+      <RecipesFromUrl {...props} />
+    </Suspense>
+  );
+}
+
+function RecipesFromUrl(props: Props) {
+  return <FilteredRecipes {...props} type={useSearchParams().get("type")} />;
+}
+
+function FilteredRecipes({ initialRecipes, loading = false, type }: Props & { type: string | null }) {
   const { lang } = useLanguage();
-  const [filter, setFilter] = useState("All");
 
   const categories: (Localized & { id: string })[] = [
     { id: "All", en: "All", ar: "الكل" },
@@ -16,6 +36,20 @@ export default function FilterButtons({ initialRecipes, loading = false }: { ini
     { id: "Dinner", en: "Dinner", ar: "عشاء" },
     { id: "Snacks", en: "Snacks", ar: "سناك" },
   ];
+
+  const filter = categories.some((c) => c.id === type) ? (type as string) : "All";
+
+  useEffect(() => {
+    rememberRecipeFilter(filter);
+  }, [filter]);
+
+  // replaceState: choosing a filter should not add a step to the Back button.
+  const setFilter = (id: string) => {
+    const url = new URL(window.location.href);
+    if (id === "All") url.searchParams.delete("type");
+    else url.searchParams.set("type", id);
+    window.history.replaceState(null, "", url);
+  };
 
   const filtered =
     filter === "All"

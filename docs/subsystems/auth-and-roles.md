@@ -28,10 +28,16 @@ Sign-in is Supabase Auth with session cookies; the app's own `User` table (same 
 
 ## Routes
 
-- `POST /api/auth/signup`: rate limited (5 per 10 minutes per IP), validates with a Zod schema built from the request's messages (`lib/validations/auth.ts`: name 2-50 chars, password at least 8 with an upper-case letter, a digit and a symbol), rejects a registered email with 409, creates the Supabase user with the service-role client (email pre-confirmed), then inserts the `User` row. A provider error is logged and answered with a localized generic message.
-- `POST /api/auth/login`: rate limited (10 per minute per IP), `signInWithPassword`, then returns the profile and the user's favourite recipes.
+- `POST /api/auth/signup`: rate limited (30 requests, and 5 valid forms, per 10 minutes per IP), validates with a Zod schema built from the request's messages (`lib/validations/auth.ts`: name 2-50 chars, password at least 8 characters and at most 72 bytes, with an upper-case letter, a digit and a symbol), rejects a registered email with 409, creates the Supabase user with the service-role client (email pre-confirmed), then inserts the `User` row. A provider error is logged and answered with a localized generic message.
+- `POST /api/auth/login`: rate limited (10 per minute per IP), `signInWithPassword`, then returns the profile and the user's favourite recipes (`favorites: null` if they could not be read). Both routes refuse a body that is not `application/json`.
 - `POST /api/auth/logout` signs out of Supabase; `GET /api/auth/me` returns `{ user }` or `null`.
 - Rate limiting is explained in [[reports-and-support]].
+
+## Sign-in pages
+
+The proxy adds `?next=<path>` when it sends a visitor to `/login`; `lib/nextPath.ts` accepts only paths inside the site and picks the line that explains why sign-in is needed. Signed-in visitors are sent on (`hooks/useRedirectSignedIn.ts`).
+
+> ⚠️ Sign-out goes through `lib/signOut.ts`. `supabase.auth.signOut()` keeps the session when the request fails, so the session cookies are removed by hand; do not call it alone.
 
 ## Roles
 

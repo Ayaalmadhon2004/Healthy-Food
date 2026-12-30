@@ -4,7 +4,8 @@ import { NextResponse } from "next/server"
 import { getServerMessages } from "@/lib/i18n";
 import { rateLimit, getClientIp } from "@/lib/rateLimit";
 import { createLoginSchema } from "@/lib/validations/auth";
-import { User as UserData } from "@/hooks/useUserData";
+import { formatFavorite } from "@/lib/favorites";
+import type { User as UserData } from "@/hooks/useUserData";
 
 export async function POST(request: Request) {
   const m = await getServerMessages();
@@ -14,6 +15,11 @@ export async function POST(request: Request) {
       { error: m.tooManyAttempts },
       { status: 429, headers: { "Retry-After": String(limited.retryAfter) } }
     );
+  }
+
+  // A form on another site can post text/plain but not JSON: this stops signing visitors into someone else's account.
+  if (!request.headers.get("content-type")?.toLowerCase().startsWith("application/json")) {
+    return NextResponse.json({ error: m.invalidData }, { status: 415 });
   }
 
   try {
@@ -41,12 +47,13 @@ export async function POST(request: Request) {
     }
 
     let userData: UserData | null = null;
-    let formattedFavorites: Record<string, unknown>[] = [];
+    // null = could not be read, so the client keeps what it has instead of emptying it.
+    let formattedFavorites: Record<string, unknown>[] | null = null;
 
     try {
       const user = await prisma.user.findUnique({
         where: { id: authData.user.id },
-        include: { favorites: true }
+        include: { favorites: { orderBy: { createdAt: "asc" } } }
       });
 
       if (user) {
@@ -57,11 +64,7 @@ export async function POST(request: Request) {
           role: user.role as UserData["role"]
         };
         
-        formattedFavorites = user.favorites
-          .map((f: { recipeData: unknown }) => f.recipeData)
-          .filter((data: unknown): data is Record<string, unknown> => 
-            data !== null && typeof data === 'object'
-          );
+        formattedFavorites = user.favorites.map(formatFavorite);
       }
     } catch (prismaError) {
       console.error("Prisma Fetch Error:", prismaError);

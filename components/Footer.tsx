@@ -50,10 +50,10 @@ export default function Footer({ lang }: { lang: Lang }) {
           {columns.map((col) => (
             <div key={col.title.en}>
               <h2 className="text-sm font-semibold text-ink mb-3">{col.title[lang]}</h2>
-              <ul className="space-y-2 text-[0.9375rem]">
+              <ul className="space-y-2 pointer-coarse:space-y-0 text-[0.9375rem]">
                 {col.links.map((l) => (
                   <li key={l.href}>
-                    <Link href={l.href} className="text-ink-soft hover:text-olive-800 hover:underline underline-offset-4">
+                    <Link href={l.href} className="text-ink-soft hover:text-olive-800 hover:underline underline-offset-4 pointer-coarse:inline-flex pointer-coarse:items-center pointer-coarse:min-h-11">
                       {l[lang]}
                     </Link>
                   </li>
