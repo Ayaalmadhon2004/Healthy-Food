@@ -97,7 +97,7 @@ export default async function MyAppointmentsPage({ params }: LangParams) {
               const text = t.message[u.status]?.(asLocalized(u.doctorName)[lang], dateFormat.format(u.visitDate));
               if (!text) return null;
               return (
-                <li key={u.id} className="px-5 py-3 flex items-start justify-between gap-4">
+                <li key={u.id} className="px-5 py-3 flex flex-col items-start gap-1 sm:flex-row sm:justify-between sm:gap-4">
                   <p className={u.read ? "text-ink-soft" : "text-ink font-medium"}>
                     {!u.read && <span className="me-2 inline-block rounded bg-olive-100 px-1.5 py-0.5 text-xs text-olive-900">{t.newBadge}</span>}
                     {text}
@@ -121,28 +121,26 @@ export default async function MyAppointmentsPage({ params }: LangParams) {
         </div>
       ) : (
         <div className="surface relative overflow-x-auto">
-          <table className="w-full border-collapse text-start">
-            <thead className="bg-paper-deep border-b border-line">
-              <tr>
+          <table role="table" className="stack-table w-full border-collapse text-start">
+            <thead role="rowgroup" className="bg-paper-deep border-b border-line">
+              <tr role="row">
                 {[t.doctor, t.date, t.note, t.status].map((h) => (
-                  <th key={h} scope="col" className="px-5 py-3 text-start text-sm font-medium text-ink-mute">{h}</th>
+                  <th key={h} role="columnheader" scope="col" className="px-5 py-3 text-start text-sm font-medium text-ink-mute">{h}</th>
                 ))}
                 <th scope="col" className="px-5 py-3"><span className="sr-only">{t.cancel}</span></th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-line align-top">
+            <tbody role="rowgroup" className="divide-y divide-line align-top">
               {appointments.map((a) => (
-                <tr key={a.id}>
-                  <th scope="row" className="px-5 py-4 text-start font-medium text-ink">
+                <tr key={a.id} role="row">
+                  <th role="rowheader" scope="row" className="px-5 py-4 text-start font-medium text-ink">
                     {asLocalized(a.doctor.name)[lang]}
                     <span className="block text-sm font-normal text-ink-soft">{asLocalized(a.doctor.specialty)[lang]}</span>
                   </th>
-                  <td className="px-5 py-4 text-ink-soft whitespace-nowrap">{dateFormat.format(a.preferredDate)}</td>
-                  <td className="px-5 py-4 text-ink-soft min-w-48 max-w-sm whitespace-pre-line">{a.note ?? "—"}</td>
-                  <td className="px-5 py-4 text-ink">{isExpiredRequest(a.status, a.preferredDate) ? t.expired : t.statuses[isAppointmentStatus(a.status) ? a.status : "PENDING"]}</td>
-                  <td className="px-5 py-4 text-end">
-                    {canPatientCancel(a.status) && !isExpiredRequest(a.status, a.preferredDate) && <CancelButton appointmentId={a.id} label={t.cancel} errorText={t.error} />}
-                  </td>
+                  <td role="cell" data-label={t.date} className="px-5 py-4 text-ink-soft whitespace-nowrap">{dateFormat.format(a.preferredDate)}</td>
+                  <td role="cell" data-label={t.note} className="px-5 py-4 text-ink-soft min-w-48 max-w-sm whitespace-pre-line">{a.note ?? "—"}</td>
+                  <td role="cell" data-label={t.status} className="px-5 py-4 text-ink">{isExpiredRequest(a.status, a.preferredDate) ? t.expired : t.statuses[isAppointmentStatus(a.status) ? a.status : "PENDING"]}</td>
+                  <td role="cell" className="px-5 py-4 text-end">{canPatientCancel(a.status) && !isExpiredRequest(a.status, a.preferredDate) && <CancelButton appointmentId={a.id} label={t.cancel} errorText={t.error} />}</td>
                 </tr>
               ))}
             </tbody>

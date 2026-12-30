@@ -159,24 +159,24 @@ export default function DashboardHome() {
                 <div className="p-10 text-center text-ink-mute">{isAr ? "لا توجد بلاغات حالياً" : "No reports available"}</div>
               ) : (
                 <div className="overflow-x-auto">
-                  <table className="w-full border-collapse">
-                    <thead className="bg-paper-deep border-b border-line">
-                      <tr>
+                  <table role="table" className="stack-table w-full border-collapse">
+                    <thead role="rowgroup" className="bg-paper-deep border-b border-line">
+                      <tr role="row">
                         <th className="px-5 py-3 text-start text-sm font-medium text-ink-mute">{isAr ? "المنطقة" : "Area"}</th>
                         <th className="px-5 py-3 text-start text-sm font-medium text-ink-mute">{isAr ? "الوصف" : "Description"}</th>
                         <th className="px-5 py-3 text-start text-sm font-medium text-ink-mute">{isAr ? "الحالة" : "Status"}</th>
-                        <td className="p-3"></td>
+                        <td role="cell" className="p-3"></td>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-line">
+                    <tbody role="rowgroup" className="divide-y divide-line">
                       {reports.map((report) => (
-                        <tr key={report.id} className="hover:bg-paper transition-colors">
-                          <td className="px-5 py-4 font-medium text-ink min-w-32 max-w-56 [overflow-wrap:anywhere]">{report.areaName}</td>
-                          <td className="px-5 py-4 text-ink-soft max-w-xs truncate">{report.description}</td>
-                          <td className="px-5 py-4">
+                        <tr key={report.id} role="row" className="hover:bg-paper transition-colors">
+                          <td role="cell" className="px-5 py-4 font-medium text-ink min-w-32 max-w-56 [overflow-wrap:anywhere]">{report.areaName}</td>
+                          <td role="cell" className="px-5 py-4 text-ink-soft md:max-w-xs md:truncate [overflow-wrap:anywhere]" dir="auto">{report.description}</td>
+                          <td role="cell" className="px-5 py-4">
                             <span className="text-sm font-medium text-clay-700">{reportStatusLabel(report.status, isAr)}</span>
                           </td>
-                          <td className="px-5 py-4 text-end">
+                          <td role="cell" className="hidden md:table-cell px-5 py-4 text-end">
                             <ArrowRight size={18} strokeWidth={1.75} className={`text-ink-mute ${isAr ? "rotate-180" : ""}`} aria-hidden="true" />
                           </td>
                         </tr>

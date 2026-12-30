@@ -30,7 +30,7 @@ const URGENT_LABELS: Record<Lang, { call: string; doctors: string }> = {
 function UrgentActions({ text, lang }: { text: string; lang: Lang }) {
   const labels = URGENT_LABELS[lang];
   return (
-    <div className="mt-3 flex flex-wrap gap-2">
+    <div className="mb-3 flex flex-wrap gap-2">
       {PHONE_NUMBERS.filter((n) => text.includes(n)).map((n) => (
         <a key={n} href={`tel:${n}`} className="btn btn-primary text-sm min-h-11">
           <Phone size={15} strokeWidth={1.75} aria-hidden="true" />
@@ -124,6 +124,9 @@ export default function MessageBubble({ message, t, lang, canRetry, onRetry }: P
           </p>
         )}
 
+        {/* Above the text, so the call button is on screen without scrolling on a small phone. */}
+        {emergency && message.content && <UrgentActions text={message.content} lang={lang} />}
+
         {message.content ? (
           <div dir={contentLang === "ar" ? "rtl" : "ltr"} lang={contentLang}>
             <AnswerBody
@@ -146,7 +149,6 @@ export default function MessageBubble({ message, t, lang, canRetry, onRetry }: P
           )
         )}
 
-        {emergency && message.content && <UrgentActions text={message.content} lang={lang} />}
         {message.status === "stopped" && <p className="mt-2 text-sm text-ink-mute">{t.stopped}</p>}
         {message.status === "error" && <ErrorNotice message={message} t={t} lang={lang} onRetry={canRetry ? onRetry : () => undefined} />}
         {message.status !== "error" && <SourceList citations={message.citations} anchor={anchor} t={t} lang={lang} cited={streaming ? new Set() : citedNumbers(message.content)} />}
