@@ -23,7 +23,7 @@ npm run benchmark -- --dry-run                   # prints only
 
 ## 2027-01-01 - Baseline before any behaviour change
 
-Code 8da01e3, provider extractive, 72 questions.
+Code 18ae7a9, provider extractive, 72 questions.
 **Required categories FAILED:** 16 question(s) of allergy_ingredients.
 
 | Category | Arabic | English | Total | Score |
