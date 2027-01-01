@@ -10,7 +10,7 @@ sources:
   - code: lib/rag/chat.ts
   - code: components/assistant/FeedbackButtons.tsx
   - code: tests/assistant-logging.test.js
-verified_at: 15e0b5e
+verified_at: 79823e9
 ---
 
 # Assistant logs and feedback
