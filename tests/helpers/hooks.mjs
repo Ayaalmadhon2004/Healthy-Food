@@ -8,13 +8,11 @@ const STUBS = {
   "next/cache": stub("next-cache.mjs"),
   "next/headers": stub("next-headers.mjs"),
   "next/navigation": stub("next-navigation.mjs"),
+  "next/server": stub("next-server.mjs"),
   "@/lib/supabase/server": stub("supabase-server.mjs"),
 };
 
 export function resolve(specifier, context, nextResolve) {
-  // Route handlers import "next/server"; plain Node needs the file name.
-  if (specifier === "next/server") return nextResolve("next/server.js", context);
-
   if (STUBS[specifier]) return { url: STUBS[specifier], shortCircuit: true };
 
   if (specifier.startsWith("@/")) {

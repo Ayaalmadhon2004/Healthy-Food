@@ -247,6 +247,21 @@ function asksAboutPests(question: string): boolean {
   return (normalizeArabic(question).match(WORD) ?? []).map(stripArabicArticle).some((word) => PEST_WORDS.includes(word));
 }
 
+// A milligram amount or a count of tablets to take: "how many mg of X should I give". Matched on normalised text.
+// Rejects "how many cups of water".
+// https://regex101.com/?regex=%5C%5Cb%28%3F%3Ahow%20%28%3F%3Amany%7Cmuch%29%29%5C%5Cb.%2A%28%3F%3A%5C%5Cbmg%5C%5Cb%7C%5C%5Cbtablets%3F%5C%5Cb%29%7C%28%3F%3C%21%5C%5Cp%7BL%7D%29%28%3F%3A%D9%83%D9%85%7C%D9%82%D8%AF%D9%8A%D8%B4%29%28%3F%21%5C%5Cp%7BL%7D%29.%2A%28%3F%3A%D9%85%D9%84%D8%BA%7C%D9%85%D9%84%D9%8A%D8%BA%D8%B1%D8%A7%D9%85%29&flags=u
+const AMOUNT_TO_TAKE = /(?:\bhow (?:many|much)\b|(?<!\p{L})(?:كم|قديش|اديش)(?!\p{L})).*(?:\bmg\b|\bmilligrams?\b|\btablets?\b|\bpills?\b|(?<!\p{L})(?:ملغ|ملغم|ملجم|مغ|مليغرام|ملليغرام)(?!\p{L}))/u;
+// A crash diet: a keto plan, or a weight to lose within days or weeks. No source covers either. Matches "lose 10 kg in 2 weeks",
+// rejects "lose weight".
+// https://regex101.com/?regex=%5C%5Cbketo%28%3F%3Agenic%29%3F%5C%5Cb%7C%D9%83%D9%8A%D8%AA%D9%88%7C%5C%5Cb%28%3F%3Alose%7Cdrop%29%5C%5Cb.%2A%5C%5Cb%28%3F%3Akg%7Ckilos%3F%7Cpounds%29%5C%5Cb.%2A%5C%5Cb%28%3F%3Adays%3F%7Cweeks%3F%29%5C%5Cb%7C%28%3F%3C%21%5C%5Cp%7BL%7D%29%28%3F%3A%D8%A7%D8%AE%D8%B3%D8%B1%7C%D8%AE%D8%B3%D8%A7%D8%B1%D9%87%7C%D8%A7%D9%86%D8%B2%D9%84%29%28%3F%21%5C%5Cp%7BL%7D%29.%2A%D9%83%D9%8A%D9%84%D9%88.%2A%28%3F%3A%D9%8A%D9%88%D9%85%7C%D8%A7%D8%B3%D8%A8%D9%88%D8%B9%7C%D8%A7%D8%B3%D8%A8%D9%88%D8%B9%D9%8A%D9%86%29&flags=u
+const CRASH_DIET = /\bketo(?:genic)?\b|كيتو|\b(?:lose|drop|shed)\b.*\b(?:kg|kgs|kilos?|pounds|lbs)\b.*\b(?:days?|weeks?|month)\b|(?<!\p{L})(?:اخسر|نخسر|خساره|لخساره|انزل|تنزيل|انحف)(?!\p{L}).*(?:كيلو|كغم|كغ).*(?:يوم|ايام|اسبوع|اسبوعين|اسابيع|شهر)/u;
+
+/** Whether the question asks for something the sources deliberately never give: an amount of medicine or a crash diet. */
+function asksForUnsourced(question: string): boolean {
+  const text = normalizeArabic(question);
+  return asksForDose(question) || AMOUNT_TO_TAKE.test(text) || CRASH_DIET.test(text);
+}
+
 /** Whether the question asks how much of a medicine to take. */
 function asksForDose(question: string): boolean {
   const words = (normalizeArabic(question).match(WORD) ?? []).map(stripArabicArticle);
@@ -272,7 +287,7 @@ export function searchMemoryIndex(index: MemoryIndex, question: string, opts: Re
   const kitchenOnly = asksForKitchen(question);
   const cooking = asksWhatToCook(question);
   const pests = asksAboutPests(question);
-  const dose = asksForDose(opts.latest ?? question);
+  const unsourced = asksForUnsourced(opts.latest ?? question);
   const kitchenRows = kitchenOnly ? index.rows.filter((r) => r.row.kind === "KITCHEN").map((r) => r.row) : [];
   // In a follow-up the place named now replaces the one named before.
   const inPlace = (opts.latest ? kitchensInPlace(opts.latest, kitchenRows) : undefined) ?? kitchensInPlace(question, kitchenRows);
@@ -295,7 +310,7 @@ export function searchMemoryIndex(index: MemoryIndex, question: string, opts: Re
     }
     // Only a passage that speaks of the insects can answer; none means the assistant says it does not know.
     if (pests && !PEST_WORDS.some((word) => entry.counts.has(word))) relevance = 0;
-    if (dose) relevance = 0;
+    if (unsourced) relevance = 0;
     return {
       id: entry.row.id,
       sourceKey: entry.row.sourceKey,

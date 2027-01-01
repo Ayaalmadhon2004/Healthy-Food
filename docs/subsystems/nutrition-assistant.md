@@ -2,7 +2,7 @@
 title: Nutrition assistant (RAG)
 type: subsystem
 created: 2026-11-04
-updated: 2026-12-30
+updated: 2027-01-01
 sources:
   - code: lib/rag/chat.ts
   - code: lib/rag/safety.ts
@@ -15,6 +15,7 @@ sources:
   - code: components/assistant/types.ts
   - code: lib/rag/extractive.ts
   - code: lib/rag/kitchens.ts
+  - code: lib/rag/recipeQuestions.ts
   - code: tests/rag-live-answers.test.js
   - code: tests/rag-infant-feeding.test.js
   - code: tests/rag-safety-gaps.test.js
@@ -34,6 +35,7 @@ sources:
   - code: lib/rag/store.ts
   - code: app/api/chat/route.ts
   - code: scripts/ingest-knowledge.ts
+  - code: lib/rag/sync.ts
   - code: data/knowledge
   - code: prisma/rag-setup.sql
   - code: .github/workflows/ci.yml
@@ -81,17 +83,27 @@ user or IP, then `runChat` (`lib/rag/chat.ts`) does, in order:
    - out-of-scope or injection, then greeting or thanks.
    A short follow-up is also judged together with the previous question when only the two describe the danger
    (`joinedFollowUp`).
-2. **Retrieve** (`lib/rag/retrieve.ts`): by default (`RAG_RETRIEVER` unset) an in-memory index (`lib/rag/memoryIndex.ts`)
+2. **Recipe facts** (`lib/rag/recipeQuestions.ts`): calorie, protein, carbs, fat, fiber, nutritional-value and allergy
+   questions are answered from the `FoodRecipe` rows, read at question time, with no retrieval and no model call, whatever
+   the provider. The recipe is found by its titles and a reviewed alias table (`ALIASES`), forgiving one typo; the
+   citation is the recipe (its id is the `FoodRecipe` id). A word several recipes share (حمص, عدس, rice, soup) or a food
+   the named recipe does not have ("chicken maqluba") gets no number, only the names that may be meant. A figure asked
+   about a dish the app does not have is declined. An allergy question gets "I do not know", the whole ingredient list and
+   the danger signs: there is no allergen field, so nothing is ever called free of an allergen or safe. Questions about a
+   person's needs ("how much protein do I need") go on to the search. A follow-up that names no food keeps the recipe of
+   the previous question.
+   An allergy or celiac warning from the fixed guidance comes first, followed by the named recipe's ingredient list.
+3. **Retrieve** (`lib/rag/retrieve.ts`): by default (`RAG_RETRIEVER` unset) an in-memory index (`lib/rag/memoryIndex.ts`)
    scores every passage with BM25 plus hashed character n-gram similarity (`lib/rag/ngram.ts`); no model, no pgvector.
    `RAG_RETRIEVER=pgvector` switches to the database-side hybrid search (e5 vectors plus Postgres full-text, merged by
    rank fusion in `lib/rag/fusion.ts`). Passages below `MIN_RELEVANCE` are dropped either way.
    A short request for general guidance that names no topic ("nutrition tips for people in Gaza",
    `isOverviewRequest` in `lib/rag/overview.ts`) is searched once per core topic (`OVERVIEW_TOPICS`) and answered with
    the best passage of each (at most `OVERVIEW_MAX_POINTS`, nine), one cited point per passage under `server.chat.overviewIntro`.
-3. **Symptoms.** A message reporting a person's symptoms (`reportedSymptoms`) keeps only passages that speak of them and
+4. **Symptoms.** A message reporting a person's symptoms (`reportedSymptoms`) keeps only passages that speak of them and
    opens with a line saying when to get urgent help.
-4. **No passages left** means a fixed "no reliable information" reply, with no model call.
-5. **Answer** from exactly those passages, streamed as SSE events (`meta`, `delta`, `done` or `error`). The key-less
+5. **No passages left** means a fixed "no reliable information" reply, with no model call.
+6. **Answer** from exactly those passages, streamed as SSE events (`meta`, `delta`, `done` or `error`). The key-less
    generator (`lib/rag/extractive.ts`) picks sentences by the typed words plus their synonyms, ignores filler words, and
    does not open with a sentence that continues another ("After ...", "بعد ..."). An answer naming fava beans gets a
    G6PD warning.
@@ -100,6 +112,30 @@ The chat page keeps the conversation in `sessionStorage` (`components/assistant/
 for the phone numbers in an emergency reply (`MessageBubble.tsx`), and lists only the cited sources with a plain note
 when a page was known only through a search summary (`SourceList.tsx`, `answerFormat.ts`).
 
+## Model budget and output check
+
+These apply to Gemini and Claude only (`lib/rag/providers.ts`).
+
+- **Budget** (`lib/rag/budget.ts`): daily calls per user or IP and for the site, then the key-less answer
+  (see "Daily model budget" in [[assistant-setup]]).
+- **Output check** (`lib/rag/outputCheck.ts`): the answer is released one whole sentence or line at a time. A sentence
+  that tells someone to stop a medicine or do without a doctor, gives a medicine dose, or calls a food free of an
+  allergen or safe for an allergy is withheld with everything after it, the model call is cancelled and
+  `server.chat.unsafeAnswer` is shown. Chlorine and water amounts are allowed.
+
+> ⚠️ The output check is phrase patterns in English and Arabic. It catches plain wordings and will miss others, for
+> example advice spread over two sentences. It can also withhold a harmless sentence. It has not been run on real
+> model output. After changing it, run `tests/rag-output-check.test.js`, which passes every curated document, seeded
+> passage, fixed message and evaluation answer through it, and add each new failure there.
+
+> ⚠️ `rate_limits` holds windows of different lengths. Cleanup in `lib/rateLimit.ts` keeps rows for at least 24 hours,
+> otherwise a 10-minute limiter would delete the daily counters. A longer window needs a longer retention.
+
+## Logs and feedback
+
+Each request has an ID (`X-Request-Id`) and writes one record per stage; completed replies take a thumbs up or down.
+No request text is ever logged. See [[assistant-logs]].
+
 ## Knowledge base
 
 - Table `knowledge_chunks` (`KnowledgeChunk` in `prisma/schema.prisma`), pgvector column set up by
@@ -107,6 +143,8 @@ when a page was known only through a search summary (`SourceList.tsx`, `answerFo
 - `npm run ingest` (`scripts/ingest-knowledge.ts`) rebuilds chunks from the database plus
   `data/knowledge/*.json`. See `docs/knowledge-base.md` for how documents are added and how the current
   batch was gathered.
+- Kitchen changes made in the app update their chunks after the save; a nightly cron reconciles everything else
+  (`lib/rag/sync.ts`). See "Keeping chunks up to date" in [[knowledge-base]].
 - Default retrieval needs no embeddings. In `pgvector` mode embeddings are local (`lib/rag/embed.ts`, multilingual-e5-small);
   if the model cannot load, search degrades to full-text only. `npm run ingest` skips embedding in the default mode.
 
@@ -140,6 +178,14 @@ when a page was known only through a search summary (`SourceList.tsx`, `answerFo
 
 > ⚠️ "دم" also means blood pressure and anaemia, and beetroot colours stool: `NOT_BLOOD` in `lib/rag/safety.ts` removes
 > those before the blood-in-stool match.
+
+> ⚠️ Recipe facts: a new recipe is found only by its own titles until its common spellings are added to `ALIASES`
+> (`lib/rag/recipeQuestions.ts`), and a new shared word needs a line in `UNSPECIFIC`. The words that ask for a figure or
+> name an allergy are lists too, so a new wording can still fall through to the search. The database has no serving size,
+> so figures are given as recorded, not "per plate".
+
+> ⚠️ Medicine amounts (`how many mg`) and crash diets (keto, kilos in days) retrieve nothing (`asksForUnsourced` in
+> `lib/rag/memoryIndex.ts`, in-memory retriever only).
 
 > ⚠️ Fever medicine has its own guard and synonym rule: "حرارة" is also food temperature, and without them the answer
 > quoted how long cooked food may stay out.
@@ -275,7 +321,7 @@ when a page was known only through a search summary (`SourceList.tsx`, `answerFo
 > `components/assistant/sseParser.ts`, or the chat client silently drops the reply. The mode union is declared twice
 > (`lib/rag/types.ts`, `components/assistant/types.ts`); `components/assistant/MessageBubble.tsx` decides how it looks.
 
-> ⚠️ The retrieval-failure log (`describeFailure` in `lib/rag/chat.ts`) prints only error names, kinds and short
+> ⚠️ The retrieval-failure log (`describeFailure` in `lib/describeFailure.ts`) prints only error names, kinds and short
 > codes, never messages or the question. With the `pg` driver adapter the Postgres code is not in `meta.code` but in
 > `meta.driverAdapterError.cause.originalCode`, and an unreachable server has only `cause.kind`. See [[assistant-setup]].
 

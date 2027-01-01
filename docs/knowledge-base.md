@@ -2,9 +2,13 @@
 title: Knowledge base: adding and verifying documents
 type: operation
 created: 2026-11-04
-updated: 2026-12-29
+updated: 2027-01-01
 sources:
   - code: scripts/ingest-knowledge.ts
+  - code: lib/rag/sync.ts
+  - code: lib/rag/syncAfterSave.ts
+  - code: app/api/cron/sync-knowledge/route.ts
+  - code: vercel.json
   - code: lib/rag/chunking.ts
   - code: tests/rag-chunking.test.js
   - code: data/knowledge
@@ -36,7 +40,21 @@ npm run ingest                # build chunks and upsert (needs DATABASE_URL). Wi
 npm run ingest -- --dry-run --dir path/to/other/folder
 ```
 
-Ingestion upserts by `sourceKey`, then deletes stored chunks that this run no longer produced, only for the kinds that produced chunks (a deleted recipe or a renamed document id is removed; a kind with no rows at all is left as it was). In `pgvector` mode, if the embedder is unavailable, chunks are still stored (without a vector) and found by full-text search only; run `npm run ingest` again later to add vectors.
+Ingestion runs `reconcileKnowledge` (`lib/rag/sync.ts`): per kind, it upserts by `sourceKey`, then deletes stored chunks that this run no longer produced (a deleted recipe or a renamed document id is removed). In `pgvector` mode, if the embedder is unavailable, chunks are still stored (without a vector when the text changed) and found by full-text search only; run `npm run ingest` again later to add vectors.
+
+## Keeping chunks up to date
+
+| Change | What updates the chunks |
+| --- | --- |
+| Kitchen added, edited or deleted in the app | The server action, right after the response is sent (`lib/rag/syncAfterSave.ts`). A failure is logged and does not affect the save |
+| Recipe or tip edited in the database, kitchen edited outside the app, curated document changed, a missed kitchen update | The nightly job, or `npm run ingest` |
+
+The nightly job is `GET /api/cron/sync-knowledge`, scheduled in `vercel.json` at 01:37 UTC. It needs `CRON_SECRET` (see [[environment-variables]]) and does the same reconcile as `npm run ingest`, except that it only embeds chunks that are new, changed or without a vector. It answers 500 and lists the kind under `failed` when a source could not be synced. The curated files ship with the function through `outputFileTracingIncludes` in `next.config.ts`.
+
+- **Delay:** the default retriever keeps its index in memory for 5 minutes per server instance (`lib/rag/retrieve.ts`), so an answer can use the old text for up to 5 minutes after a sync. `pgvector` mode reads the table on every question.
+- **Nothing is wiped by a bad source:** a kind whose rows or files cannot be read (including one invalid curated file) is left as it is, and a kind that yields no chunks at all deletes nothing. So if the LAST recipe or tip is deleted in the database, or every curated document is removed, delete its chunks by hand (`DELETE FROM knowledge_chunks WHERE kind = 'TIP';`). A kitchen deleted in the app is removed even when it was the last one.
+- **Vectors (`pgvector` only):** the after-save update never loads the model, so a changed kitchen is found by full-text search until the nightly job or `npm run ingest` embeds it. Unchanged text keeps its vector. Whether the model runs inside a Vercel function is not verified; if it does not, run `npm run ingest` from a machine that has it.
+- Two syncs that overlap can leave an older text behind; the next nightly run corrects it.
 
 ## Chunking
 
@@ -48,9 +66,9 @@ Recipe text is written as one fact per line, each a full sentence, because the e
 
 ### Kitchens: what is embedded and what is not
 
-Kitchen rows change every day. The chunk keeps the stable facts (name, region, location, distribution time, access information) and the contact phone number, because the phone number is the reason someone looks for a kitchen. It does NOT embed today's meal or the capacity: a stored chunk is only refreshed when `npm run ingest` runs, so it would answer with food that is no longer served or places that are gone, which is worse than no answer. Instead the last line of every kitchen chunk (localized) says that today's menu and remaining places are on the Kitchens page of the app (shown in the menu as "Gaza Kitchen"). `KitchenRow` still accepts `capacity` and `todaysMeal` so the Prisma row can be passed as is; they are ignored.
+Kitchen rows change every day. The chunk keeps the stable facts (name, region, location, distribution time, access information) and the contact phone number, because the phone number is the reason someone looks for a kitchen. It does NOT embed today's meal or the capacity: a stored chunk can lag behind (a missed sync, an edit made directly in the database, the 5 minute cache), so it would answer with food that is no longer served or places that are gone, which is worse than no answer. Instead the last line of every kitchen chunk (localized) says that today's menu and remaining places are on the Kitchens page of the app (shown in the menu as "Gaza Kitchen"). `KitchenRow` still accepts `capacity` and `todaysMeal` so the Prisma row can be passed as is; they are ignored.
 
-> ⚠️ Do not add `todaysMeal` or `capacity` back to the kitchen chunk. A test (`tests/rag-chunking.test.js`) fails if the chunk changes when only those fields change. The phone number can also go stale: re-run ingestion after editing a kitchen's contact.
+> ⚠️ Do not add `todaysMeal` or `capacity` back to the kitchen chunk. A test (`tests/rag-chunking.test.js`) fails if the chunk changes when only those fields change. The phone number is refreshed when the kitchen is saved in the app; after an edit made directly in the database it stays old until the nightly job.
 
 ## Add a curated document
 
@@ -72,7 +90,7 @@ Rules: `id` is a unique lowercase slug and is the stable key, do not rename it. 
 
 ### Write a summary (optional field, expected for every document)
 
-The "general tips" overview (`lib/rag/overview.ts`, `buildOverviewAnswer`) shows ONE sentence per topic: the first sentence of the best passage. For a document that opens with a description (for example how MUAC is measured) that sentence is not advice. `summary` fixes this without any schema change: `chunkDocument` writes it as the line right after the title of the document's FIRST chunk (per language), so `sentencesOf(chunk)[0]` returns it. Later chunks of a long document do not repeat it, and it is an extra header line that is not counted in `MAX_CHUNK_CHARS`. Existing rows are only updated when `npm run ingest` is run again.
+The "general tips" overview (`lib/rag/overview.ts`, `buildOverviewAnswer`) shows ONE sentence per topic: the first sentence of the best passage. For a document that opens with a description (for example how MUAC is measured) that sentence is not advice. `summary` fixes this without any schema change: `chunkDocument` writes it as the line right after the title of the document's FIRST chunk (per language), so `sentencesOf(chunk)[0]` returns it. Later chunks of a long document do not repeat it, and it is an extra header line that is not counted in `MAX_CHUNK_CHARS`. Existing rows are updated by the nightly job or `npm run ingest`.
 
 Rules (checked by `validateCuratedDocument` and `tests/rag-contracts.test.js`):
 

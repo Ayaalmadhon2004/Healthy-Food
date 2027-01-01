@@ -1,13 +1,11 @@
 import { prisma } from "@/lib/prisma";
 import { NextResponse } from "next/server";
 import { getServerMessages } from "@/lib/i18n";
+import { isCronRequest } from "@/lib/cron";
 
 export async function GET(request: Request) {
   const m = await getServerMessages();
-  // Require the shared secret (Vercel Cron sends it as a Bearer token).
-  // Without CRON_SECRET the endpoint is only reachable outside production.
-  const secret = process.env.CRON_SECRET;
-  if (secret ? request.headers.get("authorization") !== `Bearer ${secret}` : process.env.NODE_ENV === "production") {
+  if (!isCronRequest(request)) {
     return NextResponse.json({ status: "Error", message: m.cronUnauthorized }, { status: 401 });
   }
 

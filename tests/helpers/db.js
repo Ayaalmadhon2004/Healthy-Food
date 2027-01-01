@@ -79,6 +79,10 @@ export function resetRevalidated() {
   globalThis.__revalidated.length = 0;
 }
 
+export async function runAfterTasks() {
+  await Promise.all((globalThis.__afterTasks?.splice(0) ?? []).map((task) => task()));
+}
+
 export function silenceConsoleError(t) {
   t.mock.method(console, "error", () => {});
 }
@@ -94,6 +98,7 @@ export async function cleanup() {
   await prisma.areaReport.deleteMany({ where: { userId: { in: users } } });
   await prisma.mealOrder.deleteMany({ where: { OR: [{ userId: { in: users } }, { kitchenId: { in: kitchens } }] } });
   await prisma.kitchen.deleteMany({ where: { id: { in: kitchens } } });
+  for (const id of kitchens) await prisma.$executeRaw`DELETE FROM knowledge_chunks WHERE "sourceKey" LIKE ${`kitchen:${id}:%`}`;
   await prisma.user.deleteMany({ where: { id: { in: users } } });
   await prisma.$disconnect();
 }

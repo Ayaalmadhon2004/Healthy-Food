@@ -102,6 +102,13 @@
       "blood_in_stool": "Blood in stool: see a doctor",
       "infant_feeding": "Feeding a baby under 6 months"
     },
+    "feedback": {
+      "question": "Was this answer helpful?",
+      "up": "Yes, helpful",
+      "down": "No, not helpful",
+      "thanks": "Thank you for your feedback.",
+      "failed": "Your feedback was not sent. Please try again."
+    },
     "retry": "Try again",
     "errors": {
       "rate_limited": "You have asked many questions in a short time. Please wait {time} before asking again.",
@@ -146,6 +153,7 @@
     "recipeNotFound": "Recipe not found",
     "favoritesUpdateFailed": "Failed to update favorites",
     "cronUnauthorized": "Unauthorized",
+    "cronSyncFailed": "The knowledge sync did not finish",
     "cronWakeFailed": "Failed to wake up DB",
     "emailRequired": "Email is required",
     "emailInvalidAddress": "Please enter a valid email address",
@@ -189,7 +197,26 @@
       "invalidRequest": "The question could not be read. Please write a shorter question and try again.",
       "refusal": "I cannot answer this. Please ask a doctor or a nutrition worker.",
       "truncated": "The answer was cut short. Ask me to continue or to be more specific.",
-      "disclaimer": "This is general information, not medical advice. For a health problem, ask a doctor."
+      "unsafeAnswer": "I have left out the rest of this answer because it may not be safe. Do not stop or change a medicine, and do not take a dose, on the word of this assistant. I cannot confirm that any food is safe for an allergy. Ask a doctor, a pharmacist or the nearest medical point.",
+      "disclaimer": "This is general information, not medical advice. For a health problem, ask a doctor.",
+      "recipeCalories": "Calories",
+      "recipeProtein": "Protein",
+      "recipeCarbs": "Carbs",
+      "recipeFat": "Fat",
+      "recipeFiber": "Fiber",
+      "recipeNotRecorded": "not recorded in the app",
+      "recipeSource": "These figures are the ones recorded in the app for this recipe.",
+      "recipeWhich": "I am not sure which recipe you mean, so I will not guess a number. Recipes in the app that may be it: {titles}. Please write the recipe's name.",
+      "recipeAskName": "Which recipe do you mean? Write its name and I will give you the figures recorded in the app.",
+      "recipeNotFound": "I only have calorie and nutrition figures for the recipes in the app, and I could not find this dish among them, so I would rather not guess.",
+      "recipeAllergyUnknown": "I do not know whether this contains any allergen, and I cannot confirm that it is safe: the app does not record allergen information.",
+      "recipeIngredients": "All the ingredients of {title}, as recorded in the app:",
+      "recipeNoIngredients": "The app has no ingredient list for {title}.",
+      "recipeAllergyCheck": "Ready-made items (such as bread, sauces, pastes or broth) may hold things that are not written here. Check their labels or ask whoever made them, and ask a doctor about the allergy.",
+      "recipeAllergyWhich": "Which recipe do you mean: {titles}? Write its name and I will show its full ingredient list.",
+      "recipeAllergyNoRecipe": "Write the name of a recipe in the app and I will show its full ingredient list. For any other food, ask whoever made it what is in it, and ask a doctor.",
+      "recipeAllergyUrgent": "If there is swelling of the lips, face or tongue, or trouble breathing, go to the nearest medical point now.",
+      "recipeCaution": "Caution:"
     }
   }
 }

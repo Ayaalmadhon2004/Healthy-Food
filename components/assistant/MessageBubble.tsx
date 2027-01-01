@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { AlertTriangle, Info, Phone, RotateCcw } from "lucide-react";
 import AnswerBody from "./AnswerBody";
+import FeedbackButtons from "./FeedbackButtons";
 import SourceList from "./SourceList";
 import { citedNumbers } from "./answerFormat";
 import { detectLang } from "@/lib/rag/language";
@@ -152,6 +153,9 @@ export default function MessageBubble({ message, t, lang, canRetry, onRetry }: P
         {message.status === "stopped" && <p className="mt-2 text-sm text-ink-mute">{t.stopped}</p>}
         {message.status === "error" && <ErrorNotice message={message} t={t} lang={lang} onRetry={canRetry ? onRetry : () => undefined} />}
         {message.status !== "error" && <SourceList citations={message.citations} anchor={anchor} t={t} lang={lang} cited={streaming ? new Set() : citedNumbers(message.content)} />}
+        {message.status === "done" && message.requestId && mode !== "greeting" && (
+          <FeedbackButtons requestId={message.requestId} mode={mode} t={t} />
+        )}
       </article>
     </div>
   );

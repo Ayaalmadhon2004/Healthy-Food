@@ -14,6 +14,7 @@ type FetchLike = (url: string, init: RequestInit) => Promise<Response>;
 
 interface GeminiChunk {
   candidates?: { content?: { parts?: { text?: string }[] }; finishReason?: string }[];
+  usageMetadata?: { promptTokenCount?: number; candidatesTokenCount?: number; thoughtsTokenCount?: number };
 }
 
 /** Plain text of a message whose content is a string or a list of blocks. */
@@ -36,6 +37,7 @@ export function createGeminiGenerator(fetchImpl: FetchLike = fetch, env: NodeJS.
   return async function* generateWithGemini(input: GenerateInput) {
     const apiKey = env.GEMINI_API_KEY;
     if (!apiKey) {
+      input.report?.({ error: "no API key" });
       yield { type: "error", code: "unavailable" } as const;
       return;
     }
@@ -55,6 +57,7 @@ export function createGeminiGenerator(fetchImpl: FetchLike = fetch, env: NodeJS.
       });
       if (response.status !== HTTP_OK || !response.body) {
         console.error("chat: gemini request failed with status", response.status);
+        input.report?.({ error: `HTTP ${response.status}` });
         yield { type: "error", code: "unavailable" } as const;
         return;
       }
@@ -69,6 +72,12 @@ export function createGeminiGenerator(fetchImpl: FetchLike = fetch, env: NodeJS.
         buffer = lines.pop() ?? "";
         for (const line of lines) {
           const chunk = parseGeminiLine(line);
+          const usage = chunk?.usageMetadata;
+          if (usage) {
+            // Reasoning tokens are part of what the model produced.
+            const output = (usage.candidatesTokenCount ?? 0) + (usage.thoughtsTokenCount ?? 0);
+            input.report?.({ inputTokens: usage.promptTokenCount, outputTokens: output });
+          }
           const candidate = chunk?.candidates?.[0];
           const text = candidate?.content?.parts?.map((p) => p.text ?? "").join("") ?? "";
           if (text) yield { type: "delta", text } as const;
@@ -80,6 +89,7 @@ export function createGeminiGenerator(fetchImpl: FetchLike = fetch, env: NodeJS.
     } catch (error) {
       if (input.signal?.aborted) return;
       console.error("chat: gemini failed:", error instanceof Error ? error.name : typeof error);
+      input.report?.({ error: error instanceof Error ? error.name : typeof error });
       yield { type: "error", code: "unavailable" } as const;
     }
   };

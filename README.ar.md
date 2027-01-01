@@ -71,7 +71,7 @@ UPDATE "User" SET role = 'ADMIN' WHERE email = 'you@example.com';  -- or 'ORG'
 
 بعدها يربط المدير ملف الطبيب بحسابه من **لوحة التحكم ← حسابات الأطباء**.
 
-بدون آخر خطوتين يعمل كل شيء ما عدا المساعد: يرد على التحية لكن يجيب عن الأسئلة الحقيقية بـ«غير متاح الآن». إن حدث ذلك فراجع جدول حل المشاكل في [docs/assistant-setup.md](docs/assistant-setup.md): سطر سجل الخادم `chat: retrieval failed:` ينتهي برمز خطأ قاعدة البيانات الذي يدلّ على الخطوة الناقصة. أعد `npm run ingest` بعد تغيير الوصفات أو النصائح أو المطابخ أو وثائق `data/knowledge/`.
+بدون آخر خطوتين يعمل كل شيء ما عدا المساعد: يرد على التحية لكن يجيب عن الأسئلة الحقيقية بـ«غير متاح الآن». إن حدث ذلك فراجع جدول حل المشاكل في [docs/assistant-setup.md](docs/assistant-setup.md): سطر سجل الخادم `chat: retrieval failed:` ينتهي برمز خطأ قاعدة البيانات الذي يدلّ على الخطوة الناقصة. المطابخ المحفوظة من التطبيق تحدّث المساعد تلقائيًا، أما الوصفات والنصائح ووثائق `data/knowledge/` فتلتقطها مهمة ليلية على Vercel، أو شغّل `npm run ingest`.
 
 الأوامر: `npm run lint` · `npm run typecheck` · `npm test` · `npm run build` · `npm run ingest` (مع `-- --dry-run` للتحقق من الوثائق بدون قاعدة بيانات)
 
@@ -83,10 +83,10 @@ UPDATE "User" SET role = 'ADMIN' WHERE email = 'you@example.com';  -- or 'ORG'
 | `DIRECT_URL` | يقرؤه التقييم الحي للمساعد فقط (`tests/eval/run-live.mjs`) |
 | `NEXT_PUBLIC_SUPABASE_URL`، `NEXT_PUBLIC_SUPABASE_ANON_KEY` | عميل Supabase |
 | `SUPABASE_SERVICE_ROLE_KEY` | للخادم فقط، يستخدمه إنشاء الحساب |
-| `CRON_SECRET` | مطلوب في الإنتاج لمسار `/api/cron/keep-alive` |
+| `CRON_SECRET` | مطلوب في الإنتاج لمساري `/api/cron/keep-alive` و`/api/cron/sync-knowledge` |
 | `NEXT_PUBLIC_SITE_URL` | عنوان الموقع العام (الروابط الأساسية وOpen Graph وخريطة الموقع) |
 
-متغيرات البيئة الاختيارية للمساعد (كلها اختيارية، وبدونها يعمل مجاناً): `GEMINI_API_KEY` (مفتاح مجاني من Google AI Studio لصياغة أسلس)، `LLM_PROVIDER` (`extractive` أو `gemini` أو `anthropic`، والأخير مدفوع ولا يُختار تلقائياً)، `RAG_RETRIEVER` (`memory` افتراضياً أو `pgvector`).
+متغيرات البيئة الاختيارية للمساعد (كلها اختيارية، وبدونها يعمل مجاناً): `GEMINI_API_KEY` (مفتاح مجاني من Google AI Studio لصياغة أسلس)، `LLM_PROVIDER` (`extractive` أو `gemini` أو `anthropic`، والأخير مدفوع ولا يُختار تلقائياً)، `LLM_DAILY_LIMIT_PER_USER` و`LLM_DAILY_LIMIT_TOTAL` (الحد اليومي لطلبات النموذج لكل مستخدم أو عنوان: 20، وللموقع كله: 200، وبعده تُجمع الإجابة من المصادر)، `RAG_RETRIEVER` (`memory` افتراضياً أو `pgvector`).
 
 ## التقنيات
 

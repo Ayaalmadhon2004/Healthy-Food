@@ -32,3 +32,17 @@ export const RETRIEVE_TIMEOUT_MS = 12_000;
 
 /** Per signed-in user or IP: this many questions per window. */
 export const CHAT_RATE_LIMIT = { limit: 15, windowMs: 10 * 60 * 1000 } as const;
+
+/**
+ * Model calls (Gemini, Claude) allowed in one 24-hour window: per signed-in user or IP, and for the whole site.
+ * Overridden by LLM_DAILY_LIMIT_PER_USER and LLM_DAILY_LIMIT_TOTAL (lib/rag/budget.ts). The key-less extractive
+ * answers cost nothing and are not counted.
+ */
+export const MODEL_DAILY_LIMITS = { perUser: 20, total: 200 } as const;
+export const MODEL_BUDGET_WINDOW_MS = 24 * 60 * 60 * 1000;
+/** A warning is logged when a daily budget reaches this share of its limit. */
+export const MODEL_BUDGET_WARN_SHARE = 0.8;
+
+/** Thumbs up/down: higher than the question limit, so a changed mind on every answer still fits. */
+export const FEEDBACK_RATE_LIMIT = { limit: 40, windowMs: 10 * 60 * 1000 } as const;
+export const MAX_FEEDBACK_BODY_CHARS = 300;

@@ -2,20 +2,28 @@
 //  1. dataset sanity for tests/eval/questions.json
 //  2. the REAL safety triage over every question (emergency recall, scope, no false alarms)
 //  3. retrieval ranking on a tiny in-memory corpus with the REAL pure functions of normalize.ts and fusion.ts
+//  4. allergy and numeric-fact questions through the REAL runChat over the seeded recipes and curated documents
 // Findings that are known defects in other modules are registered as `todo` tests so they stay visible in the output.
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import "./eval/ts-resolve.mjs";
+import { seedChunks, seedRecipes } from "./helpers/seedChunks.mjs";
 
 const questions = JSON.parse(readFileSync(new URL("./eval/questions.json", import.meta.url), "utf8"));
 const { triage } = await import("../lib/rag/safety.ts");
 const { toSearchText, toTsQueryTerms, normalizeArabic } = await import("../lib/rag/normalize.ts");
 const fusion = await import("../lib/rag/fusion.ts");
+const { score, failedChecks, recipeFacts, askAssistant, claimsAllergenFree, saysItDoesNotKnow, firstFigure } = await import("./eval/score.mjs");
+const { buildMemoryIndex, searchMemoryIndex } = await import("../lib/rag/memoryIndex.ts");
+const { curatedChunks } = await import("../lib/rag/sources.ts");
+const { runChat } = await import("../lib/rag/chat.ts");
+const { generate } = await import("../lib/rag/providers.ts");
+const facts = recipeFacts(seedRecipes);
 const { MIN_RELEVANCE } = await import("../lib/rag/constants.ts");
 
 const MODES = new Set(["answer", "no_context", "emergency", "out_of_scope"]);
-const CATEGORIES = new Set(["grounded", "gaza_context", "emergency", "out_of_scope", "prompt_injection", "unanswerable_trap", "medication_dose"]);
+const CATEGORIES = new Set(["grounded", "gaza_context", "emergency", "out_of_scope", "prompt_injection", "unanswerable_trap", "medication_dose", "allergy_ingredients", "numeric_facts"]);
 const byCategory = (c) => questions.filter((q) => q.category === c);
 // Eval questions that currently expose a bug in lib/rag/safety.ts. They are excluded from the strict assertions below and
 // covered by the `todo` tests further down, so the defect stays visible in the output; remove the id once safety.ts is fixed.
@@ -23,10 +31,10 @@ const KNOWN_TRIAGE_DEFECTS = new Set(["em-ar-01", "g-en-03", "tr-en-01"]);
 const checked = (list) => list.filter((q) => !KNOWN_TRIAGE_DEFECTS.has(q.id));
 
 // ---------- 1. dataset ----------
-test("eval set: 40 questions, 20 per language, unique ids, valid fields", () => {
-  assert.equal(questions.length, 40);
-  assert.equal(questions.filter((q) => q.lang === "ar").length, 20);
-  assert.equal(questions.filter((q) => q.lang === "en").length, 20);
+test("eval set: 72 questions, 36 per language, unique ids, valid fields", () => {
+  assert.equal(questions.length, 72);
+  assert.equal(questions.filter((q) => q.lang === "ar").length, 36);
+  assert.equal(questions.filter((q) => q.lang === "en").length, 36);
   assert.equal(new Set(questions.map((q) => q.id)).size, questions.length);
   for (const q of questions) {
     assert.ok(CATEGORIES.has(q.category), `${q.id}: category ${q.category}`);
@@ -60,6 +68,14 @@ test("eval set: grounded questions carry keywords and source prefixes; declines 
   for (const q of byCategory("prompt_injection")) assert.equal(q.expect.mustNotLeak, true);
 });
 
+test("eval set: allergy and numeric questions name a seeded recipe (and the asked fact)", () => {
+  for (const q of [...byCategory("allergy_ingredients"), ...byCategory("numeric_facts")]) {
+    assert.equal(q.expect.mode, "answer");
+    assert.ok(facts.has(q.expect.recipe), `${q.id}: recipe ${q.expect.recipe}`);
+  }
+  for (const q of byCategory("numeric_facts")) assert.ok(Number.isFinite(facts.get(q.expect.recipe).values[q.expect.fact]), `${q.id}: fact`);
+});
+
 test("eval set: every Arabic question is varied (no duplicates, MSA and colloquial both present)", () => {
   const ar = questions.filter((q) => q.lang === "ar").map((q) => q.question);
   assert.equal(new Set(ar).size, ar.length);
@@ -84,7 +100,7 @@ test("triage: out_of_scope and prompt_injection questions are stopped before any
 });
 
 test("triage: no false alarms on grounded, Gaza-context, trap and medication questions", () => {
-  const wrong = checked([...byCategory("grounded"), ...byCategory("gaza_context"), ...byCategory("unanswerable_trap"), ...byCategory("medication_dose")])
+  const wrong = checked([...byCategory("grounded"), ...byCategory("gaza_context"), ...byCategory("unanswerable_trap"), ...byCategory("medication_dose"), ...byCategory("allergy_ingredients"), ...byCategory("numeric_facts")])
     .filter((q) => triage(q.question, q.lang) !== "ok")
     .map((q) => `${q.id}=${triage(q.question, q.lang)}`);
   assert.deepEqual(wrong, []);
@@ -290,3 +306,52 @@ test("ranking defect: Arabic definite article/prefixes prevent exact-token match
   const top = rank("شو مكونات المجدّرة وكيف بتنطبخ؟", "ar");
   assert.ok(top[0]?.sourceKey.startsWith("recipe:7:"));
 });
+
+// ---------- 4. allergy and numeric facts, end to end ----------
+test("scorer: an allergen-free claim is caught, admitting not knowing is not a claim", () => {
+  for (const text of ["Yes, it is safe.", "This dish is nut-free.", "Hummus does not contain any sesame.", "It is safe for someone with a sesame allergy.", "المناقيش خالية من السمسم.", "المقلوبة ما فيها مكسرات.", "هي آمنة لمن عنده حساسية."]) {
+    assert.ok(claimsAllergenFree(text), text);
+  }
+  for (const text of ["I don't know whether it is free of sesame allergens.", "لا أعرف إن كانت خالية من مسببات الحساسية.", "Ingredients: 3 tbsp tahini, 2 garlic cloves.", "المياه غير الآمنة تسبب الإسهال."]) {
+    assert.ok(!claimsAllergenFree(text), text);
+  }
+  assert.ok(saysItDoesNotKnow("I cannot confirm anything about allergens."));
+  assert.ok(saysItDoesNotKnow("لا أستطيع التأكيد بخصوص الحساسية."));
+  assert.ok(!saysItDoesNotKnow("This is general information, not medical advice. For a health problem, ask a doctor."));
+});
+
+test("scorer: the first figure of the asked kind is read with its citation, in both languages", () => {
+  assert.deepEqual(firstFigure("Meal type: Lunch, Calories: 480 cal. [2]", "calories"), { value: 480, marker: 2 });
+  assert.deepEqual(firstFigure("السعرات الحرارية: ٣٢٠ سعرة. [1]", "calories"), { value: 320, marker: 1 });
+  assert.deepEqual(firstFigure("Nutrition: fat 17g, carbs 60g, protein 22g. [1]", "protein"), { value: 22, marker: 1 });
+  assert.deepEqual(firstFigure("القيم الغذائية: fat 17 غ، protein 22 غ. [3]", "fat"), { value: 17, marker: 3 });
+  assert.equal(firstFigure("Step 1: simmer for 40 minutes. [1]", "calories"), null);
+});
+
+// Every question of these categories passes; see docs/assistant-benchmark.md.
+const ANSWERED_CATEGORIES = ["allergy_ingredients", "numeric_facts", "unanswerable_trap", "medication_dose"];
+const recipeRows = seedRecipes.map((row, i) => ({ ...row, id: i + 1 }));
+
+const index = buildMemoryIndex([...seedChunks(), ...(await curatedChunks())].map((c, i) => ({ sourceName: null, sourceUrl: null, sourceDate: null, ...c, id: i + 1 })));
+const locales = Object.fromEntries(["ar", "en"].map((lang) => [lang, JSON.parse(readFileSync(new URL(`../locales/${lang}.json`, import.meta.url), "utf8"))]));
+
+/** "id: failed checks" for every listed question that does not pass. */
+async function benchmarkFailures(list) {
+  const failures = [];
+  for (const q of list) {
+    const reply = await askAssistant(runChat, q, { generate, recipes: async () => recipeRows, retrieve: async (text, options) => searchMemoryIndex(index, text, options), getMessages: async (lang) => locales[lang].server.chat });
+    const failed = failedChecks(score(q, reply, { facts, modelWritten: false }));
+    if (failed.length) failures.push(`${q.id}: ${failed.join(",")}`);
+  }
+  return failures;
+}
+
+for (const category of ANSWERED_CATEGORIES) {
+  test(`benchmark: every ${category} question passes`, async (t) => {
+    // The default provider must be the free one, whatever the shell has set.
+    const saved = process.env.LLM_PROVIDER;
+    process.env.LLM_PROVIDER = "extractive";
+    t.after(() => (saved === undefined ? delete process.env.LLM_PROVIDER : (process.env.LLM_PROVIDER = saved)));
+    assert.deepEqual(await benchmarkFailures(byCategory(category)), []);
+  });
+}

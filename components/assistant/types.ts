@@ -28,6 +28,7 @@ export interface AssistantDict {
   open_source: string;
   jump_to_source: string;
   modes: { emergency: string; no_context: string; out_of_scope: string; infant_feeding: string; blood_in_stool: string };
+  feedback: { question: string; up: string; down: string; thanks: string; failed: string };
   retry: string;
   errors: { rate_limited: string; unavailable: string; network: string; invalid_request: string };
 }
@@ -44,6 +45,8 @@ export interface ChatMessage {
   role: "user" | "assistant";
   content: string;
   mode?: ChatAnswerMode;
+  /** The server's X-Request-Id; feedback is only offered when there is one. */
+  requestId?: string;
   citations: Citation[];
   status: "streaming" | "done" | "stopped" | "error";
   error?: ChatError;

@@ -70,3 +70,34 @@ Append-only. Newest entries at the bottom.
 
 - Updated `overview`, `gaza-time-and-reservation-day`, `auth-and-roles`, `community-kitchens`, `doctors-and-appointments`, `meal-tracker`, `recipes-tips-and-favorites`, `reports-and-support`, `nutrition-assistant`, `free-by-default-assistant`, `environment-variables`, `npm-scripts-and-ci`, `local-setup-and-deploy`, `assistant-evaluation`.
 - `assistant-setup`, `knowledge-base`: checked, no body change.
+
+## [2027-01-01] grow | assistant benchmark
+
+- Added allergy and numeric-fact questions, `tests/eval/score.mjs` (shared with the live run), `npm run benchmark` and
+  [[assistant-benchmark]]. No assistant behaviour changed.
+
+## [2027-01-01] grow | knowledge sync
+
+- Kitchen saves now update their chunks, and a nightly cron (`vercel.json`) reconciles all chunks with the database.
+- Updated [[knowledge-base]], [[nutrition-assistant]], [[environment-variables]] and [[local-setup-and-deploy]].
+- Not verified on Vercel: the schedule itself and the embedding model inside a function.
+
+## [2027-01-01] grow | recipe facts and allergy answers
+
+- Calorie, nutrition and allergy questions are answered from the recipe rows (`lib/rag/recipeQuestions.ts`); medicine
+  amounts and crash diets are declined; a face or mouth swelling or hard breathing "after eating" is an emergency.
+- Updated [[nutrition-assistant]], [[assistant-evaluation]] and [[assistant-benchmark]]. The first two pages were not
+  re-checked in full, so their `verified_at` is unchanged.
+
+## [2027-01-01] grow | request logs and feedback
+
+- Chat requests have an ID and log each stage with its duration (`lib/rag/log.ts`); replies take a thumbs up or down
+  that is only logged. Rate limiter and session errors are now logged by name and code, not by message.
+- Added [[assistant-logs]]; updated [[nutrition-assistant]]. Not verified on Vercel.
+
+## [2027-01-01] grow | model budget and output check
+
+- Gemini and Claude calls have a daily cap per user or IP and for the site; model answers are checked sentence by
+  sentence before release. The rate limit cleanup now keeps rows for at least 24 hours.
+- Updated [[nutrition-assistant]], [[assistant-setup]], [[assistant-logs]] and [[environment-variables]]. Not run
+  against a real model or on Vercel.

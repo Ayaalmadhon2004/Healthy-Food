@@ -1,4 +1,5 @@
 import type { Role } from "@prisma/client";
+import { describeFailure } from "@/lib/describeFailure";
 import { prisma } from "@/lib/prisma";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
@@ -23,7 +24,8 @@ export async function getSessionUser(): Promise<SessionUser | null> {
 
     return dbUser ?? null;
   } catch (error) {
-    console.error("Session lookup failed:", error);
+    // Names and codes only: a database message can quote the user id.
+    console.error("Session lookup failed:", describeFailure(error));
     return null;
   }
 }

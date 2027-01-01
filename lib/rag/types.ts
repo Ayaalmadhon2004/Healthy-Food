@@ -61,13 +61,24 @@ export const chatRequestSchema = z.object({
 });
 export type ChatRequest = z.infer<typeof chatRequestSchema>;
 
+export const CHAT_ANSWER_MODES = ["answer", "no_context", "emergency", "out_of_scope", "greeting", "infant_feeding", "blood_in_stool"] as const;
+
+/** Body of POST /api/chat/feedback. Strict, so no question or answer text can be sent along. */
+export const feedbackRequestSchema = z.strictObject({
+  requestId: z.uuid(),
+  rating: z.enum(["up", "down"]),
+  mode: z.enum(CHAT_ANSWER_MODES),
+});
+export type FeedbackRequest = z.infer<typeof feedbackRequestSchema>;
+
 /**
  * POST /api/chat answers with a Server-Sent-Events stream. Each event is `data: <JSON>\n\n` where the JSON is a ChatEvent:
  *  - one "meta" first (what kind of answer this is and the sources used),
  *  - then zero or more "delta" with text pieces in order,
  *  - then exactly one "done", or one "error" instead.
+ * The X-Request-Id response header names the request in the server log; feedback sends it back.
  */
-export type ChatAnswerMode = "answer" | "no_context" | "emergency" | "out_of_scope" | "greeting" | "infant_feeding" | "blood_in_stool";
+export type ChatAnswerMode = (typeof CHAT_ANSWER_MODES)[number];
 
 export type ChatEvent =
   | { type: "meta"; mode: ChatAnswerMode; citations: Citation[] }

@@ -170,7 +170,7 @@ UPDATE "User" SET role = 'ADMIN' WHERE email = 'you@example.com';  -- or 'ORG'
 
 An administrator can then connect a doctor's profile to their account from **Dashboard → Doctor accounts**.
 
-Without the last two setup steps everything except the assistant works; the assistant still greets you but answers real questions with "not available right now". If it does, see the troubleshooting table in [docs/assistant-setup.md](docs/assistant-setup.md): the server log line `chat: retrieval failed:` ends with a database error code that tells you which step is missing. Run `npm run ingest` again after you change recipes, tips, kitchens or the documents in `data/knowledge/`.
+Without the last two setup steps everything except the assistant works; the assistant still greets you but answers real questions with "not available right now". If it does, see the troubleshooting table in [docs/assistant-setup.md](docs/assistant-setup.md): the server log line `chat: retrieval failed:` ends with a database error code that tells you which step is missing. Kitchens saved in the app update the assistant by themselves; recipes, tips and the documents in `data/knowledge/` are picked up by a nightly job on Vercel, or run `npm run ingest`.
 
 <details>
 <summary><b>Environment variables</b></summary>
@@ -183,10 +183,11 @@ Without the last two setup steps everything except the assistant works; the assi
 | `DIRECT_URL` | Only read by the live assistant evaluation (`tests/eval/run-live.mjs`) |
 | `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Supabase client |
 | `SUPABASE_SERVICE_ROLE_KEY` | Server only. Used by sign-up to create users |
-| `CRON_SECRET` | Required in production for `/api/cron/keep-alive` (`Authorization: Bearer <secret>`) |
+| `CRON_SECRET` | Required in production for `/api/cron/keep-alive` and the nightly `/api/cron/sync-knowledge` (`Authorization: Bearer <secret>`) |
 | `NEXT_PUBLIC_SITE_URL` | Public origin, used for canonical URLs, Open Graph, sitemap and robots |
 | `GEMINI_API_KEY`, `GEMINI_MODEL` | Optional. A free Google AI Studio key makes the assistant's wording smoother; without it answers are assembled from the sources |
 | `LLM_PROVIDER` | Optional. `extractive` (default), `gemini` or `anthropic`. `anthropic` is paid and is never chosen unless set |
+| `LLM_DAILY_LIMIT_PER_USER`, `LLM_DAILY_LIMIT_TOTAL` | Optional. Daily Gemini and Claude calls per user or IP (default 20) and for the site (default 200). After that, answers are assembled from the sources |
 | `RAG_RETRIEVER` | Optional. `memory` (default, needs no model) or `pgvector` (database-side search with a local embedding model) |
 
 </details>

@@ -62,11 +62,30 @@ export async function countChunks(): Promise<number> {
 /**
  * Remove chunks of the given kinds whose sourceKey is no longer produced (deleted recipe, shorter document...).
  * Refuses to run with an empty keep-list so a failed build can never wipe the table.
+ * `candidates` limits the deletion to keys that were already stored before the caller read its source rows,
+ * so a chunk written while a long run was in progress is never removed by it.
  */
-export async function deleteStaleChunks(kinds: string[], keepKeys: string[]): Promise<number> {
-  if (kinds.length === 0 || keepKeys.length === 0) return 0;
+export async function deleteStaleChunks(kinds: string[], keepKeys: string[], candidates?: string[]): Promise<number> {
+  if (kinds.length === 0 || keepKeys.length === 0 || candidates?.length === 0) return 0;
+  const among = candidates ? Prisma.sql`AND "sourceKey" IN (${Prisma.join(candidates)})` : Prisma.empty;
   // Prisma.join expands to one parameter per value, which every driver adapter handles (an array parameter does not).
   return prisma.$executeRaw`
     DELETE FROM knowledge_chunks
-    WHERE kind IN (${Prisma.join(kinds)}) AND "sourceKey" NOT IN (${Prisma.join(keepKeys)})`;
+    WHERE kind IN (${Prisma.join(kinds)}) AND "sourceKey" NOT IN (${Prisma.join(keepKeys)}) ${among}`;
+}
+
+/** What is stored for one kind, and whether each chunk already has a vector. */
+export async function storedChunks(kind: string): Promise<{ sourceKey: string; title: string; content: string; embedded: boolean }[]> {
+  return prisma.$queryRaw`
+    SELECT "sourceKey", "title", "content", "embedding" IS NOT NULL AS "embedded"
+    FROM knowledge_chunks WHERE kind = ${kind}`;
+}
+
+/**
+ * Remove the chunks of ONE row (`baseKey` such as "kitchen:12") that are not in `keepKeys`. An empty keep-list removes
+ * them all, so only call this after the row was read successfully.
+ */
+export async function deleteRowChunks(baseKey: string, keepKeys: string[] = []): Promise<number> {
+  const keep = keepKeys.length ? Prisma.sql`AND "sourceKey" NOT IN (${Prisma.join(keepKeys)})` : Prisma.empty;
+  return prisma.$executeRaw`DELETE FROM knowledge_chunks WHERE "sourceKey" LIKE ${`${baseKey}:%`} ${keep}`;
 }

@@ -3,6 +3,7 @@
 import { prisma } from "@/lib/prisma";
 import type { Prisma } from "@prisma/client";
 import { revalidateLocalized } from "@/lib/revalidate";
+import { syncKitchenAfterSave } from "@/lib/rag/syncAfterSave";
 import { getSessionUser, isOrgRole } from "@/lib/auth";
 import { getServerMessages } from "@/lib/i18n";
 import { getCapacityLimit, parseCapacity, validateCapacityInput } from "@/lib/capacity";
@@ -153,6 +154,7 @@ export async function addKitchenAction(formData: FormData) {
       },
     });
 
+    syncKitchenAfterSave(newKitchen.id);
     KITCHEN_PATHS.forEach((path) => revalidateLocalized(path));
     return { success: true, kitchen: newKitchen };
   } catch (error) {
@@ -219,6 +221,7 @@ export async function updateKitchenAction(kitchenId: number | string, formData: 
       data: updatedData
     });
 
+    syncKitchenAfterSave(updatedKitchen.id);
     KITCHEN_PATHS.forEach((path) => revalidateLocalized(path));
     return { success: true, kitchen: updatedKitchen };
   } catch (error) {
@@ -237,6 +240,7 @@ export async function deleteKitchenAction(kitchenId: number | string) {
       where: { id: Number(kitchenId) }
     });
 
+    syncKitchenAfterSave(Number(kitchenId));
     KITCHEN_PATHS.forEach((path) => revalidateLocalized(path));
     return { success: true };
   } catch (error) {
