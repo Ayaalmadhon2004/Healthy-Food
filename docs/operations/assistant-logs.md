@@ -8,9 +8,11 @@ sources:
   - code: app/api/chat/route.ts
   - code: app/api/chat/feedback/route.ts
   - code: lib/rag/chat.ts
+  - code: lib/rag/budget.ts
+  - code: lib/rag/outputCheck.ts
   - code: components/assistant/FeedbackButtons.tsx
   - code: tests/assistant-logging.test.js
-verified_at: 79823e9
+verified_at: 1a0d623
 ---
 
 # Assistant logs and feedback
@@ -25,7 +27,7 @@ table and no outside logging service.
 - Locally: the terminal running `npm run dev` or `npm start`.
 
 A chat response carries its ID in the `X-Request-Id` header (browser developer tools, Network tab). Records with
-`"outcome":"error"` are written to stderr, so they show as errors.
+`"outcome":"error"` are written to stderr, so they show as errors; `warning` and `exhausted` show as warnings.
 
 ## Records
 
@@ -39,12 +41,14 @@ A chat response carries its ID in the `X-Request-Id` header (browser developer t
 | `triage` | when the message has been screened | |
 | `recipe_lookup` | for calorie, nutrition and allergy questions | `outcome` |
 | `retrieval` | when passages were searched | `outcome`, `chunks` (passages used) |
+| `budget` | at 80% of a daily model budget, when it is spent, or when it cannot be counted | `outcome` (`warning`, `exhausted`, `error`), `scope` (`user` or `system`), `used`, `limit` |
+| `output_check` | when part of a model answer was withheld | `outcome` (`blocked`), `rule` (`medicine`, `dose`, `allergy`) |
 | `generation` | when an answer was generated | `outcome`, `provider`, `inputTokens`, `outputTokens` (Gemini and Claude only) |
 | `request` | once for every chat request, last | `outcome`, `status`, `mode` |
 | `feedback` | for a thumbs up or down | `rating`, `mode` |
 
 - `ms` is the duration of that stage. On `request` it runs until the last byte of the stream.
-- `outcome`: `ok`, `error`, `aborted` (the visitor left or pressed Stop), `rate_limited`, `invalid_request`.
+- `outcome`: `ok`, `error`, `aborted` (the visitor left or pressed Stop), `rate_limited`, `invalid_request`, and for the two records above `warning`, `exhausted`, `blocked`.
 - `mode`: the reply mode. Emergency and declined replies have no `retrieval` or `generation` record; their `mode`
   (`emergency`, `out_of_scope`, `no_context`, ...) says why.
 - `error`: an error name, database code or HTTP status. Never a message.

@@ -176,6 +176,7 @@ Without the last two setup steps everything except the assistant works; the assi
 | `NEXT_PUBLIC_SITE_URL` | Public origin, used for canonical URLs, Open Graph, sitemap and robots |
 | `GEMINI_API_KEY`, `GEMINI_MODEL` | Optional. A free Google AI Studio key makes the assistant's wording smoother; without it answers are assembled from the sources |
 | `LLM_PROVIDER` | Optional. `extractive` (default), `gemini` or `anthropic`. `anthropic` is paid and is never chosen unless set |
+| `LLM_DAILY_LIMIT_PER_USER`, `LLM_DAILY_LIMIT_TOTAL` | Optional. Daily Gemini and Claude calls per user or IP (default 20) and for the site (default 200). After that, answers are assembled from the sources |
 | `RAG_RETRIEVER` | Optional. `memory` (default, needs no model) or `pgvector` (database-side search with a local embedding model) |
 
 </details>

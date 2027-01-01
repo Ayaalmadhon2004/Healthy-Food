@@ -95,6 +95,25 @@ user or IP, then `runChat` (`lib/rag/chat.ts`) does, in order:
    generator (`lib/rag/extractive.ts`) picks sentences by the typed words plus their synonyms, ignores filler words, and
    does not open with a sentence that continues another ("After ...", "بعد ...").
 
+## Model budget and output check
+
+These apply to Gemini and Claude only (`lib/rag/providers.ts`).
+
+- **Budget** (`lib/rag/budget.ts`): daily calls per user or IP and for the site, then the key-less answer
+  (see "Daily model budget" in [[assistant-setup]]).
+- **Output check** (`lib/rag/outputCheck.ts`): the answer is released one whole sentence or line at a time. A sentence
+  that tells someone to stop a medicine or do without a doctor, gives a medicine dose, or calls a food free of an
+  allergen or safe for an allergy is withheld with everything after it, the model call is cancelled and
+  `server.chat.unsafeAnswer` is shown. Chlorine and water amounts are allowed.
+
+> ⚠️ The output check is phrase patterns in English and Arabic. It catches plain wordings and will miss others, for
+> example advice spread over two sentences. It can also withhold a harmless sentence. It has not been run on real
+> model output. After changing it, run `tests/rag-output-check.test.js`, which passes every curated document, seeded
+> passage, fixed message and evaluation answer through it, and add each new failure there.
+
+> ⚠️ `rate_limits` holds windows of different lengths. Cleanup in `lib/rateLimit.ts` keeps rows for at least 24 hours,
+> otherwise a 10-minute limiter would delete the daily counters. A longer window needs a longer retention.
+
 ## Logs and feedback
 
 Each request has an ID (`X-Request-Id`) and writes one record per stage; completed replies take a thumbs up or down.

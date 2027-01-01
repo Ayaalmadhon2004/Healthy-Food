@@ -16,6 +16,7 @@ sources:
   - code: app/api/cron/sync-knowledge/route.ts
   - code: tests/eval/run-live.mjs
   - code: lib/rag/providers.ts
+  - code: lib/rag/budget.ts
   - code: lib/rag/gemini.ts
   - code: lib/rag/generate.ts
   - code: lib/rag/embed.ts
@@ -41,6 +42,7 @@ Names only; values are never recorded. Template: `.env.example`. Assistant varia
 | `VERCEL_PROJECT_PRODUCTION_URL` | `lib/site.ts` | Set by Vercel; fallback for the site origin |
 | `NODE_ENV` | `lib/prisma.ts`, `next.config.ts`, `lib/cron.ts` | Standard Node mode |
 | `LLM_PROVIDER`, `GEMINI_API_KEY`, `GEMINI_MODEL`, `ANTHROPIC_API_KEY` | `lib/rag/*` | Optional assistant providers |
+| `LLM_DAILY_LIMIT_PER_USER`, `LLM_DAILY_LIMIT_TOTAL` | `lib/rag/budget.ts` | Optional. Daily Gemini and Claude calls per user or IP (default 20) and for the whole site (default 200); 0 switches them off |
 | `RAG_RETRIEVER` | `lib/rag/mode.ts`, `next.config.ts` (build time) | Optional. `memory` (default) or `pgvector` |
 | `RAG_DISABLE_EMBEDDINGS`, `RAG_MODEL_CACHE_DIR` | `lib/rag/embed.ts` | Local embedding model switches, only used with `RAG_RETRIEVER=pgvector` |
 

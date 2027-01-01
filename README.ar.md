@@ -61,7 +61,7 @@ npm run dev              # http://localhost:3000
 
 الأوامر: `npm run lint` · `npm run typecheck` · `npm test` · `npm run build` · `npm run ingest` (مع `-- --dry-run` للتحقق من الوثائق بدون قاعدة بيانات)
 
-متغيرات البيئة الاختيارية للمساعد (كلها اختيارية، وبدونها يعمل مجاناً): `GEMINI_API_KEY` (مفتاح مجاني من Google AI Studio لصياغة أسلس)، `LLM_PROVIDER` (`extractive` أو `gemini` أو `anthropic`، والأخير مدفوع ولا يُختار تلقائياً)، `RAG_RETRIEVER` (`memory` افتراضياً أو `pgvector`).
+متغيرات البيئة الاختيارية للمساعد (كلها اختيارية، وبدونها يعمل مجاناً): `GEMINI_API_KEY` (مفتاح مجاني من Google AI Studio لصياغة أسلس)، `LLM_PROVIDER` (`extractive` أو `gemini` أو `anthropic`، والأخير مدفوع ولا يُختار تلقائياً)، `LLM_DAILY_LIMIT_PER_USER` و`LLM_DAILY_LIMIT_TOTAL` (الحد اليومي لطلبات النموذج لكل مستخدم أو عنوان: 20، وللموقع كله: 200، وبعده تُجمع الإجابة من المصادر)، `RAG_RETRIEVER` (`memory` افتراضياً أو `pgvector`).
 
 ## التقنيات
 

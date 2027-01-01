@@ -5,6 +5,7 @@ created: 2026-11-04
 updated: 2026-12-29
 sources:
   - code: lib/rag/providers.ts
+  - code: lib/rag/budget.ts
   - code: prisma/rag-setup.sql
   - code: lib/rag/chat.ts
 verified_at: 76a6dfe
@@ -26,10 +27,22 @@ Everything runs at no cost by default.
 
 - `LLM_PROVIDER`: `extractive` (default) | `gemini` | `anthropic`. If unset, `gemini` is used when `GEMINI_API_KEY` exists, otherwise `extractive`. Anthropic is never chosen automatically.
 - `GEMINI_API_KEY`, `GEMINI_MODEL` (default `gemini-2.5-flash`; free-tier model names change, set it to a current one).
+- `LLM_DAILY_LIMIT_PER_USER` (default 20), `LLM_DAILY_LIMIT_TOTAL` (default 200): see "Daily model budget" below.
 - `RAG_RETRIEVER`: `memory` (default) or `pgvector`. Switching to `pgvector` needs `npm run ingest` again so vectors are stored.
 - `RAG_MODEL_CACHE_DIR`, `RAG_DISABLE_EMBEDDINGS=1`: only used in `pgvector` mode.
 
 Local development and CI need a Postgres with the `vector` extension (for example the `pgvector/pgvector:pg16` image); with plain `postgres:16`, `prisma db push` fails with `type "vector" does not exist`.
+
+## Daily model budget
+
+Gemini and Claude calls are counted per user or IP and for the whole site, each in a 24-hour window that starts with
+its first call (rows `llm:day:...` in `rate_limits`). A warning is logged at 80% ([[assistant-logs]]). Once either
+budget is spent the visitor still gets an answer, assembled from the knowledge base. The key-less provider is not
+counted, and emergency and other fixed replies never call a model. If the database cannot count the call, no model
+call is made and the key-less answer is given, so an outage cannot make paid calls unlimited.
+
+The defaults are a guess at a safe size, not a measured one: set the total to what your Gemini quota or Claude budget
+allows. Visitors who share an address share its 20.
 
 ## What the setup commands create
 

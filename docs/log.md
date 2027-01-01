@@ -89,3 +89,10 @@ Append-only. Newest entries at the bottom.
 - Chat requests have an ID and log each stage with its duration (`lib/rag/log.ts`); replies take a thumbs up or down
   that is only logged. Rate limiter and session errors are now logged by name and code, not by message.
 - Added [[assistant-logs]]; updated [[nutrition-assistant]]. Not verified on Vercel.
+
+## [2027-01-01] grow | model budget and output check
+
+- Gemini and Claude calls have a daily cap per user or IP and for the site; model answers are checked sentence by
+  sentence before release. The rate limit cleanup now keeps rows for at least 24 hours.
+- Updated [[nutrition-assistant]], [[assistant-setup]], [[assistant-logs]] and [[environment-variables]]. Not run
+  against a real model or on Vercel.
