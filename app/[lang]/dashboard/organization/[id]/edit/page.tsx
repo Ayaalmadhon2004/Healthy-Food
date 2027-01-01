@@ -31,6 +31,7 @@ export default async function EditKitchenPage({ params }: { params: Promise<{ la
     }
 
     // 3. جلب بيانات المطبخ
+    if (!/^\d{1,9}$/.test(id)) notFound();
     const kitchen = await prisma.kitchen.findUnique({
         where: { id: Number(id) },
     });
@@ -40,7 +41,7 @@ export default async function EditKitchenPage({ params }: { params: Promise<{ la
     const isAr = lang === "ar";
 
     return (
-        <div className="p-8 max-w-3xl mx-auto" dir={isAr ? "rtl" : "ltr"}>
+        <div className="p-4 md:p-8 max-w-3xl mx-auto" dir={isAr ? "rtl" : "ltr"}>
             <Link 
                 href="/dashboard/organization" 
                 className="flex items-center gap-2 text-ink-mute hover:text-black transition-colors mb-6 font-bold group"
@@ -68,6 +69,8 @@ export default async function EditKitchenPage({ params }: { params: Promise<{ la
                         region: toPartial(kitchen.region),
                         todaysMeal: toPartial(kitchen.todaysMeal),
                         distributionTime: toPartial(kitchen.distributionTime),
+                        location: toPartial(kitchen.location),
+                        accessInfo: toPartial(kitchen.accessInfo),
                         contact: kitchen.contact,
                         image: kitchen.image,
                         capacity: kitchen.capacity,

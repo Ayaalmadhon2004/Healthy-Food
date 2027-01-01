@@ -39,6 +39,7 @@ export interface KitchenView {
   name: LocalizedField;
   region: LocalizedField;
   location?: LocalizedField;
+  accessInfo?: LocalizedField;
   distributionTime: LocalizedField;
   todaysMeal: LocalizedField;
   contact: string;

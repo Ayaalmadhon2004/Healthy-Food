@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react"; // أضفنا useEffect
+import { useState } from "react";
 import { formatCapacity } from "@/lib/capacity";
 import { Edit3, Trash2, ChevronLeft, ChevronRight, MapPin, Clock, Users, Search } from "lucide-react";
 import Link from "@/components/LocaleLink";
@@ -9,28 +9,19 @@ import { deleteKitchenAction } from "@/app/actions/kitchenActions";
 import { pickText, toLang, type KitchenView } from "@/lib/types";
 
 interface OrgKitchenTableProps {
-  initialKitchens?: KitchenView[];
+  kitchens: KitchenView[];
   lang?: string;
-  totalPages?: number;
   currentPage?: number;
+  // Fetches the list again after a kitchen was deleted.
+  onChanged: () => void | Promise<void>;
 }
 
-export default function OrgKitchenTable({ 
-  initialKitchens = [], 
-  lang = "en", 
-  totalPages = 1, 
-  currentPage = 1 
-}: OrgKitchenTableProps) {
+const PAGE_SIZE = 10;
+
+export default function OrgKitchenTable({ kitchens, lang = "en", currentPage = 1, onChanged }: OrgKitchenTableProps) {
   const router = useRouter();
   const [search, setSearch] = useState("");
-  
-  // إصلاح 1: وضع البيانات في State داخلية لتحديثها فوراً عند الإضافة
-  const [kitchens, setKitchens] = useState<KitchenView[]>(initialKitchens);
-
-  // تحديث الحالة الداخلية كلما تغيرت البيانات القادمة من الأب (Props)
-  useEffect(() => {
-    setKitchens(initialKitchens);
-  }, [initialKitchens]);
+  const [deleting, setDeleting] = useState<number | null>(null);
 
   const t: Record<string, Record<string, string>> = {
     ar: {
@@ -46,7 +37,12 @@ export default function OrgKitchenTable({
       of: "من",
       noResults: "لا توجد مطابخ مضافة حالياً أو لا يوجد نتائج تطابق بحثك",
       confirmTitle: "هل أنت متأكد؟",
-      confirmText: "لن تتمكن من استعادة بيانات هذا المطبخ بعد الحذف!",
+      confirmText: "لا يمكن التراجع عن الحذف. ستُلغى أيضاً كل حجوزات الوجبات في هذا المطبخ دون إشعار أصحابها.",
+      reservedTomorrow: "وجبات محجوزة لغد",
+      deleteFailed: "تعذّر حذف المطبخ",
+      deleteFailedHint: "لم يتغيّر شيء. تحقّق من الاتصال وحاول مرة أخرى.",
+      edit: "تعديل",
+      delete: "حذف",
       deleteBtn: "نعم، احذف",
       cancelBtn: "إلغاء",
       successDelete: "تم الحذف بنجاح"
@@ -64,7 +60,12 @@ export default function OrgKitchenTable({
       of: "of",
       noResults: "No kitchens found or no results match your search",
       confirmTitle: "Are you sure?",
-      confirmText: "You won't be able to revert this kitchen data!",
+      confirmText: "This cannot be undone. All meal reservations at this kitchen are cancelled too, and the people are not told.",
+      reservedTomorrow: "Reserved for tomorrow",
+      deleteFailed: "Could not delete the kitchen",
+      deleteFailedHint: "Nothing changed. Check your connection and try again.",
+      edit: "Edit",
+      delete: "Delete",
       deleteBtn: "Yes, delete",
       cancelBtn: "Cancel",
       successDelete: "Deleted successfully"
@@ -76,44 +77,61 @@ export default function OrgKitchenTable({
 
   const getText = (field: KitchenView["name"], language: string) => pickText(field, toLang(language));
 
-  const filtered = (kitchens || []).filter((kitchen) => {
+  const filtered = kitchens.filter((kitchen) => {
     const name = getText(kitchen.name, lang).toLowerCase();
     const region = getText(kitchen.region, lang).toLowerCase();
-    const searchTerm = search.toLowerCase();
+    const searchTerm = search.trim().toLowerCase();
     return name.includes(searchTerm) || region.includes(searchTerm);
   });
+
+  // The search covers every kitchen; the result is then cut into pages.
+  const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+  const page = Math.min(Math.max(1, Math.floor(currentPage) || 1), totalPages);
+  const visible = filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
 
   const goToPage = (pageNumber: number) => {
     router.push(`?page=${pageNumber}`);
   };
 
-  const handleDelete = async (id: number) => {
+  const handleSearch = (value: string) => {
+    setSearch(value);
+    if (currentPage > 1) router.replace("?page=1");
+  };
+
+  const handleDelete = async (kitchen: KitchenView) => {
     // Loaded on demand: the dialog library is only needed when someone deletes a kitchen.
     const { default: Swal } = await import("sweetalert2");
+    const name = getText(kitchen.name, lang);
     const result = await Swal.fire({
-      title: currentT.confirmTitle,
-      text: currentT.confirmText,
+      title: `${currentT.confirmTitle} ${name}`,
+      text: `${currentT.confirmText} ${currentT.reservedTomorrow}: ${kitchen.reservedTomorrow ?? 0}`,
       icon: "warning",
       showCancelButton: true,
-      confirmButtonColor: "#ef4444",
-      cancelButtonColor: "#6b7280",
+      confirmButtonColor: "#b91c1c",
+      cancelButtonColor: "#4b5563",
       confirmButtonText: currentT.deleteBtn,
       cancelButtonText: currentT.cancelBtn,
       customClass: { popup: 'rounded-3xl' }
     });
+    if (!result.isConfirmed) return;
 
-    if (result.isConfirmed) {
-      const response = await deleteKitchenAction(id);
-      if (response.success) {
-        Swal.fire({
-          title: currentT.successDelete,
-          icon: "success",
-          timer: 1500,
-          showConfirmButton: false,
-        });
-        router.refresh();
-      }
+    setDeleting(kitchen.id);
+    let failure: string | null = null;
+    try {
+      const response = await deleteKitchenAction(kitchen.id);
+      if (!response.success) failure = response.error || currentT.deleteFailedHint;
+    } catch {
+      failure = currentT.deleteFailedHint;
     }
+
+    if (failure === null) {
+      Swal.fire({ title: currentT.successDelete, icon: "success", timer: 1500, showConfirmButton: false });
+    } else {
+      Swal.fire({ title: currentT.deleteFailed, text: failure, icon: "error" });
+    }
+    // Also after a failure: someone else may have deleted it already.
+    await onChanged();
+    setDeleting(null);
   };
 
   return (
@@ -128,68 +146,70 @@ export default function OrgKitchenTable({
           aria-label={currentT.searchPlaceholder}
           className="bg-transparent border-none outline-none w-full font-medium text-gray-700 placeholder:text-ink-mute"
           value={search}
-          onChange={(e) => setSearch(e.target.value)}
+          onChange={(e) => handleSearch(e.target.value)}
         />
       </div>
 
-      {/* الجدول */}
-      <div className="overflow-x-auto">
-        <table className="w-full text-sm">
-          <thead className="bg-gray-50/50 text-ink-mute font-bold border-b border-gray-100">
-            <tr className="text-[11px] uppercase tracking-wider">
-              <th className="px-6 py-4 text-start">{currentT.name}</th>
-              <th className="px-6 py-4 text-start">{currentT.location}</th>
-              <th className="px-6 py-4 text-start">{currentT.time}</th>
-              <th className="px-6 py-4 text-start">{currentT.capacity}</th>
-              <th className="px-6 py-4 text-center">{currentT.actions}</th>
+      {/* الجدول: صفوف على الشاشات العريضة، وبطاقة لكل مطبخ على الهاتف */}
+      <div className="md:overflow-x-auto">
+        <table role="table" className="block md:table w-full text-sm">
+          <thead role="rowgroup" className="sr-only md:not-sr-only md:table-header-group bg-gray-50/50 text-ink-mute font-bold border-b border-gray-100">
+            <tr role="row" className="text-xs uppercase tracking-wider">
+              {[currentT.name, currentT.location, currentT.time, currentT.capacity, currentT.reservedTomorrow].map((heading) => (
+                <th key={heading} role="columnheader" scope="col" className="px-4 py-4 text-start">{heading}</th>
+              ))}
+              <th role="columnheader" scope="col" className="px-4 py-4 text-center">{currentT.actions}</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-gray-50">
-            {filtered.length > 0 ? (
-              filtered.map((kitchen) => (
-                <tr key={kitchen.id} className="hover:bg-green-50/30 transition-colors group">
-                  <td className="px-6 py-4 font-bold text-gray-800">
-                    {getText(kitchen.name, lang)}
-                  </td>
-                  <td className="px-6 py-4 text-ink-mute">
-                    <div className="flex items-center gap-1">
-                      <MapPin size={14} className="text-olive-700" />
-                      {getText(kitchen.region, lang)}
-                    </div>
-                  </td>
-                  <td className="px-6 py-4 text-ink-mute">
-                    <div className="flex items-center gap-1">
-                      <Clock size={14} />
-                      {getText(kitchen.distributionTime, lang)}
-                    </div>
-                  </td>
-                  <td className="px-6 py-4 text-ink-mute">
-                    <div className="flex items-center gap-1">
-                      <Users size={14} />
-                      {formatCapacity(kitchen.capacity, lang)}
-                    </div>
-                  </td>
-                  <td className="px-6 py-4">
-                    <div className="flex justify-center items-center gap-2">
-                      <Link
-                        href={`/dashboard/organization/${kitchen.id}/edit`}
-                        className="p-2.5 bg-white border border-gray-100 text-ink-mute rounded-xl hover:border-green-500 hover:text-olive-700 hover:shadow-sm transition-all"
-                      >
-                        <Edit3 size={18} />
-                      </Link>
-                      <button
-                        onClick={() => handleDelete(kitchen.id)}
-                        className="p-2.5 bg-white border border-gray-100 text-ink-mute rounded-xl hover:border-red-500 hover:text-brick-600 hover:shadow-sm transition-all"
-                      >
-                        <Trash2 size={18} />
-                      </button>
-                    </div>
-                  </td>
-                </tr>
-              ))
+          <tbody role="rowgroup" className="block md:table-row-group divide-y divide-gray-100">
+            {visible.length > 0 ? (
+              visible.map((kitchen) => {
+                const name = getText(kitchen.name, lang);
+                const cells = [
+                  { label: currentT.location, value: getText(kitchen.region, lang), icon: <MapPin size={14} className="text-olive-700 shrink-0" aria-hidden="true" /> },
+                  { label: currentT.time, value: getText(kitchen.distributionTime, lang), icon: <Clock size={14} className="shrink-0" aria-hidden="true" /> },
+                  { label: currentT.capacity, value: formatCapacity(kitchen.capacity, lang), icon: <Users size={14} className="shrink-0" aria-hidden="true" /> },
+                  { label: currentT.reservedTomorrow, value: kitchen.reservedTomorrow ?? 0, icon: null },
+                ];
+                return (
+                  <tr key={kitchen.id} role="row" className="block md:table-row p-4 md:p-0 hover:bg-green-50/30 transition-colors">
+                    <th role="rowheader" scope="row" className="block md:table-cell md:px-4 md:py-4 text-start text-base md:text-sm font-bold text-gray-800 break-words">
+                      {name}
+                    </th>
+                    {cells.map((cell) => (
+                      <td key={cell.label} role="cell" className="flex justify-between gap-3 py-1 md:table-cell md:px-4 md:py-4 text-ink-mute">
+                        <span className="md:hidden text-xs font-bold" aria-hidden="true">{cell.label}</span>
+                        <span className="inline-flex items-center gap-1 text-end md:text-start">{cell.icon}{cell.value}</span>
+                      </td>
+                    ))}
+                    <td role="cell" className="block md:table-cell pt-2 md:px-4 md:py-4">
+                      <div className="flex md:justify-center items-center gap-2">
+                        <Link
+                          href={`/dashboard/organization/${kitchen.id}/edit`}
+                          aria-label={`${currentT.edit} ${name}`}
+                          title={`${currentT.edit} ${name}`}
+                          className="min-w-11 min-h-11 inline-flex items-center justify-center bg-white border border-gray-200 text-ink-mute rounded-xl hover:border-green-500 hover:text-olive-700 hover:shadow-sm transition-all"
+                        >
+                          <Edit3 size={18} aria-hidden="true" />
+                        </Link>
+                        <button
+                          type="button"
+                          onClick={() => handleDelete(kitchen)}
+                          disabled={deleting !== null}
+                          aria-label={`${currentT.delete} ${name}`}
+                          title={`${currentT.delete} ${name}`}
+                          className="min-w-11 min-h-11 inline-flex items-center justify-center bg-white border border-gray-200 text-ink-mute rounded-xl hover:border-red-500 hover:text-brick-600 hover:shadow-sm transition-all disabled:opacity-50"
+                        >
+                          <Trash2 size={18} aria-hidden="true" />
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                );
+              })
             ) : (
-              <tr>
-                <td colSpan={5} className="px-6 py-12 text-center text-ink-mute font-medium italic">
+              <tr role="row" className="block md:table-row">
+                <td role="cell" colSpan={6} className="block md:table-cell px-6 py-12 text-center text-ink-mute font-medium italic">
                   {currentT.noResults}
                 </td>
               </tr>
@@ -202,8 +222,8 @@ export default function OrgKitchenTable({
       {totalPages > 1 && (
         <div className="flex items-center justify-between px-6 py-5 bg-gray-50/50 border-t border-gray-100">
           <button
-            onClick={() => goToPage(currentPage - 1)}
-            disabled={currentPage <= 1}
+            onClick={() => goToPage(page - 1)}
+            disabled={page <= 1}
             className="flex items-center gap-2 px-5 py-2.5 bg-white border border-gray-200 rounded-lg disabled:opacity-30 hover:border-green-500 hover:text-olive-700 transition-all text-sm font-bold shadow-sm"
           >
             {lang === "ar" ? <ChevronRight size={18} /> : <ChevronLeft size={18} />}
@@ -211,12 +231,12 @@ export default function OrgKitchenTable({
           </button>
 
           <div className="px-4 py-2 bg-white rounded-full border border-gray-100 shadow-sm text-xs font-black text-ink-mute">
-            {currentT.page} <span className="text-olive-700 mx-1">{currentPage}</span> {currentT.of} {totalPages}
+            {currentT.page} <span className="text-olive-700 mx-1">{page}</span> {currentT.of} {totalPages}
           </div>
 
           <button
-            onClick={() => goToPage(currentPage + 1)}
-            disabled={currentPage >= totalPages}
+            onClick={() => goToPage(page + 1)}
+            disabled={page >= totalPages}
             className="flex items-center gap-2 px-5 py-2.5 bg-white border border-gray-200 rounded-lg disabled:opacity-30 hover:border-green-500 hover:text-olive-700 transition-all text-sm font-bold shadow-sm"
           >
             {currentT.next}

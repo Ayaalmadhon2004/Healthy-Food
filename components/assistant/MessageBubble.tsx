@@ -1,9 +1,12 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { AlertTriangle, Info, RotateCcw } from "lucide-react";
+import Link from "next/link";
+import { AlertTriangle, Info, Phone, RotateCcw } from "lucide-react";
 import AnswerBody from "./AnswerBody";
 import SourceList from "./SourceList";
+import { citedNumbers } from "./answerFormat";
+import { detectLang } from "@/lib/rag/language";
 import type { AssistantDict, ChatMessage } from "./types";
 import type { Lang } from "@/lib/types";
 
@@ -16,6 +19,30 @@ interface Props {
 }
 
 const SECONDS_PER_MINUTE = 60;
+
+// Ambulance and helpline numbers; a button is shown for each one an urgent reply names (see lib/rag/guidance.ts).
+const PHONE_NUMBERS = ["101", "164"];
+const URGENT_LABELS: Record<Lang, { call: string; doctors: string }> = {
+  ar: { call: "اتصل", doctors: "صفحة الأطباء" },
+  en: { call: "Call", doctors: "Doctors page" },
+};
+
+function UrgentActions({ text, lang }: { text: string; lang: Lang }) {
+  const labels = URGENT_LABELS[lang];
+  return (
+    <div className="mb-3 flex flex-wrap gap-2">
+      {PHONE_NUMBERS.filter((n) => text.includes(n)).map((n) => (
+        <a key={n} href={`tel:${n}`} className="btn btn-primary text-sm min-h-11">
+          <Phone size={15} strokeWidth={1.75} aria-hidden="true" />
+          {labels.call} <bdi dir="ltr">{n}</bdi>
+        </a>
+      ))}
+      <Link href={`/${lang}/doctors`} className="btn btn-quiet text-sm min-h-11">
+        {labels.doctors}
+      </Link>
+    </div>
+  );
+}
 
 export function formatWait(lang: Lang, seconds: number): string {
   const unit = seconds >= SECONDS_PER_MINUTE ? "minute" : "second";
@@ -61,7 +88,7 @@ export default function MessageBubble({ message, t, lang, canRetry, onRetry }: P
   if (message.role === "user") {
     return (
       <div className="flex justify-end">
-        <div className="max-w-[88%] rounded-xl rounded-ee-sm bg-olive-800 text-white px-4 py-3 whitespace-pre-wrap break-words leading-relaxed">
+        <div dir="auto" className="max-w-[88%] rounded-xl rounded-ee-sm bg-olive-800 text-white px-4 py-3 whitespace-pre-wrap break-words leading-relaxed">
           <span className="sr-only">{t.you}: </span>
           {message.content}
         </div>
@@ -80,6 +107,8 @@ export default function MessageBubble({ message, t, lang, canRetry, onRetry }: P
       ? "border-line-strong bg-paper-deep"
       : "border-line bg-white";
   const Icon = emergency ? AlertTriangle : Info;
+  // The reply follows the language of the question, which can differ from the page's.
+  const contentLang = detectLang(message.content, lang);
 
   return (
     <div className="flex">
@@ -95,13 +124,18 @@ export default function MessageBubble({ message, t, lang, canRetry, onRetry }: P
           </p>
         )}
 
+        {/* Above the text, so the call button is on screen without scrolling on a small phone. */}
+        {emergency && message.content && <UrgentActions text={message.content} lang={lang} />}
+
         {message.content ? (
-          <AnswerBody
-            text={message.content}
-            anchor={anchor}
-            citationCount={message.citations.length}
-            jumpLabel={(n) => t.jump_to_source.replace("{n}", String(n))}
-          />
+          <div dir={contentLang === "ar" ? "rtl" : "ltr"} lang={contentLang}>
+            <AnswerBody
+              text={message.content}
+              anchor={anchor}
+              citationCount={message.citations.length}
+              jumpLabel={(n) => t.jump_to_source.replace("{n}", String(n))}
+            />
+          </div>
         ) : (
           streaming && (
             <p className="flex items-center gap-2 text-ink-mute text-sm">
@@ -117,7 +151,7 @@ export default function MessageBubble({ message, t, lang, canRetry, onRetry }: P
 
         {message.status === "stopped" && <p className="mt-2 text-sm text-ink-mute">{t.stopped}</p>}
         {message.status === "error" && <ErrorNotice message={message} t={t} lang={lang} onRetry={canRetry ? onRetry : () => undefined} />}
-        {message.status !== "error" && <SourceList citations={message.citations} anchor={anchor} t={t} />}
+        {message.status !== "error" && <SourceList citations={message.citations} anchor={anchor} t={t} lang={lang} cited={streaming ? new Set() : citedNumbers(message.content)} />}
       </article>
     </div>
   );

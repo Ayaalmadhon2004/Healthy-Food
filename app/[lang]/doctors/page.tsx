@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import DoctorsListClient from "@/components/DoctorsListClient";
 import { getDoctors } from "@/lib/data";
+import { prisma } from "@/lib/prisma";
 import { routeLang, type LangParams } from "@/lib/i18n-routing";
 import { localizedMetadata } from "@/lib/seo";
 import { asLocalized, pickList } from "@/lib/types";
@@ -19,7 +20,13 @@ export async function generateMetadata({ params }: LangParams): Promise<Metadata
 }
 
 export default async function Page({ params }: LangParams) {
-  const [lang, doctors] = await Promise.all([routeLang(params), getDoctors()]);
+  const [lang, doctors, unlinked] = await Promise.all([
+    routeLang(params),
+    getDoctors(),
+    // Not cached: an admin can link an account at any time. Only these doctors' phones reach the page.
+    prisma.doctor.findMany({ where: { userId: null }, select: { id: true, phone: true } }),
+  ]);
+  const phoneOfUnlinked = new Map(unlinked.map((d) => [d.id, d.phone]));
 
   const doctorViews = doctors.map((d) => ({
     id: d.id,
@@ -31,6 +38,8 @@ export default async function Page({ params }: LangParams) {
     qualifications: { ar: pickList(d.qualifications, "ar"), en: pickList(d.qualifications, "en") },
     rating: d.rating,
     image: d.image,
+    bookable: !phoneOfUnlinked.has(d.id),
+    phone: phoneOfUnlinked.get(d.id),
   }));
 
   return <DoctorsListClient initialDoctors={doctorViews} lang={lang} />;

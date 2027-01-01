@@ -1,16 +1,22 @@
 "use client";
 
+import { useState } from "react";
 import Link from "@/components/LocaleLink";
-import { useFavStore } from "@/store/useFavStore";
+import { useFavStore, type FavItem } from "@/store/useFavStore";
 import { useLanguage } from "@/context/LanguageContext";
 import { useUserData } from "@/hooks/useUserData";
 import { Trash2 } from "lucide-react";
 import SafeImage from "@/components/SafeImage";
 import { asLocalized } from "@/lib/types";
+import { withNext } from "@/lib/nextPath";
 
 export default function FavoritesPage() {
   const { lang } = useLanguage();
-  const { user } = useUserData();
+  const { user, hint, loading } = useUserData();
+  const [failed, setFailed] = useState(false);
+  // The last recipe removed here, so a mistaken tap on the bin can be taken back.
+  const [removed, setRemoved] = useState<FavItem | null>(null);
+  const signedOut = !loading && !user && !hint;
   const favItems = useFavStore((state) => state.favItems);
   const toggleFavorite = useFavStore((state) => state.toggleFavorite);
 
@@ -25,6 +31,36 @@ export default function FavoritesPage() {
         {favItems.length > 0 && (
           <p className="mt-3 text-ink-soft text-lg">
             {isRtl ? `عدد الوصفات المحفوظة: ${favItems.length}` : `${favItems.length} saved so far`}
+          </p>
+        )}
+        {signedOut && favItems.length > 0 && (
+          <p className="mt-2 text-ink-soft">
+            {isRtl ? "وصفاتك محفوظة على هذا الجهاز فقط. " : "These are saved on this device only. "}
+            <Link href={withNext("/login", "/favorites")} className="text-link">
+              {isRtl ? "سجّل دخولك لتبقى في حسابك" : "Sign in to keep them in your account"}
+            </Link>
+          </p>
+        )}
+        <div role="status">
+          {removed && !failed && !favItems.some((f) => Number(f.id) === Number(removed.id)) && (
+            <p className="mt-3 flex flex-wrap items-center gap-x-3 text-ink-soft">
+              {isRtl ? "أُزيلت الوصفة من المفضلة." : "Recipe removed from your saved list."}
+              <button
+                type="button"
+                className="text-link min-h-11"
+                onClick={async () => {
+                  setRemoved(null);
+                  setFailed(!(await toggleFavorite(removed, user?.id ?? (hint ? "pending" : null))));
+                }}
+              >
+                {isRtl ? "تراجع" : "Undo"}
+              </button>
+            </p>
+          )}
+        </div>
+        {failed && (
+          <p role="alert" className="mt-3 text-sm text-brick-700">
+            {isRtl ? "لم يُحفظ التغيير. تحقّق من اتصالك وحاول مجدداً." : "Not saved. Check your connection and try again."}
           </p>
         )}
       </header>
@@ -48,7 +84,11 @@ export default function FavoritesPage() {
 
               {/* زر الحذف السريع - سلة المهملات */}
               <button
-                onClick={() => toggleFavorite(fav, user?.id)}
+                onClick={async () => {
+                  setFailed(false);
+                  setRemoved(fav);
+                  setFailed(!(await toggleFavorite(fav, user?.id ?? (hint ? "pending" : null))));
+                }}
                 className="absolute top-2.5 end-2.5 z-10 w-9 h-9 flex items-center justify-center bg-white border border-line-strong rounded-md text-ink-soft hover:text-brick-700 hover:border-brick-300 transition-colors"
                 title={isRtl ? "حذف من المفضلات" : "Remove from favorites"}
                 aria-label={isRtl ? "حذف من المفضلات" : "Remove from favorites"}

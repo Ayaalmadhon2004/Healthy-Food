@@ -27,7 +27,7 @@ export default function Sidebar({ userRole, lang }: { userRole?: string | null; 
     { href: "/dashboard/doctors", label: t.doctorAccounts, icon: <UserCog size={20} />, roles: ["ADMIN"] },
     { href: "/dashboard/appointments", label: t.appointments, icon: <CalendarCheck size={20} />, roles: ["USER"] },
     { href: "/dashboard/patients", label: t.patients, icon: <Stethoscope size={20} />, roles: ["DOCTOR"] },
-    { href: "/support", label: t.support, icon: <LifeBuoy size={20} />, roles: ["USER"] }
+    { href: "/support", label: t.support, icon: <LifeBuoy size={20} />, roles: ["USER", "ORG", "DOCTOR", "ADMIN"] }
   ];
 
   const filteredItems = menuItems.filter(item => item.roles.includes(normalizedRole));

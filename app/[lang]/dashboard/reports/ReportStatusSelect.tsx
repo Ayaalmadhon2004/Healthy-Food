@@ -1,6 +1,8 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import { useLanguage } from "@/context/LanguageContext";
+import { redirectIfSignedOut } from "@/lib/clientSession";
 import { updateReportStatusAction } from "@/app/actions/reportActions";
 import type { ReportStatus } from "@/lib/reportStatus";
 
@@ -20,16 +22,18 @@ export default function ReportStatusSelect({
   const [value, setValue] = useState<ReportStatus>(status);
   const [failed, setFailed] = useState(false);
   const [pending, startTransition] = useTransition();
+  const { lang } = useLanguage();
 
   const change = (next: ReportStatus) => {
     const previous = value;
     setValue(next);
     setFailed(false);
     startTransition(async () => {
-      const result = await updateReportStatusAction(reportId, next);
+      const result = await updateReportStatusAction(reportId, next).catch(() => ({ success: false }));
       if (!result.success) {
         setValue(previous);
         setFailed(true);
+        await redirectIfSignedOut(lang);
       }
     });
   };

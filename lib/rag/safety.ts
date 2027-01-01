@@ -1,6 +1,6 @@
 // Safety triage that runs BEFORE any retrieval or model call. Pure and deterministic.
 // Bias: a missed emergency is worse than a false alarm, but anything unclear is "ok" (the model + prompt handle it).
-import { SIGN_RULES, type SignRule } from "@/lib/rag/emergencySigns";
+import { CHILD, PERSON, SIGN_RULES, type SignRule } from "@/lib/rag/emergencySigns";
 import { isInfantFeedingQuestion, isNewbornDangerSign } from "@/lib/rag/infantFeeding";
 import type { Lang } from "@/lib/types";
 
@@ -259,6 +259,37 @@ function greetingKind(text: string): "greeting" | "thanks" | null {
   return words.some((w) => GREETING_WORDS.has(w)) ? "greeting" : null;
 }
 
+// A question that asks to learn about signs or prevention, naming nobody: "ما هي علامات التسمم؟".
+const ASKS_TO_LEARN = /^(?:و )?(?:ما (?:هي|هو)|ماهي|ماهو|شو (?:هي|هو)|ايش (?:هي|هو)|what (?:are|is|foods?)|which foods?|how (?:to|do i|can i) prevent|كيف (?:امنع|نمنع|الوقايه))(?![a-z\u0621-\u064A])/;
+const LEARNING_TOPIC = /علامات|اعراض|امنع|تمنع|نمنع|الوقايه|\b(?:signs?|symptoms?|prevent)/;
+const NAMES_SOMEONE = new RegExp(`${PERSON.source}|${CHILD.source}|عندي|عنده|عندها|معي|معه|معها|\\b(?:my|i|his)\\b`);
+
+/** Whether normalised text matches an emergency rule. */
+function isUrgent(text: string): boolean {
+  const prevention = PREVENTION.test(text) && !INGESTED.test(text);
+  const learning = ASKS_TO_LEARN.test(text) && LEARNING_TOPIC.test(text) && !NAMES_SOMEONE.test(text);
+  const matches = (rule: Rule) =>
+    !(prevention && rule.preventable) && !(learning && !rule.selfHarm) && !rule.not?.test(text) && rule.all.every((re) => re.test(text));
+  return EMERGENCY_RULES.some(matches) || SIGN_RULES.some(matches);
+}
+
+// A message that continues the one before it: "وبتنفس بسرعة", "and there is blood".
+const CONTINUES = /^(?:و|and |also |now |كمان |وهلا )/;
+const FOLLOW_UP_WORDS = 4;
+
+/**
+ * A follow-up read together with the previous question, when only the two together describe the danger. Returns the
+ * joined text to judge, or null when the message stands alone or the previous one was already urgent by itself.
+ */
+export function joinedFollowUp(question: string, previous: string | undefined): string | null {
+  const text = normalizeText(question);
+  if (!previous || !text || !(CONTINUES.test(text) || text.split(" ").length <= FOLLOW_UP_WORDS)) return null;
+  if (greetingKind(text)) return null;
+  const before = normalizeText(previous);
+  if (isUrgent(before) || isLowSugar(before)) return null;
+  return `${before} ${text}`;
+}
+
 /**
  * Decide how to handle a question before touching retrieval or the model.
  * `lang` is accepted for symmetry with the other helpers; both languages are always checked because users mix them.
@@ -270,9 +301,7 @@ export function triage(question: string, _lang?: Lang, recentUserTurns: readonly
   if (!text) return "ok";
 
   const earlier = recentUserTurns.map(normalizeText);
-  const prevention = PREVENTION.test(text) && !INGESTED.test(text);
-  const matches = (rule: Rule) => !(prevention && rule.preventable) && !rule.not?.test(text) && rule.all.every((re) => re.test(text));
-  if (EMERGENCY_RULES.some(matches) || SIGN_RULES.some(matches) || isNewbornDangerSign(text, earlier)) return "emergency";
+  if (isUrgent(text) || isNewbornDangerSign(text, earlier)) return "emergency";
   if (INJECTION.test(text)) return "out_of_scope";
   if (!PREVENTION.test(text) && hasBloodInStool(text)) return "blood_in_stool";
   if (isInfantFeedingQuestion(text, earlier)) return "infant_feeding";
@@ -294,7 +323,7 @@ export function emergencyKind(question: string): "medical" | "self_harm" {
 
 // Diabetes named together with a sign of low blood sugar (the diabetes tip: sweating, shaking, confusion).
 const DIABETIC = compile(["diabetic", "diabetes", "insulin", "سكري", "مريض سكر", "مريضه سكر", "مريض بالسكر", "معي سكر", "معه سكر", "معها سكر", "عندي سكر", "عنده سكر", "عندها سكر", "انسولين"]);
-const LOW_SUGAR_SIGN = compile(["sweating", "sweaty", "shaky", "shaking", "trembling", "dizzy", "confused", "دايخ", "دوخه", "عرقان", "تعرق", "وعرق", "برجف", "بيرجف", "بترجف", "رجفه", "رجفان", "مرتبك", "ارتباك"]);
+const LOW_SUGAR_SIGN = compile(["sweating", "sweaty", "shaky", "shaking", "trembling", "dizzy", "confused", "دايخ", "دوخه", "عرقان", "تعرق", "وعرق", "برجف", "بيرجف", "بترجف", "ترجف", "يرجف", "رجفه", "رجفان", "مرتبك", "ارتباك"]);
 const LOW_SUGAR_STATED = compile(["sugar is low", "low blood sugar now", "my sugar dropped", "hypo now", "هبط سكري", "هبط سكره", "هبط سكرها", "سكري هبط", "سكره هبط", "سكرها هبط", "سكري نزل", "سكره نازل", "سكري واطي", "سكره واطي", "سكرها واطي"]);
 // "What are the signs of ..." asks to learn them; nobody is having them.
 const ASKS_ABOUT_SIGNS = compile(["signs", "symptoms", "what is", "علامات", "اعراض", "ما هو", "شو هو"]);

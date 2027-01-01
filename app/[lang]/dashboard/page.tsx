@@ -8,7 +8,7 @@ import { ArrowRight, CheckCircle, Loader2 } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import CountUp from "@/components/CountUp";
 import Reveal from "@/components/Reveal";
-import { getAllReportsAction } from "@/app/actions/reportActions";
+import { getRecentReportsAction } from "@/app/actions/reportActions";
 import { getDashboardStatsAction, getDoctorStatsAction } from "@/app/actions/statsActions";
 import type { DashboardStats } from "@/lib/dashboardStats";
 import type { DoctorStats } from "@/lib/appointments";
@@ -47,10 +47,15 @@ export default function DashboardHome() {
   const { user, loading } = useUserData();
   const isAr = lang === "ar";
   const searchParams = useSearchParams();
-  const isReportSuccess = searchParams.get("success") === "true";
+  // Read once, then dropped from the address, so reloading does not announce the report again.
+  const [isReportSuccess] = useState(() => searchParams.get("success") === "true");
+  useEffect(() => {
+    if (isReportSuccess) window.history.replaceState(null, "", window.location.pathname);
+  }, [isReportSuccess]);
 
   const [reports, setReports] = useState<AreaReportRow[]>([]);
   const [reportsLoading, setReportsLoading] = useState(false);
+  const [reportsFailed, setReportsFailed] = useState(false);
   const [orgStats, setOrgStats] = useState<DashboardStats | null>(null);
   const [doctorStats, setDoctorStats] = useState<DoctorStats | null>(null);
 
@@ -62,26 +67,36 @@ export default function DashboardHome() {
     if (userRole === "ORG" || userRole === "ADMIN") {
       const fetchReports = async () => {
         setReportsLoading(true);
-        const [result, statsResult] = await Promise.all([getAllReportsAction(), getDashboardStatsAction()]);
-        if (result.success && result.reports) setReports(result.reports);
-        if (statsResult.success) setOrgStats(statsResult.stats);
+        setReportsFailed(false);
+        try {
+          const [result, statsResult] = await Promise.all([getRecentReportsAction(), getDashboardStatsAction()]);
+          if (result.success && result.reports) setReports(result.reports);
+          else setReportsFailed(true);
+          if (statsResult.success) setOrgStats(statsResult.stats);
+        } catch (error) {
+          console.error(error);
+          setReportsFailed(true);
+        }
         setReportsLoading(false);
       };
-      fetchReports();
+      void fetchReports();
     }
     if (userRole === "DOCTOR") {
-      void getDoctorStatsAction().then((r) => {
-        if (r.success) setDoctorStats(r.stats);
-      });
+      void getDoctorStatsAction()
+        .then((r) => {
+          if (r.success) setDoctorStats(r.stats);
+        })
+        // The cards keep their dash.
+        .catch((error) => console.error(error));
     }
   }, [userRole]);
 
   // 1. حماية التحميل (تمنع أي ظهور مفاجئ للواجهات)
-  if (loading) {
+  if (loading && !user) {
     return (
-      <div className="min-h-[80vh] flex flex-col items-center justify-center gap-4">
+      <div role="status" className="min-h-[80vh] flex flex-col items-center justify-center gap-4">
         <Loader2 className="animate-spin text-olive-700" size={28} />
-        <p className="text-ink-mute">{isAr ? "جاري تحميل بياناتك..." : "Loading your data..."}</p>
+        <p className="text-ink-mute">{isAr ? "جارٍ تحميل بياناتك..." : "Loading your data..."}</p>
       </div>
     );
   }
@@ -134,29 +149,34 @@ export default function DashboardHome() {
             </div>
             <div className="surface overflow-hidden">
               {reportsLoading ? (
-                <div className="p-10 flex justify-center"><Loader2 className="animate-spin text-ink-mute" /></div>
+                <div role="status" className="p-10 flex justify-center">
+                  <Loader2 aria-hidden="true" className="animate-spin text-ink-mute" />
+                  <span className="sr-only">{isAr ? "جارٍ تحميل البلاغات..." : "Loading reports..."}</span>
+                </div>
+              ) : reportsFailed ? (
+                <div role="alert" className="p-10 text-center text-clay-700">{isAr ? "تعذّر تحميل البلاغات. أعد تحميل الصفحة." : "Could not load the reports. Reload the page."}</div>
               ) : reports.length === 0 ? (
                 <div className="p-10 text-center text-ink-mute">{isAr ? "لا توجد بلاغات حالياً" : "No reports available"}</div>
               ) : (
                 <div className="overflow-x-auto">
-                  <table className="w-full border-collapse">
-                    <thead className="bg-paper-deep border-b border-line">
-                      <tr>
+                  <table role="table" className="stack-table w-full border-collapse">
+                    <thead role="rowgroup" className="bg-paper-deep border-b border-line">
+                      <tr role="row">
                         <th className="px-5 py-3 text-start text-sm font-medium text-ink-mute">{isAr ? "المنطقة" : "Area"}</th>
                         <th className="px-5 py-3 text-start text-sm font-medium text-ink-mute">{isAr ? "الوصف" : "Description"}</th>
                         <th className="px-5 py-3 text-start text-sm font-medium text-ink-mute">{isAr ? "الحالة" : "Status"}</th>
-                        <th className="p-3"></th>
+                        <td role="cell" className="p-3"></td>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-line">
-                      {reports.slice(0, 5).map((report) => (
-                        <tr key={report.id} className="hover:bg-paper transition-colors">
-                          <td className="px-5 py-4 font-medium text-ink">{report.areaName}</td>
-                          <td className="px-5 py-4 text-ink-soft max-w-xs truncate">{report.description}</td>
-                          <td className="px-5 py-4">
+                    <tbody role="rowgroup" className="divide-y divide-line">
+                      {reports.map((report) => (
+                        <tr key={report.id} role="row" className="hover:bg-paper transition-colors">
+                          <td role="cell" className="px-5 py-4 font-medium text-ink min-w-32 max-w-56 [overflow-wrap:anywhere]">{report.areaName}</td>
+                          <td role="cell" className="px-5 py-4 text-ink-soft md:max-w-xs md:truncate [overflow-wrap:anywhere]" dir="auto">{report.description}</td>
+                          <td role="cell" className="px-5 py-4">
                             <span className="text-sm font-medium text-clay-700">{reportStatusLabel(report.status, isAr)}</span>
                           </td>
-                          <td className="px-5 py-4 text-end">
+                          <td role="cell" className="hidden md:table-cell px-5 py-4 text-end">
                             <ArrowRight size={18} strokeWidth={1.75} className={`text-ink-mute ${isAr ? "rotate-180" : ""}`} aria-hidden="true" />
                           </td>
                         </tr>

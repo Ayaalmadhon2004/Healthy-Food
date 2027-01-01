@@ -5,6 +5,10 @@ on:
   push:
     branches: [main]
 
+# The job only reads the repository.
+permissions:
+  contents: read
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -41,5 +45,8 @@ jobs:
       - run: npx prisma db push
       - run: npm test
       # The build reads recipes/tips from the database while generating pages.
+      # The tests leave accounts in this throwaway database, which the seed's safety check would refuse.
       - run: npx prisma db seed
+        env:
+          SEED_FORCE: "1"
       - run: npm run build

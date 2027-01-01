@@ -5,8 +5,8 @@ import { notFound } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 import SafeImage from "@/components/SafeImage";
 import { getTip, parseId } from "@/lib/data";
-import { routeLang, localePath, type LangParams } from "@/lib/i18n-routing";
-import { localizedAlternates } from "@/lib/seo";
+import { routeLang, type LangParams } from "@/lib/i18n-routing";
+import { localizedAlternates, socialMetadata } from "@/lib/seo";
 import { asLocalized } from "@/lib/types";
 
 const loadTip = cache(async (id: string) => {
@@ -40,7 +40,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     title,
     description,
     alternates: localizedAlternates(lang, path),
-    openGraph: { type: "article", title, description, url: localePath(lang, path), locale: lang === "ar" ? "ar_AR" : "en_US" },
+    ...socialMetadata({ lang, path, title, description, type: "article", image: tip.image }),
   };
 }
 

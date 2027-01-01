@@ -5,10 +5,11 @@ import type { Prisma } from "@prisma/client";
 import { revalidateLocalized } from "@/lib/revalidate";
 import { getSessionUser, isOrgRole } from "@/lib/auth";
 import { getServerMessages } from "@/lib/i18n";
-import { getCapacityLimit, validateCapacityInput } from "@/lib/capacity";
+import { getCapacityLimit, parseCapacity, validateCapacityInput } from "@/lib/capacity";
 import { getReservationTargetDate } from "@/lib/dates";
 import { parseImageUrl } from "@/lib/imageUrl";
-import { asLocalizedField, type KitchenView, type Lang } from "@/lib/types";
+import { asLocalized, asLocalizedField, type KitchenView, type Lang } from "@/lib/types";
+import { KITCHEN_FIELD_LIMITS, NO_CONTACT, type KitchenFieldName } from "@/lib/validations/kitchen";
 
 const REGION_MAP: Record<string, { ar: string; en: string }> = {
   "North": { ar: "الشمال", en: "North" },
@@ -26,10 +27,34 @@ async function getIsAuthorized(): Promise<boolean> {
   return isOrgRole(user?.role);
 }
 
-// Text field from a form (empty string when missing or not text).
-function field(formData: FormData, key: string): string {
+// Text field from a form (empty string when missing or not text). Runs of spaces and newlines collapse to one.
+function field(formData: FormData, key: KitchenFieldName | "regionId"): string {
   const value = formData.get(key);
-  return typeof value === "string" ? value.trim() : "";
+  return typeof value === "string" ? value.replace(/\s+/g, " ").trim() : "";
+}
+
+// The message key for text fields that are missing or too long, or null when they are fine.
+function textProblem(formData: FormData): "nameRequired" | "kitchenFieldsRequired" | "kitchenFieldTooLong" | null {
+  if (!field(formData, "nameAr") || !field(formData, "nameEn")) return "nameRequired";
+  const tooLong = (Object.keys(KITCHEN_FIELD_LIMITS) as KitchenFieldName[]).some(
+    (key) => field(formData, key).length > KITCHEN_FIELD_LIMITS[key],
+  );
+  if (tooLong) return "kitchenFieldTooLong";
+  const required = ["mealAr", "mealEn", "timeAr", "timeEn"] as const;
+  return required.every((key) => field(formData, key)) ? null : "kitchenFieldsRequired";
+}
+
+// A number is added only when a kitchen with exactly this Arabic name exists ("مطبخ" does not clash with "مطبخ الأمل").
+async function nextFreeNumber(nameAr: string): Promise<number | null> {
+  const rows = await prisma.kitchen.findMany({
+    where: { name: { path: ["ar"], string_starts_with: nameAr } },
+    select: { name: true },
+  });
+  const taken = new Set(rows.map((row) => asLocalized(row.name).ar));
+  if (!taken.has(nameAr)) return null;
+  let n = 2;
+  while (taken.has(`${nameAr} ${n}`)) n++;
+  return n;
 }
 
 const MAX_PAGE = 10_000;
@@ -45,7 +70,7 @@ export async function getKitchensAction(page: number = 1, limit: number = 5, lan
 
     const [kitchens, totalCount] = await Promise.all([
       prisma.kitchen.findMany({
-        orderBy: { createdAt: "desc" },
+        orderBy: [{ createdAt: "desc" }, { id: "asc" }],
         skip: skip,
         take: limit,
       }),
@@ -70,6 +95,7 @@ export async function getKitchensAction(page: number = 1, limit: number = 5, lan
         name: asLocalizedField(k.name),
         region: asLocalizedField(k.region),
         location: asLocalizedField(k.location),
+        accessInfo: asLocalizedField(k.accessInfo),
         distributionTime: asLocalizedField(k.distributionTime),
         todaysMeal: asLocalizedField(k.todaysMeal),
         contact: k.contact,
@@ -93,9 +119,10 @@ export async function addKitchenAction(formData: FormData) {
     const isAuthorized = await getIsAuthorized();
     if (!isAuthorized) return { success: false, error: (await getServerMessages()).unauthorized };
 
+    const problem = textProblem(formData);
+    if (problem) return { success: false, error: (await getServerMessages())[problem] };
     const nameAr = field(formData, "nameAr");
     const nameEn = field(formData, "nameEn");
-    if (!nameAr || !nameEn) return { success: false, error: (await getServerMessages()).nameRequired };
 
     const regionData = REGION_MAP[field(formData, "regionId")] || { ar: "غير محدد", en: "Unspecified" };
 
@@ -106,35 +133,23 @@ export async function addKitchenAction(formData: FormData) {
     if (image === undefined) return { success: false, error: (await getServerMessages()).invalidImage };
 
     // منطق الترقيم التلقائي للأسماء المكررة
-    const existingKitchens = await prisma.kitchen.findMany({
-      where: {
-        name: {
-          path: ['ar'],
-          string_starts_with: nameAr,
-        }
-      }
-    });
-
-    let finalNameAr = nameAr;
-    let finalNameEn = nameEn;
-
-    if (existingKitchens.length > 0) {
-      const nextNumber = existingKitchens.length + 1;
-      finalNameAr = `${nameAr} ${nextNumber}`;
-      finalNameEn = `${nameEn} ${nextNumber}`;
-    }
+    const number = await nextFreeNumber(nameAr);
+    const suffix = number === null ? "" : ` ${number}`;
 
     const newKitchen = await prisma.kitchen.create({
       data: {
-        name: { ar: finalNameAr, en: finalNameEn },
+        name: { ar: `${nameAr}${suffix}`, en: `${nameEn}${suffix}` },
         region: { ar: regionData.ar, en: regionData.en },
-        location: { ar: regionData.ar, en: regionData.en },
+        location: {
+          ar: field(formData, "locationAr") || regionData.ar,
+          en: field(formData, "locationEn") || regionData.en,
+        },
         todaysMeal: { ar: field(formData, "mealAr"), en: field(formData, "mealEn") },
         distributionTime: { ar: field(formData, "timeAr"), en: field(formData, "timeEn") },
-        contact: field(formData, "contact") || "No Contact",
+        contact: field(formData, "contact") || NO_CONTACT,
         capacity,
         image,
-        accessInfo: { ar: "", en: "" },
+        accessInfo: { ar: field(formData, "accessAr"), en: field(formData, "accessEn") },
       },
     });
 
@@ -157,9 +172,10 @@ export async function updateKitchenAction(kitchenId: number | string, formData: 
     const capacity = validateCapacityInput(formData.get("capacity"));
     if (capacity === null) return { success: false, error: (await getServerMessages()).invalidCapacity };
 
+    const problem = textProblem(formData);
+    if (problem) return { success: false, error: (await getServerMessages())[problem] };
     const nameAr = field(formData, "nameAr");
     const nameEn = field(formData, "nameEn");
-    if (!nameAr || !nameEn) return { success: false, error: (await getServerMessages()).nameRequired };
 
     const image = parseImageUrl(formData.get("image"));
     if (image === undefined) return { success: false, error: (await getServerMessages()).invalidImage };
@@ -168,10 +184,31 @@ export async function updateKitchenAction(kitchenId: number | string, formData: 
       name: { ar: nameAr, en: nameEn },
       todaysMeal: { ar: field(formData, "mealAr"), en: field(formData, "mealEn") },
       distributionTime: { ar: field(formData, "timeAr"), en: field(formData, "timeEn") },
-      contact: field(formData, "contact") || "No Contact",
-      capacity,
+      contact: field(formData, "contact") || NO_CONTACT,
       image,
     };
+
+    const current = await prisma.kitchen.findUnique({ where: { id: Number(kitchenId) } });
+    if (!current) return { success: false, error: (await getServerMessages()).kitchenSaveFailed };
+
+    // Saving without touching the number keeps a stored label such as "350-500 families".
+    if (parseCapacity(current.capacity) !== capacity) updatedData.capacity = capacity;
+
+    // An address that was never filled in is just the region's name, so it follows a change of region.
+    const oldRegion = asLocalized(current.region);
+    const oldLocation = asLocalized(current.location);
+    const newRegion = regionData ?? oldRegion;
+    if (formData.has("locationAr") || formData.has("locationEn")) {
+      updatedData.location = {
+        ar: field(formData, "locationAr") || newRegion.ar,
+        en: field(formData, "locationEn") || newRegion.en,
+      };
+    } else if (oldLocation.ar === oldRegion.ar && oldLocation.en === oldRegion.en) {
+      updatedData.location = { ar: newRegion.ar, en: newRegion.en };
+    }
+    if (formData.has("accessAr") || formData.has("accessEn")) {
+      updatedData.accessInfo = { ar: field(formData, "accessAr"), en: field(formData, "accessEn") };
+    }
 
     if (regionData) {
       updatedData.region = { ar: regionData.ar, en: regionData.en };

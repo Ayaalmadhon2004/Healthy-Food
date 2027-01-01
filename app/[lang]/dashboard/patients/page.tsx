@@ -3,9 +3,10 @@ import { redirect } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { getSessionUser } from "@/lib/auth";
 import { localePath, routeLang, type LangParams } from "@/lib/i18n-routing";
-import { getGazaDateParts } from "@/lib/dates";
-import { APPOINTMENT_STATUSES, isAppointmentStatus, nextStatuses, type AppointmentStatus } from "@/lib/appointments";
+import { asLocalized } from "@/lib/types";
+import { APPOINTMENT_STATUSES, appointmentToday, isAppointmentStatus, isExpiredRequest, isFutureVisit, nextStatuses, type AppointmentStatus } from "@/lib/appointments";
 import AppointmentStatusSelect from "./AppointmentStatusSelect";
+import MarkNotificationsRead from "../appointments/MarkNotificationsRead";
 
 const PAGE_SIZE = 20;
 
@@ -23,6 +24,10 @@ const COPY = {
     status: "الحالة",
     empty: "لا توجد مواعيد في هذه الحالة.",
     statusLabel: "حالة الموعد",
+    expired: "انتهى موعده دون رد",
+    updates: "إلغاءات من المرضى",
+    newBadge: "جديد",
+    cancelled: (patient: string, day: string) => `${patient} ألغى موعد يوم ${day}.`,
     error: "تعذّر حفظ الحالة. حاول مرة أخرى.",
     prev: "السابق",
     next: "التالي",
@@ -42,6 +47,10 @@ const COPY = {
     status: "Status",
     empty: "No appointments with this status.",
     statusLabel: "Appointment status",
+    expired: "Expired without an answer",
+    updates: "Cancelled by patients",
+    newBadge: "New",
+    cancelled: (patient: string, day: string) => `${patient} cancelled the visit on ${day}.`,
     error: "Could not save the status. Try again.",
     prev: "Previous",
     next: "Next",
@@ -79,15 +88,13 @@ export default async function PatientsPage({
   const statusFilter = isAppointmentStatus(params.status) ? params.status : undefined;
   const requestedPage = Math.max(1, Math.floor(Number(params.page)) || 1);
   const where = { doctorId: doctor.id, ...(statusFilter ? { status: statusFilter } : {}) };
-  // Appointment days are stored as that calendar day at 00:00 UTC.
-  const { year, month, day } = getGazaDateParts();
-  const todayUtc = new Date(Date.UTC(year, month - 1, day));
+  const todayUtc = appointmentToday();
 
   const total = await prisma.appointment.count({ where });
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
   const page = Math.min(requestedPage, totalPages);
 
-  const [appointments, grouped, patients, upcoming] = await Promise.all([
+  const [appointments, grouped, patients, upcoming, pending, cancellations] = await Promise.all([
     prisma.appointment.findMany({
       where,
       orderBy: [{ preferredDate: "asc" }, { id: "asc" }],
@@ -98,6 +105,13 @@ export default async function PatientsPage({
     prisma.appointment.groupBy({ by: ["status"], where: { doctorId: doctor.id }, _count: { _all: true } }),
     prisma.appointment.groupBy({ by: ["patientId"], where: { doctorId: doctor.id, status: { not: "CANCELLED" } } }),
     prisma.appointment.count({ where: { doctorId: doctor.id, status: "CONFIRMED", preferredDate: { gte: todayUtc } } }),
+    prisma.appointment.count({ where: { doctorId: doctor.id, status: "PENDING", preferredDate: { gte: todayUtc } } }),
+    prisma.notification.findMany({
+      where: { userId: sessionUser.id, status: "PATIENT_CANCELLED" },
+      orderBy: { createdAt: "desc" },
+      take: 5,
+      select: { id: true, doctorName: true, visitDate: true, read: true },
+    }),
   ]);
   const counts = new Map(grouped.map((g) => [g.status, g._count._all]));
   const allCount = grouped.reduce((sum, g) => sum + g._count._all, 0);
@@ -118,7 +132,7 @@ export default async function PatientsPage({
   const stats = [
     { title: t.stats.patients, value: num(patients.length) },
     { title: t.stats.upcoming, value: num(upcoming) },
-    { title: t.stats.pending, value: num(counts.get("PENDING") ?? 0) },
+    { title: t.stats.pending, value: num(pending) },
   ];
 
   return (
@@ -137,6 +151,21 @@ export default async function PatientsPage({
         ))}
       </div>
 
+      {cancellations.length > 0 && (
+        <section aria-labelledby="cancellations-heading" className="mb-10">
+          <h2 id="cancellations-heading" className="text-xl font-medium text-ink mb-3">{t.updates}</h2>
+          <ul className="surface divide-y divide-line">
+            {cancellations.map((c) => (
+              <li key={c.id} className={`px-5 py-3 ${c.read ? "text-ink-soft" : "text-ink font-medium"}`}>
+                {!c.read && <span className="me-2 inline-block rounded bg-olive-100 px-1.5 py-0.5 text-xs text-olive-900">{t.newBadge}</span>}
+                {t.cancelled(asLocalized(c.doctorName)[lang], dateFormat.format(c.visitDate))}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+      {cancellations.some((c) => !c.read) && <MarkNotificationsRead />}
+
       <nav aria-label={t.status} className="flex flex-wrap gap-2 mb-6">
         {tabs.map((tab) => (
           <Link
@@ -154,29 +183,31 @@ export default async function PatientsPage({
         {appointments.length === 0 ? (
           <p className="p-10 text-center text-ink-mute">{t.empty}</p>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full border-collapse text-start">
-              <thead className="bg-paper-deep border-b border-line">
-                <tr>
+          <div className="relative overflow-x-auto">
+            <table role="table" className="stack-table w-full border-collapse text-start">
+              <thead role="rowgroup" className="bg-paper-deep border-b border-line">
+                <tr role="row">
                   {[t.patient, t.date, t.note, t.phone, t.status].map((h) => (
-                    <th key={h} scope="col" className="px-5 py-3 text-start text-sm font-medium text-ink-mute">{h}</th>
+                    <th key={h} role="columnheader" scope="col" className="px-5 py-3 text-start text-sm font-medium text-ink-mute">{h}</th>
                   ))}
                 </tr>
               </thead>
-              <tbody className="divide-y divide-line align-top">
+              <tbody role="rowgroup" className="divide-y divide-line align-top">
                 {appointments.map((a) => {
                   const status = isAppointmentStatus(a.status) ? a.status : "PENDING";
                   return (
-                    <tr key={a.id}>
-                      <th scope="row" className="px-5 py-4 text-start font-medium text-ink">{a.patient.name}</th>
-                      <td className="px-5 py-4 text-ink-soft whitespace-nowrap">{dateFormat.format(a.preferredDate)}</td>
-                      <td className="px-5 py-4 text-ink-soft min-w-56 max-w-md whitespace-pre-line">{a.note ?? "—"}</td>
-                      <td className="px-5 py-4 text-ink-soft whitespace-nowrap" dir="ltr">{a.patient.phone ?? "—"}</td>
-                      <td className="px-5 py-4">
+                    <tr key={a.id} role="row">
+                      <th role="rowheader" scope="row" className="px-5 py-4 text-start font-medium text-ink">{a.patient.name}</th>
+                      <td role="cell" data-label={t.date} className="px-5 py-4 text-ink-soft whitespace-nowrap">{dateFormat.format(a.preferredDate)}</td>
+                      <td role="cell" data-label={t.note} className="px-5 py-4 text-ink-soft min-w-56 max-w-md whitespace-pre-line">{a.note ?? "—"}</td>
+                      <td role="cell" data-label={t.phone} className="px-5 py-4 text-ink-soft whitespace-nowrap"><bdi dir="ltr">{a.patient.phone || "—"}</bdi></td>
+                      <td role="cell" data-label={t.status} className="px-5 py-4">
+                        {isExpiredRequest(a.status, a.preferredDate) && <p className="mb-1 text-sm text-clay-700">{t.expired}</p>}
                         <AppointmentStatusSelect
                           appointmentId={a.id}
                           status={status}
-                          options={nextStatuses(status)}
+                          options={nextStatuses(status).filter((s) => s !== "CONFIRMED" || !isExpiredRequest(a.status, a.preferredDate))}
+                          notYet={isFutureVisit(a.preferredDate) ? ["COMPLETED"] : []}
                           labels={t.statuses}
                           ariaLabel={`${t.statusLabel}: ${a.patient.name}`}
                           errorText={t.error}

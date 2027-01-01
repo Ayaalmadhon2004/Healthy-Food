@@ -1,7 +1,12 @@
 import type { NextConfig } from "next";
 import withSerwistInit from "@serwist/next";
+import { PRECACHE } from "./lib/precache";
 
 const withSerwist = withSerwistInit({
+  // What a first visit downloads in the background, on top of the page itself. Visitors are often on
+  // slow or metered connections, so only the offline page and the few small files around it are
+  // precached. Scripts, styles, fonts and pictures are cached when a page actually uses them (app/sw.ts).
+  ...PRECACHE,
   swSrc: "app/sw.ts",
   swDest: "public/sw.js",
   disable: process.env.NODE_ENV === "development",
@@ -17,7 +22,7 @@ const securityHeaders = [
   { key: "X-Content-Type-Options", value: "nosniff" },
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
   { key: "X-Frame-Options", value: "DENY" },
-  { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(), payment=(), usb=(), browsing-topics=()" },
+  { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(), payment=(), usb=()" },
   { key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains" },
   { key: "Cross-Origin-Opener-Policy", value: "same-origin" },
   {

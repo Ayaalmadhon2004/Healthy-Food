@@ -2,7 +2,7 @@
 title: Nutrition assistant (RAG)
 type: subsystem
 created: 2026-11-04
-updated: 2026-12-29
+updated: 2026-12-30
 sources:
   - code: lib/rag/chat.ts
   - code: lib/rag/safety.ts
@@ -44,7 +44,15 @@ sources:
   - code: components/assistant/idleTimer.ts
   - code: components/assistant/sseParser.ts
   - code: app/[lang]/assistant/loading.tsx
-verified_at: c5cad4f
+  - code: lib/rag/guidance.ts
+  - code: lib/rag/dialectSigns.ts
+  - code: components/assistant/SourceList.tsx
+  - code: components/assistant/answerFormat.ts
+  - code: components/assistant/restoreMessages.ts
+  - code: tests/rag-assistant-health.test.js
+  - code: tests/rag-everyday.test.js
+  - code: tests/rag-triage-replies.test.js
+verified_at: d2d86b7
 ---
 
 # Nutrition assistant (RAG)
@@ -58,20 +66,21 @@ nutrition in Gaza. Free by default: see [[free-by-default-assistant]].
 `POST /api/chat` (`app/api/chat/route.ts`) validates the body (`lib/rag/types.ts`), rate-limits per
 user or IP, then `runChat` (`lib/rag/chat.ts`) does, in order:
 
-1. **Triage** (`lib/rag/safety.ts`): emergency (including choking, swallowed batteries or poison, fumes with symptoms,
-   stroke and pregnancy danger signs), out-of-scope or prompt-injection questions get a fixed
-   reply and never reach retrieval or a model. A message that is only a greeting or a thank-you gets a fixed welcome
-   (mode `greeting`) the same way.
-   A question about giving a baby under 6 months water, starch, herbs, juice or food gets a fixed reply (mode
-   `infant_feeding`, `lib/rag/infantFeeding.ts`), after the emergency and injection checks. It needs the baby's age (or
-   رضيع, newborn, infant) and a give-to-the-baby phrase; formula preparation, oral rehydration solution and a mother
-   asking about her own drink stay normal questions. An age given only earlier is read from the last three user turns,
-   and then the current question must point at the child ("اعطيها", "give her"). Fever or feeling cold in a newborn
-   (first 28 days, WHO newborn mortality fact sheet) is an emergency.
-   Blood with diarrhoea or in the stool that no emergency rule takes gets a fixed "see a doctor now" reply (mode
-   `blood_in_stool`): the CDC food poisoning page says see a doctor and the WHO diarrhoea fact sheet says consult a
-   health professional, so it is not worded as an emergency. A child or fever with it, and the older dialect phrases
-   ("اسهال فيه دم"), stay emergencies.
+1. **Triage and fixed replies.** `triage` (`lib/rag/safety.ts`) checks, in order: emergency, prompt injection, blood in
+   stool, infant feeding, greeting or thanks, off-topic. None of the replies below calls retrieval or a model. `runChat`
+   answers in this order:
+   - emergency (mode `emergency`): "go now" text plus the ambulance number; thoughts of self-harm get their own text and
+     a helpline instead (`emergencyKind`). Fever in a young baby is an emergency.
+   - signs of low blood sugar in a diabetic (`isLowSugar`): take sugar now, then go (also mode `emergency`).
+   - blood with diarrhoea or in the stool that no emergency rule takes (mode `blood_in_stool`): "see a doctor now",
+     not worded as an emergency because the CDC and WHO pages say see a doctor.
+   - fixed guidance (`findGuidance`, `lib/rag/guidance.ts`): favism, unsafe infant milk and honey, salt water, very low
+     calorie diets, medicine doses, brands and fad diets, pregnancy herbs and similar, with a source where there is one.
+   - `infant_feeding` (`lib/rag/infantFeeding.ts`): water, herbs, juice or food for a baby under 6 months. It needs the
+     age (or رضيع, newborn, infant) and a give-to-the-baby phrase; an age may come from the last three user turns.
+   - out-of-scope or injection, then greeting or thanks.
+   A short follow-up is also judged together with the previous question when only the two describe the danger
+   (`joinedFollowUp`).
 2. **Retrieve** (`lib/rag/retrieve.ts`): by default (`RAG_RETRIEVER` unset) an in-memory index (`lib/rag/memoryIndex.ts`)
    scores every passage with BM25 plus hashed character n-gram similarity (`lib/rag/ngram.ts`); no model, no pgvector.
    `RAG_RETRIEVER=pgvector` switches to the database-side hybrid search (e5 vectors plus Postgres full-text, merged by
@@ -79,10 +88,17 @@ user or IP, then `runChat` (`lib/rag/chat.ts`) does, in order:
    A short request for general guidance that names no topic ("nutrition tips for people in Gaza",
    `isOverviewRequest` in `lib/rag/overview.ts`) is searched once per core topic (`OVERVIEW_TOPICS`) and answered with
    the best passage of each (at most `OVERVIEW_MAX_POINTS`, nine), one cited point per passage under `server.chat.overviewIntro`.
-3. **No passages left** means a fixed "no reliable information" reply, with no model call.
-4. **Answer** from exactly those passages, streamed as SSE events (`meta`, `delta`, `done` or `error`). The key-less
+3. **Symptoms.** A message reporting a person's symptoms (`reportedSymptoms`) keeps only passages that speak of them and
+   opens with a line saying when to get urgent help.
+4. **No passages left** means a fixed "no reliable information" reply, with no model call.
+5. **Answer** from exactly those passages, streamed as SSE events (`meta`, `delta`, `done` or `error`). The key-less
    generator (`lib/rag/extractive.ts`) picks sentences by the typed words plus their synonyms, ignores filler words, and
-   does not open with a sentence that continues another ("After ...", "بعد ...").
+   does not open with a sentence that continues another ("After ...", "بعد ..."). An answer naming fava beans gets a
+   G6PD warning.
+
+The chat page keeps the conversation in `sessionStorage` (`components/assistant/restoreMessages.ts`), shows call buttons
+for the phone numbers in an emergency reply (`MessageBubble.tsx`), and lists only the cited sources with a plain note
+when a page was known only through a search summary (`SourceList.tsx`, `answerFormat.ts`).
 
 ## Knowledge base
 
@@ -104,7 +120,7 @@ user or IP, then `runChat` (`lib/rag/chat.ts`) does, in order:
 > (`lib/rag/chat.ts`) is true. Many people can share one address, and "wait 10 minutes" must never be the answer
 > to a swallowed poison.
 
-> ⚠️ Arabic text is matched after `normalizeArabic` and article stripping (`lib/rag/normalize.ts:17`, `lib/rag/normalize.ts:36`).
+> ⚠️ Arabic text is matched after `normalizeArabic` and article stripping (`lib/rag/normalize.ts:17`, `lib/rag/normalize.ts:35`).
 > The same function must build the stored `searchText` and the query terms, otherwise "المجدّرة" never
 > meets "مجدّرة". After changing normalisation, re-run `npm run ingest` so stored text is rebuilt.
 
@@ -113,7 +129,7 @@ user or IP, then `runChat` (`lib/rag/chat.ts`) does, in order:
 > as a prefix, so "بسم الله" stays quiet.
 
 > ⚠️ Emergency triage is keyword and stem matching (phrase lists in `lib/rag/safety.ts`, combined signs in
-> `lib/rag/emergencySigns.ts`), and it misses a lot of new wordings. On 2026-12-29, on 40 emergencies written after the
+> `lib/rag/emergencySigns.ts` and `lib/rag/dialectSigns.ts`), and it misses a lot of new wordings. On 2026-12-29, on 40 emergencies written after the
 > fixes and not tuned to, it missed 18 (45%; 33 before the fixes), with 1 false alarm in 40 everyday questions (fixed
 > afterwards). Sets written earlier and then tuned to reach 0 misses, which says nothing about the next wording. Do not
 > describe the assistant as detecting emergencies reliably.
@@ -133,9 +149,7 @@ user or IP, then `runChat` (`lib/rag/chat.ts`) does, in order:
 > lookalikes can close the `<context>` block.
 
 > ⚠️ The in-memory retriever's calibration (`relevanceOf`, the thin-match guard and the synonym weight in
-> `lib/rag/memoryIndex.ts`) was measured on 88 answerable and 50 unanswerable questions over the then 28 curated
-> documents (`tests/eval/retrieval-cases.json`): right document in the top 3 for all 88 and first for 83, all
-> answerable ones accepted, all 50 others rejected. The sample is small and the guards were tuned on it, so new
+> `lib/rag/memoryIndex.ts`) is measured on `tests/eval/retrieval-cases.json` (current numbers in [[assistant-evaluation]]). The sample is small and the guards were tuned on it, so new
 > off-topic questions can still get through.
 > The n-gram vectors measure
 > shared spelling, not meaning; a truly semantic model is better where it can run. Re-measure after adding recipes,
@@ -145,8 +159,8 @@ user or IP, then `runChat` (`lib/rag/chat.ts`) does, in order:
 > (MUAC) passages through `lib/rag/synonyms.ts`, never to a statement that this child is malnourished. "ضعيفة ونحيفة"
 > together is still declined.
 
-> ⚠️ Medicine doses are declined before generation (`asksForDose` in `lib/rag/memoryIndex.ts`): no source holds them.
-> Chlorine, water and rehydration amounts are excepted. The pgvector path lacks this rule.
+> ⚠️ Medicine doses are declined twice: the `medicine-dose` guidance reply, and `asksForDose` in
+> `lib/rag/memoryIndex.ts` (chlorine, water and rehydration amounts excepted; the pgvector path lacks this second one).
 
 > ⚠️ Safety guards (`GUARDS` in `lib/rag/extractive.ts`): a question about spoiled or left-out food, or sea, sewage or
 > fuel water, quotes only warning sentences, so "rinse canned beans", "reheat" or "boil it" never answers it. Storage
@@ -156,8 +170,19 @@ user or IP, then `runChat` (`lib/rag/chat.ts`) does, in order:
 > `RetrieveOptions.latest` and filters kitchens by it before the merged text (`lib/rag/memoryIndex.ts`).
 
 > ⚠️ Triage rules in Arabic are mostly third person ("مش عم يصحى", not "اصحى") so tiredness is not an emergency; "شرق"
-> also means east and "سم" starts سمك, so both need their phrase. Low blood sugar signs are deliberately NOT an
-> emergency: the emergency reply says not to treat with food, and the diabetes tip says to take sugar at once.
+> also means east and "سم" starts سمك, so both need their phrase.
+
+> ⚠️ Low blood sugar is not sent through the emergency text: that says not to treat with food, while low sugar needs
+> sugar at once. It has its own reply (`server.chat.lowSugar`); keep the two apart.
+
+> ⚠️ `isSafetyQuestion` and `runChat` share `judge`, and guidance entries marked `safety` skip the rate limit too. A new
+> safety reply must be reachable through both. Guidance runs after emergencies, and `findGuidance` takes the first match.
+
+> ⚠️ The phone numbers in `lib/rag/guidance.ts` (ambulance, helpline) have a "confirm before launch" note; the call
+> buttons in `MessageBubble.tsx` list the same numbers separately. Change both together.
+
+> ⚠️ A "what are the signs of ..." question that names nobody skips the emergency rules, except the self-harm ones
+> (`selfHarm` in `dialectSigns.ts`), which also have a `not` list for hunger or boredom figures of speech. Keep both.
 
 > ⚠️ Changing `STOPWORDS` (`lib/rag/normalize.ts`) changes stored `searchText`: re-run `npm run ingest`.
 
@@ -287,3 +312,7 @@ user or IP, then `runChat` (`lib/rag/chat.ts`) does, in order:
 
 > ⚠️ Most curated documents were gathered from web search summaries, not full pages; their `sourceDate` is the access
 > date. Do not present them as verified quotations. Which ones were read on the page is listed in `docs/knowledge-base.md`.
+
+> ⚠️ The app stores no allergen data, so every food allergy question gets the fixed reply (`isFoodAllergy` in
+> `lib/rag/guidance.ts`) before any retrieval or model call. A new way of asking or a new food goes there and in
+> `tests/rag-allergy.test.js`, where every golden question must pass. It matches a word list, so it can miss a food.

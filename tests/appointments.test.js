@@ -1,6 +1,6 @@
 import { after, afterEach, describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { MAX_APPOINTMENTS_PER_DAY, canDoctorMove, canPatientCancel, nextStatuses, parseAppointmentDate } from "../lib/appointments.ts";
+import { MAX_APPOINTMENTS_PER_DAY, appointmentToday, availableWeekdays, canDoctorMove, canPatientCancel, isExpiredRequest, nextStatuses, parseAppointmentDate } from "../lib/appointments.ts";
 import { cleanup, createDoctor, createUser, hasDatabase, prisma, signInAs } from "./helpers/db.js";
 import {
   cancelMyAppointmentAction,
@@ -30,6 +30,19 @@ describe("appointment rules", () => {
     }
   });
 
+  it("reads the weekdays from a doctor's availability text", () => {
+    assert.deepEqual(availableWeekdays({ en: "Sun-Thu, 9:00 AM - 2:00 PM" }), [0, 1, 2, 3, 4]);
+    assert.deepEqual(availableWeekdays({ en: "Sat-Wed, 9:00 AM - 1:00 PM" }), [0, 1, 2, 3, 6]);
+    assert.deepEqual(availableWeekdays({ en: "Mon, Wed, Thu, 9:00 AM - 2:00 PM" }), [1, 3, 4]);
+    for (const v of [{ en: "" }, { en: "By arrangement" }, null]) assert.equal(availableWeekdays(v), null);
+  });
+
+  it("treats an unanswered request as expired only after its day", () => {
+    assert.ok(isExpiredRequest("PENDING", new Date("2026-06-09T00:00:00Z"), NOW));
+    assert.ok(!isExpiredRequest("PENDING", new Date("2026-06-10T00:00:00Z"), NOW));
+    assert.ok(!isExpiredRequest("CONFIRMED", new Date("2026-06-09T00:00:00Z"), NOW));
+  });
+
   it("only moves forward through the statuses", () => {
     assert.deepEqual(nextStatuses("PENDING"), ["CONFIRMED", "CANCELLED"]);
     assert.ok(canDoctorMove("CONFIRMED", "COMPLETED"));
@@ -47,9 +60,14 @@ function tomorrowPlus(days) {
   return d.toISOString().slice(0, 10);
 }
 
+// Moves an appointment to today, as if its day had come.
+const reachVisitDay = (id) => prisma.appointment.update({ where: { id }, data: { preferredDate: appointmentToday() } });
+
+const bookableDoctor = async (extra = {}) => createDoctor({ userId: (await createUser("DOCTOR")).id, ...extra });
+
 describe("appointmentActions (real Postgres)", { skip: !hasDatabase && "DATABASE_URL is not set" }, () => {
   it("lets a signed-in user request a visit once per doctor and day", async () => {
-    const doctor = await createDoctor();
+    const doctor = await bookableDoctor();
     const patient = await createUser();
 
     signInAs(null);
@@ -73,7 +91,7 @@ describe("appointmentActions (real Postgres)", { skip: !hasDatabase && "DATABASE
   });
 
   it("refuses a booking once the doctor's day is full, and frees the slot on cancel", async () => {
-    const doctor = await createDoctor();
+    const doctor = await bookableDoctor();
     const day = tomorrowPlus(3);
     for (let i = 0; i < MAX_APPOINTMENTS_PER_DAY; i++) {
       signInAs(await createUser());
@@ -113,6 +131,11 @@ describe("appointmentActions (real Postgres)", { skip: !hasDatabase && "DATABASE
     });
     assert.equal((await updateAppointmentStatusAction(id, "bogus")).success, false);
     assert.deepEqual(await updateAppointmentStatusAction(id, "CONFIRMED"), { success: true });
+    assert.deepEqual(await updateAppointmentStatusAction(id, "COMPLETED"), {
+      success: false,
+      error: "The visit day has not come yet, so it cannot be marked as done",
+    });
+    await reachVisitDay(id);
     assert.deepEqual(await updateAppointmentStatusAction(id, "COMPLETED"), { success: true });
     assert.equal((await updateAppointmentStatusAction(id, "CANCELLED")).success, false);
   });
@@ -133,6 +156,7 @@ describe("appointmentActions (real Postgres)", { skip: !hasDatabase && "DATABASE
     assert.equal((await mine()).length, 0, "a refused change notifies nobody");
 
     await updateAppointmentStatusAction(appointment.id, "CONFIRMED");
+    await reachVisitDay(appointment.id);
     await updateAppointmentStatusAction(appointment.id, "COMPLETED");
     const notes = await mine();
     assert.deepEqual(notes.map((n) => [n.status, n.read, n.appointmentId]), [
@@ -154,7 +178,7 @@ describe("appointmentActions (real Postgres)", { skip: !hasDatabase && "DATABASE
   });
 
   it("lets a patient cancel only their own open appointment", async () => {
-    const doctor = await createDoctor();
+    const doctor = await bookableDoctor();
     const patient = await createUser();
     const stranger = await createUser();
     signInAs(patient);
@@ -191,5 +215,58 @@ describe("appointmentActions (real Postgres)", { skip: !hasDatabase && "DATABASE
     assert.deepEqual(await linkDoctorAccountAction(doctor.id, ""), { success: true });
     assert.equal((await prisma.user.findUnique({ where: { id: account.id } })).role, "USER");
     assert.equal((await prisma.doctor.findUnique({ where: { id: doctor.id } })).userId, null);
+  });
+
+  it("refuses a request nobody could answer, and a day the doctor does not work", async () => {
+    signInAs(await createUser());
+    const unlinked = await createDoctor();
+    assert.deepEqual(await requestAppointmentAction(unlinked.id, tomorrowPlus(1), ""), {
+      success: false,
+      error: "Online booking is not available for this doctor yet, so nobody would receive the request",
+    });
+    assert.equal(await prisma.appointment.count({ where: { doctorId: unlinked.id } }), 0);
+
+    const day = tomorrowPlus(1);
+    const weekday = new Date(`${day}T00:00:00Z`).getUTCDay();
+    const names = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+    const off = await bookableDoctor({ availability: { en: `${names[(weekday + 1) % 7]}, 9:00 AM`, ar: "" } });
+    assert.deepEqual(await requestAppointmentAction(off.id, day, ""), {
+      success: false,
+      error: "The doctor does not work on that day of the week. Choose one of their days",
+    });
+  });
+
+  it("reopens a cancelled request, tells the doctor, and leaves a finished visit alone", async () => {
+    const doctor = await bookableDoctor();
+    const patient = await createUser();
+    signInAs(patient);
+    const day = tomorrowPlus(2);
+    await requestAppointmentAction(doctor.id, day, "first");
+    const { id } = await prisma.appointment.findFirst({ where: { patientId: patient.id } });
+    assert.deepEqual(await cancelMyAppointmentAction(id), { success: true });
+    const told = await prisma.notification.findMany({ where: { userId: doctor.userId } });
+    assert.deepEqual(told.map((n) => [n.status, n.doctorName.en]), [["PATIENT_CANCELLED", patient.name]]);
+
+    assert.deepEqual(await requestAppointmentAction(doctor.id, day, "again"), { success: true });
+    const reopened = await prisma.appointment.findUnique({ where: { id } });
+    assert.deepEqual([reopened.status, reopened.note], ["PENDING", "again"]);
+
+    await prisma.appointment.update({ where: { id }, data: { status: "COMPLETED" } });
+    assert.equal((await cancelMyAppointmentAction(id)).success, false);
+    assert.equal((await prisma.appointment.findUnique({ where: { id } })).status, "COMPLETED");
+  });
+
+  it("does not let a request whose day has passed be confirmed", async () => {
+    const doctor = await bookableDoctor();
+    const patient = await createUser();
+    const past = await prisma.appointment.create({
+      data: { doctorId: doctor.id, patientId: patient.id, preferredDate: new Date("2020-01-05T00:00:00Z") },
+    });
+    signInAs({ id: doctor.userId });
+    assert.deepEqual(await updateAppointmentStatusAction(past.id, "CONFIRMED"), {
+      success: false,
+      error: "That day has already passed, so it can no longer be confirmed",
+    });
+    assert.deepEqual(await updateAppointmentStatusAction(past.id, "CANCELLED"), { success: true });
   });
 });

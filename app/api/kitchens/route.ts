@@ -5,7 +5,7 @@ export async function GET() {
   const m = await getServerMessages();
   try {
     const kitchens = await prisma.kitchen.findMany({
-        orderBy: { createdAt: 'desc' }
+        orderBy: [{ createdAt: 'desc' }, { id: 'asc' }]
     });
     
     return Response.json(kitchens);

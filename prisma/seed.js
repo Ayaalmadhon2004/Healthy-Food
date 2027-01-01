@@ -2,6 +2,7 @@ import 'dotenv/config';
 import { PrismaClient } from '@prisma/client';
 import { PrismaPg } from '@prisma/adapter-pg';
 import { Pool } from 'pg';
+import { seedRefusal } from './seedGuard.js';
 
 // Own client (instead of lib/prisma) so the seed runs on any Node version without loading TypeScript.
 const pool = new Pool({ connectionString: process.env.DATABASE_URL });
@@ -167,7 +168,7 @@ const healthTips = [
     ),
     moreDetails: L(
       "Rinse canned beans, vegetables and fish under clean water before using them, and taste before adding any salt. Flavour food with lemon, garlic, cumin, zaatar, sumac, and herbs instead. Limit pickles, salted cheese, and instant noodle seasoning packets. Never stop blood pressure medicine because you feel well; if your supply runs out, go to a clinic for a replacement. Eating dates, legumes and vegetables provides potassium, which helps. Seek urgent care for a severe headache, chest pain, sudden weakness on one side, or difficulty speaking.",
-      "اشطف البقوليات والخضار والأسماك المعلّبة بماء نظيف قبل استخدامها، وتذوّق الطعام قبل إضافة الملح. وانكّه الطعام بالليمون والثوم والكمّون والزعتر والسمّاق والأعشاب بدلاً منه. قلّل من المخللات والأجبان المالحة وأكياس التتبيلة الجاهزة. لا توقف دواء الضغط لمجرد أنك تشعر بالتحسن؛ وإذا نفد دوائك فتوجّه إلى عيادة للحصول على بديل. ويساعد تناول التمر والبقوليات والخضار لأنها توفر البوتاسيوم. اطلب رعاية عاجلة عند الصداع الشديد أو ألم الصدر أو الضعف المفاجئ في جهة واحدة أو صعوبة الكلام."
+      "اشطف البقوليات والخضار والأسماك المعلّبة بماء نظيف قبل استخدامها، وتذوّق الطعام قبل إضافة الملح. وانكّه الطعام بالليمون والثوم والكمّون والزعتر والسمّاق والأعشاب بدلاً منه. قلّل من المخللات والأجبان المالحة وأكياس التتبيلة الجاهزة. لا توقف دواء الضغط لمجرد أنك تشعر بالتحسن؛ وإذا نفد دواؤك فتوجّه إلى عيادة للحصول على بديل. ويساعد تناول التمر والبقوليات والخضار لأنها توفر البوتاسيوم. اطلب رعاية عاجلة عند الصداع الشديد أو ألم الصدر أو الضعف المفاجئ في جهة واحدة أو صعوبة الكلام."
     ),
   },
   {
@@ -314,7 +315,7 @@ const foodRecipes = [
     },
     instructions: {
       en: ["Heat the olive oil in a pan over medium heat and fry the garlic and chili for 30 seconds.", "Add the tomatoes and salt and cook, pressing them with a spoon, for 10 minutes until thick.", "Make two small wells in the sauce and crack in the eggs if using.", "Cover and cook for 3 to 4 minutes until the whites are set and the yolks are cooked as you like.", "Sprinkle with dill and serve straight from the pan with bread."],
-      ar: ["سخّن زيت الزيتون في مقلاة على نار متوسطة وقلّب الثوم والفلفل 30 ثانية.", "أضف البندورة والملح واطبخ مع الهرس بالملعقة نحو 10 دقائق حتى يثخن الصلصة.", "اصنع حفرتين صغيرتين في الصلصة واكسر فيهما البيض إن استخدمته.", "غطِّ الطنجرة واطبخ 3 إلى 4 دقائق حتى يتماسك البياض وينضج الصفار كما تحب.", "رشّ الشبت وقدّمها من المقلاة مباشرة مع الخبز."],
+      ar: ["سخّن زيت الزيتون في مقلاة على نار متوسطة وقلّب الثوم والفلفل 30 ثانية.", "أضف البندورة والملح واطبخ مع الهرس بالملعقة نحو 10 دقائق حتى تثخن الصلصة.", "اصنع حفرتين صغيرتين في الصلصة واكسر فيهما البيض إن استخدمته.", "غطِّ المقلاة واطبخ 3 إلى 4 دقائق حتى يتماسك البياض وينضج الصفار كما تحب.", "رشّ الشبت وقدّمها من المقلاة مباشرة مع الخبز."],
     },
   },
   {
@@ -365,7 +366,7 @@ const foodRecipes = [
     },
     instructions: {
       en: ["Fry the cauliflower and potato slices in oil until golden on the outside, then drain.", "Layer the onion on the bottom of a heavy pot, then arrange the vegetables on top in a tight pattern.", "Mix the rice with the spices, turmeric, and salt and spread it evenly over the vegetables.", "Pour the hot water or broth slowly down the side of the pot, so the layers stay in place.", "Bring to a boil, then cover and cook on low heat for 30 minutes and rest 10 minutes off the heat.", "Place a large plate over the pot, flip it quickly and carefully, wait 5 minutes, then lift the pot off."],
-      ar: ["قلِّ القرنبيط والبطاطا بالزيت حتى يحمرّا من الخارج ثم صفّهما.", "افرش البصل في قاع قدر ثقيل ثم رتّب الخضار فوقه بشكل متراصّ.", "اخلط الأرز مع البهارات والكركم والملح وافرده فوق الخضار بالتساوي.", "اسكب الماء الساخن أو المرق ببطء على جانب القدر حتى لا تختلط الطبقات.", "اتركه حتى يغلي ثم غطِّه واطبخه على نار هادئة 30 دقيقة واتركه يرتاح 10 دقائق بعيداً عن النار.", "ضع صحناً كبيراً فوق القدر واقلبه بسرعة وحذر، وانتظر 5 دقائق ثم ارفع القدر."],
+      ar: ["اقلِ القرنبيط والبطاطا بالزيت حتى يحمرّا من الخارج ثم صفّهما.", "افرش البصل في قاع قدر ثقيل ثم رتّب الخضار فوقه بشكل متراصّ.", "اخلط الأرز مع البهارات والكركم والملح وافرده فوق الخضار بالتساوي.", "اسكب الماء الساخن أو المرق ببطء على جانب القدر حتى لا تختلط الطبقات.", "اتركه حتى يغلي ثم غطِّه واطبخه على نار هادئة 30 دقيقة واتركه يرتاح 10 دقائق بعيداً عن النار.", "ضع صحناً كبيراً فوق القدر واقلبه بسرعة وحذر، وانتظر 5 دقائق ثم ارفع القدر."],
     },
   },
   {
@@ -382,7 +383,7 @@ const foodRecipes = [
     },
     instructions: {
       en: ["Boil the lentils in the water for 15 minutes until they begin to soften.", "Meanwhile, fry the onions in oil over medium heat for 15 to 20 minutes, stirring often, until deep golden brown.", "Remove half of the onions and set them aside for topping.", "Add the rice, cumin and salt to the lentils with the rest of the onions and stir.", "Cover and cook on low for 15 minutes until the water is absorbed and the rice is tender.", "Serve topped with the crispy onions and a side of cucumber or yogurt."],
-      ar: ["اسلق العدس في الماء 15 دقيقة حتى يبدأ بالليونة.", "في الوقت نفسه قلِّ البصل بالزيت على نار متوسطة 15 إلى 20 دقيقة مع التحريك حتى يصبح بنّياً ذهبياً غامقاً.", "أخرج نصف البصل واتركه جانباً للتزيين.", "أضف الأرز والكمّون والملح إلى العدس مع بقية البصل وحرّك.", "غطِّ القدر واطبخه على نار هادئة 15 دقيقة حتى يُمتصّ الماء وينضج الأرز.", "قدّمها مزيّنة بالبصل المقرمش مع الخيار أو اللبن."],
+      ar: ["اسلق العدس في الماء 15 دقيقة حتى يبدأ بالليونة.", "في الوقت نفسه اقلِ البصل بالزيت على نار متوسطة 15 إلى 20 دقيقة مع التحريك حتى يصبح بنّياً ذهبياً غامقاً.", "أخرج نصف البصل واتركه جانباً للتزيين.", "أضف الأرز والكمّون والملح إلى العدس مع بقية البصل وحرّك.", "غطِّ القدر واطبخه على نار هادئة 15 دقيقة حتى يُمتصّ الماء وينضج الأرز.", "قدّمها مزيّنة بالبصل المقرمش مع الخيار أو اللبن."],
     },
   },
   {
@@ -433,7 +434,7 @@ const foodRecipes = [
     },
     instructions: {
       en: ["Boil the chickpeas (and meat if using) in water for 40 minutes until half cooked, and drain, keeping the broth.", "Heat the oil in a clay or heavy pot and fry the onion until golden.", "Add the chickpeas, meat, cumin, cinnamon, turmeric and salt and stir for 2 minutes.", "Add the rice and stir to coat it in the spices.", "Pour in the hot broth, bring to a boil, then cover tightly and cook on the lowest heat for 25 to 30 minutes.", "Rest 10 minutes before serving with yogurt or a simple salad."],
-      ar: ["اسلق الحمص (واللحم إن استخدمته) في الماء 40 دقيقة حتى ينضج نصف نضج، وصفِّه واحتفظ بالمرق.", "سخّن الزيت في قدر فخاري أو ثقيل وقلِّ البصل حتى يحمرّ.", "أضف الحمص واللحم والكمّون والقرفة والكركم والملح وحرّك دقيقتين.", "أضف الأرز وقلّبه حتى تتغطى حباته بالتوابل.", "اسكب المرق الساخن واتركه يغلي ثم غطِّه بإحكام واطبخه على أخفض نار 25 إلى 30 دقيقة.", "اتركه يرتاح 10 دقائق ثم قدّمه مع اللبن أو سلطة بسيطة."],
+      ar: ["اسلق الحمص (واللحم إن استخدمته) في الماء 40 دقيقة حتى ينضج نصف نضج، وصفِّه واحتفظ بالمرق.", "سخّن الزيت في قدر فخاري أو ثقيل واقلِ البصل حتى يحمرّ.", "أضف الحمص واللحم والكمّون والقرفة والكركم والملح وحرّك دقيقتين.", "أضف الأرز وقلّبه حتى تتغطى حباته بالتوابل.", "اسكب المرق الساخن واتركه يغلي ثم غطِّه بإحكام واطبخه على أخفض نار 25 إلى 30 دقيقة.", "اتركه يرتاح 10 دقائق ثم قدّمه مع اللبن أو سلطة بسيطة."],
     },
   },
   {
@@ -1033,6 +1034,12 @@ async function syncDoctors() {
 async function main() {
   if (process.argv.includes("--recipes-only")) return syncRecipes();
   if (process.argv.includes("--doctors-only")) return syncDoctors();
+  // The full seed deletes kitchens (and their reservations), appointments, doctors and more.
+  const refusal = seedRefusal(
+    { users: await prisma.user.count(), appointments: await prisma.appointment.count() },
+    { argv: process.argv, env: process.env },
+  );
+  if (refusal) throw new Error(refusal);
   console.log("🌱 بدأت عملية تنظيف البيانات القديمة...");
   
   // ترتيب الحذف لتجنب مشاكل العلاقات

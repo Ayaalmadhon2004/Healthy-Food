@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { getSessionUser, isOrgRole } from "@/lib/auth";
 import { localePath, routeLang, type LangParams } from "@/lib/i18n-routing";
 import { isReportStatus, REPORT_STATUSES, type ReportStatus } from "@/lib/reportStatus";
+import { APP_TIMEZONE } from "@/lib/dates";
 import ReportStatusSelect from "./ReportStatusSelect";
 
 const PAGE_SIZE = 15;
@@ -80,7 +81,7 @@ export default async function ReportsPage({
   const counts = new Map(grouped.map((g) => [g.status, g._count._all]));
   const allCount = grouped.reduce((sum, g) => sum + g._count._all, 0);
 
-  const dateFormat = new Intl.DateTimeFormat(isAr ? "ar" : "en", { dateStyle: "medium" });
+  const dateFormat = new Intl.DateTimeFormat(isAr ? "ar" : "en", { dateStyle: "medium", timeZone: APP_TIMEZONE });
   const href = (status: string | undefined, p = 1) => {
     const q = new URLSearchParams();
     if (status) q.set("status", status);
@@ -122,22 +123,22 @@ export default async function ReportsPage({
           <p className="p-10 text-center text-ink-mute">{t.empty}</p>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full border-collapse text-start">
-              <thead className="bg-paper-deep border-b border-line">
-                <tr>
+            <table role="table" className="stack-table w-full border-collapse text-start">
+              <thead role="rowgroup" className="bg-paper-deep border-b border-line">
+                <tr role="row">
                   {[t.area, t.description, t.reporter, t.date, t.status].map((h) => (
-                    <th key={h} scope="col" className="px-5 py-3 text-start text-sm font-medium text-ink-mute">{h}</th>
+                    <th key={h} role="columnheader" scope="col" className="px-5 py-3 text-start text-sm font-medium text-ink-mute">{h}</th>
                   ))}
                 </tr>
               </thead>
-              <tbody className="divide-y divide-line align-top">
+              <tbody role="rowgroup" className="divide-y divide-line align-top">
                 {reports.map((r) => (
-                  <tr key={r.id}>
-                    <th scope="row" className="px-5 py-4 text-start font-medium text-ink">{r.areaName}</th>
-                    <td className="px-5 py-4 text-ink-soft min-w-64 max-w-md whitespace-pre-line">{r.description}</td>
-                    <td className="px-5 py-4 text-ink-soft">{r.user.name}</td>
-                    <td className="px-5 py-4 text-ink-soft whitespace-nowrap">{dateFormat.format(r.createdAt)}</td>
-                    <td className="px-5 py-4">
+                  <tr key={r.id} role="row">
+                    <th role="rowheader" scope="row" className="px-5 py-4 text-start font-medium text-ink min-w-32 max-w-56 [overflow-wrap:anywhere]">{r.areaName}</th>
+                    <td role="cell" data-label={t.description} className="px-5 py-4 text-ink-soft min-w-64 max-w-md whitespace-pre-line [overflow-wrap:anywhere]">{r.description}</td>
+                    <td role="cell" data-label={t.reporter} className="px-5 py-4 text-ink-soft">{r.user.name}</td>
+                    <td role="cell" data-label={t.date} className="px-5 py-4 text-ink-soft whitespace-nowrap">{dateFormat.format(r.createdAt)}</td>
+                    <td role="cell" data-label={t.status} className="px-5 py-4">
                       <ReportStatusSelect
                         reportId={r.id}
                         status={isReportStatus(r.status) ? r.status : "pending"}

@@ -7,6 +7,7 @@ import { localizedMetadata, NO_INDEX } from "@/lib/seo";
 import type { Metadata } from "next";
 import { canManageTickets, TICKET_STATUSES } from "@/lib/validations/support";
 import { updateTicketStatusAction } from "@/app/actions/supportActions";
+import { APP_TIMEZONE } from "@/lib/dates";
 import SupportTicketForm from "@/components/SupportTicketForm";
 
 export async function generateMetadata({ params }: LangParams): Promise<Metadata> {
@@ -22,7 +23,6 @@ export async function generateMetadata({ params }: LangParams): Promise<Metadata
 }
 
 const MAX_TICKETS = 200;
-const DATE_LENGTH = 16;
 
 export const dynamic = "force-dynamic";
 
@@ -69,6 +69,8 @@ export default async function SupportPage({ params }: LangParams) {
     include: { user: { select: { name: true, email: true } } },
   });
 
+  const dateFormat = new Intl.DateTimeFormat(lang, { dateStyle: "medium", timeStyle: "short", timeZone: APP_TIMEZONE });
+
   return (
     <div className="px-5 md:px-8 pt-10 md:pt-16 pb-20" dir={dir}>
       <div className="max-w-2xl mx-auto space-y-10">
@@ -103,7 +105,7 @@ export default async function SupportPage({ params }: LangParams) {
                 <p className="text-sm text-ink-mute">{t.from}: {ticket.user.name} ({ticket.user.email})</p>
               )}
               <p className="text-ink-soft whitespace-pre-wrap break-words">{ticket.message}</p>
-              <p className="text-sm text-ink-mute">{ticket.createdAt.toISOString().slice(0, DATE_LENGTH).replace("T", " ")} UTC</p>
+              <p className="text-sm text-ink-mute"><time dateTime={ticket.createdAt.toISOString()}>{dateFormat.format(ticket.createdAt)}</time></p>
               {isAdmin && (
                 <form action={updateTicketStatusAction} className="flex flex-wrap gap-2 pt-1">
                   <input type="hidden" name="ticketId" value={ticket.id} />
