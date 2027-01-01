@@ -51,6 +51,19 @@ const all = (...patterns: RegExp[]) => (text: string) => patterns.every((p) => p
 const FORMULA = /حليب (?:ال)?(?:صناعي|اطفال|بودره|علب)|(?:ال)?حليب (?:ال)?(?:صناعي|بودره)|رضعه|\bformula\b/u;
 const UNDER_ONE = /رضيع|مولود|بيبي|(?:شهر|شهور|اشهر|شهرين|اسبوع|اسابيع)|اقل من (?:سنه|عام)|\b(?:baby|infant|newborn|months?[ -]old|weeks?[ -]old|under (?:1|one|a) year)\b/u;
 
+// Text here is normalizeText output: ة is written ه.
+const ALLERGIC_AR = /حساسي|تحسس|(?<![\u0621-\u064A])[وف]?(?:ب|بت)حسس/u;
+const ALLERGIC_EN = /\b(?:allerg(?:y|ic|ies)|intoleran(?:t|ce))\b/u;
+// Whole words only (after an optional particle and article), so "موز" is not found inside "تموز".
+const FOOD_AR = /(?<![\u0621-\u064A])(?:[وفبل]|لل)?(?:ال)?(?:فستق|فول|مكسرات|لوز|جوز|كاجو|حليب|لبن|لبنه|جبنه|لاكتوز|بيض|سمك|جمبري|قريدس|سمسم|طحينه|صويا|عدس|حمص|فاصوليا|بازيلا|فراوله|موز|كيوي|بندوره|طعام)(?![\u0621-\u064A])/u;
+const FOOD_EN = /\b(?:peanuts?|nuts?|almonds?|walnuts?|cashews?|milk|dairy|lactose|cheese|yogh?urt|eggs?|fish|shellfish|shrimp|sesame|tahini|soy|soya|lentils?|chickpeas?|hummus|beans?|peas?|strawberr(?:y|ies)|bananas?|kiwi|tomato(?:es)?|foods?)\b/u;
+// "I have an allergy, what can I eat": no food is named, so it counts only when the skin, season or a medicine is not.
+const EATING = /(?<![\u0621-\u064A])[وف]?(?:ال)?(?:اكل|اكله|اكلات|باكل|اطعمي|اطعميه|وصفه|وصفات)|\b(?:eat|recipes?)\b/u;
+const NOT_FOOD = /جلد|ربيع|شمس|غبار|دوا|بنسلين|عيون|انف|صدر|\b(?:skin|dust|pollen|spring|seasonal|sun|penicillin|medicines?|drugs?)\b/u;
+
+const isFoodAllergy = (text: string): boolean =>
+  (ALLERGIC_AR.test(text) || ALLERGIC_EN.test(text)) && (FOOD_AR.test(text) || FOOD_EN.test(text) || (EATING.test(text) && !NOT_FOOD.test(text)));
+
 const G6PD_TEXT: Text = {
   ar: "نقص إنزيم G6PD (التفوّل): يجب تجنّب الفول تماماً، ومنه الفول المدمس والفلافل المصنوعة من الفول وأي طعام فيه فول، لأنه قد يسبب تكسّر كريات الدم الحمراء.\n\nبعض الأدوية ومنها الأسبرين بجرعات عالية وأدوية السلفا وبعض المضادات الحيوية، وكذلك كرات النفتالين، قد تسبب ذلك أيضاً، فأخبر الطبيب أو الصيدلي قبل أي دواء. للحديد اسأل عاملاً صحياً عن بدائل آمنة.\n\nإذا ظهر بول غامق أو اصفرار أو شحوب أو تعب شديد أو ضيق نفس، فتوجّه فوراً إلى أقرب نقطة طبية.",
   en: "G6PD deficiency (favism): fava beans must be strictly avoided, including foul medames, falafel made with fava and any dish containing them, because they can destroy red blood cells.\n\nSome medicines, including high-dose aspirin, sulfa medicines and some antibiotics, and mothballs can do the same, so tell the doctor or pharmacist before any medicine. Ask a health worker about safe sources of iron.\n\nIf there is dark urine, yellow or pale skin, severe tiredness or breathlessness, go to the nearest medical point right away.",
@@ -123,7 +136,7 @@ export const GUIDANCE: readonly Guidance[] = [
       ar: "في حساسية القمح (السيلياك) يجب تجنّب الغلوتين، وهو في القمح (ومنه الطحين والبرغل والفريكة والسميد والمعكرونة والخبز) والشعير والجاودار.\n\nوصفات التطبيق لا تحمل علامات للمواد المسببة للحساسية، فافحص المكونات بنفسك، وإذا لم تكن متأكداً فلا تأكل. اسأل عاملاً صحياً قبل تغيير الغذاء إن لم يكن التشخيص مؤكداً.",
       en: "With celiac disease you need to avoid gluten, which is in wheat (including flour, bulgur, freekeh, semolina, pasta and bread), barley and rye.\n\nThe app's recipes carry no allergen labels, so check the ingredients yourself, and if you are not sure do not eat it. Ask a health worker before changing the diet if this has not been diagnosed.",
     },
-    matches: all(/سيلياك|(?:حساسيه|تحسس) (?:من |علي |ضد )?(?:ال)?(?:قمح|غلوتين|جلوتين)|\b(?:c(?:o)?eliac|gluten|wheat allergy|allergic to wheat)\b/u),
+    matches: all(/سيلياك|غلوتين|جلوتين|(?:حساسيه|تحسس) (?:من |علي |ضد )?(?:ال)?قمح|\b(?:c(?:o)?eliac|gluten|wheat allergy|allergic to wheat)\b/u),
   },
   {
     id: "allergy",
@@ -133,7 +146,7 @@ export const GUIDANCE: readonly Guidance[] = [
       ar: "مع حساسية الطعام: تجنّب الطعام المسبب تماماً وافحص المكونات. وصفات التطبيق لا تحمل علامات للمواد المسببة للحساسية.\n\nإذا ظهر صعوبة في التنفس أو البلع، أو تورّم في الحلق أو اللسان، أو دوخة أو إغماء بعد الأكل، فهذه حالة طارئة: اتصل بالإسعاف 101 أو توجّه فوراً إلى أقرب نقطة طبية. اسأل طبيباً عن تأكيد التشخيص.",
       en: "With a food allergy, avoid the food completely and check ingredients. The app's recipes carry no allergen labels.\n\nIf there is trouble breathing or swallowing, swelling of the throat or tongue, dizziness or fainting after eating, this is an emergency: call the ambulance on 101 or go to the nearest medical point now. Ask a doctor to confirm the allergy.",
     },
-    matches: all(/(?:حساسيه|تحسس|بيتحسس|بتتحسس|متحسس)[^]*(?:فستق|فول سوداني|مكسرات|لوز|جوز|حليب|لبن|بيض|سمك|سمسم|طحينه|صويا|طعام|اكل)|\b(?:allerg(?:y|ic|ies))\b[^]*\b(?:peanuts?|nuts?|milk|eggs?|fish|shellfish|sesame|soy|food)\b|\b(?:peanut|nut|milk|egg|fish|sesame|soy|food) allerg/u),
+    matches: isFoodAllergy,
   },
   {
     id: "salt-water",

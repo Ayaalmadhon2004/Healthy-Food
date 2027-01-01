@@ -312,3 +312,7 @@ when a page was known only through a search summary (`SourceList.tsx`, `answerFo
 
 > ⚠️ Most curated documents were gathered from web search summaries, not full pages; their `sourceDate` is the access
 > date. Do not present them as verified quotations. Which ones were read on the page is listed in `docs/knowledge-base.md`.
+
+> ⚠️ The app stores no allergen data, so every food allergy question gets the fixed reply (`isFoodAllergy` in
+> `lib/rag/guidance.ts`) before any retrieval or model call. A new way of asking or a new food goes there and in
+> `tests/rag-allergy.test.js`, where every golden question must pass. It matches a word list, so it can miss a food.
