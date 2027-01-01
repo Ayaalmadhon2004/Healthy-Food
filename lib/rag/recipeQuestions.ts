@@ -285,10 +285,12 @@ export interface RecipeAnswerInput {
   lang: Lang;
   rows: readonly RecipeFactsRow[];
   messages: ServerMessages["chat"];
+  /** The reply already opens with an allergy warning that says when to call for help. */
+  warned?: boolean;
 }
 
 /** The answer from the recipe rows, or null when the question is for the ordinary search after all. */
-export function answerRecipeQuestion({ question, previous, lang, rows, messages: m }: RecipeAnswerInput): RecipeAnswer | null {
+export function answerRecipeQuestion({ question, previous, lang, rows, messages: m, warned }: RecipeAnswerInput): RecipeAnswer | null {
   const asked = readRecipeQuestion(question);
   if (!asked) return null;
   const text = plain(question);
@@ -315,8 +317,9 @@ export function answerRecipeQuestion({ question, previous, lang, rows, messages:
 
   if (!recipes.length) {
     if (isAllergy) {
-      if (candidates.length) return decline(`${m.recipeAllergyUnknown}\n\n${m.recipeAllergyWhich.replace("{titles}", titles(candidates))}\n\n${m.recipeAllergyUrgent}`);
-      return ABOUT_FOOD.test(text) ? decline(`${m.recipeAllergyUnknown}\n\n${m.recipeAllergyNoRecipe}\n\n${m.recipeAllergyUrgent}`) : null;
+      const urgent = warned ? "" : `\n\n${m.recipeAllergyUrgent}`;
+      if (candidates.length) return decline(`${m.recipeAllergyUnknown}\n\n${m.recipeAllergyWhich.replace("{titles}", titles(candidates))}${urgent}`);
+      return ABOUT_FOOD.test(text) ? decline(`${m.recipeAllergyUnknown}\n\n${m.recipeAllergyNoRecipe}${urgent}`) : null;
     }
     // "nutrition tips", "foods with protein": only a question for one thing's figure is answered here.
     if (NEEDS.test(text) || !(QUANTITY.test(text) || FIGURE_OF.test(text))) return null;
@@ -337,7 +340,7 @@ export function answerRecipeQuestion({ question, previous, lang, rows, messages:
     return [...figures, `${heading.replace("{title}", title)} [${i + 1}]`, ...ingredients.map((item) => `- ${item}`), ""];
   };
   lines.push(...recipes.flatMap(recipeLines));
-  if (isAllergy) lines.push(m.recipeAllergyCheck, "", m.recipeAllergyUrgent);
+  if (isAllergy) lines.push(m.recipeAllergyCheck, ...(warned ? [] : ["", m.recipeAllergyUrgent]));
   else lines.push("", m.recipeSource);
   lines.push("", `${m.recipeCaution} ${m.disclaimer}`);
   return { mode: "answer", text: lines.join("\n"), recipes: recipes.map((row) => ({ id: row.id, title: titleOf(row)[lang] })) };

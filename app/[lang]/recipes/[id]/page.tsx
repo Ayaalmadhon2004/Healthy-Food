@@ -8,8 +8,8 @@ import LogMealButton from "@/components/LogMealButton";
 import AddToFavButton from "@/components/recipes/AddToFavButton";
 import JsonLd from "@/components/JsonLd";
 import { getRecipe, parseId } from "@/lib/data";
-import { routeLang, localePath, type LangParams } from "@/lib/i18n-routing";
-import { localizedAlternates } from "@/lib/seo";
+import { routeLang, type LangParams } from "@/lib/i18n-routing";
+import { localizedAlternates, socialMetadata } from "@/lib/seo";
 import { getSiteUrl } from "@/lib/site";
 import { toRecipe, type Localized } from "@/lib/types";
 
@@ -49,14 +49,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     title,
     description,
     alternates: localizedAlternates(lang, path),
-    openGraph: {
-      type: "article",
-      title,
-      description,
-      url: localePath(lang, path),
-      locale: lang === "ar" ? "ar_AR" : "en_US",
-      images: meal.img ? [{ url: meal.img, alt: title }] : undefined,
-    },
+    ...socialMetadata({ lang, path, title, description, type: "article", image: meal.img }),
   };
 }
 

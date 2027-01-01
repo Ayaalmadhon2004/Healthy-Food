@@ -422,6 +422,8 @@ html, body {
 
 html {
   scroll-behavior: smooth;
+  /* The header is fixed: anything scrolled into view stops below it (h-16). */
+  scroll-padding-top: 4rem;
 }
 
 body {
@@ -469,6 +471,9 @@ i { font-style: normal !important; }
   outline-offset: 2px;
   border-radius: 2px;
 }
+
+/* The green ring disappears on the dark green panels (1.5:1): draw it in white inside them. */
+.bg-olive-800, .bg-olive-900 { --focus: #ffffff; }
 
 /* ---------- Small shared building blocks ---------- */
 
@@ -656,4 +661,15 @@ i { font-style: normal !important; }
     animation-iteration-count: 1 !important;
     transition-duration: 0.001ms !important;
   }
+}
+
+/* Data tables on phones: each row becomes a card and each cell names its column, so the status
+   select and the cancel button are never off screen. Add role="table/row/cell" with it. */
+@media (max-width: 767px) {
+  table.stack-table, .stack-table tbody, .stack-table tr, .stack-table th, .stack-table td:not(.hidden) { display: block; width: auto; min-width: 0; max-width: none; }
+  .stack-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .stack-table tr { padding-block: 0.75rem; }
+  .stack-table th, .stack-table td { padding-block: 0.25rem; white-space: normal; }
+  .stack-table td:empty { display: none; }
+  .stack-table td[data-label]::before { content: attr(data-label); display: block; font-size: 0.75rem; color: var(--color-ink-mute); }
 }

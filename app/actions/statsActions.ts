@@ -2,8 +2,8 @@
 import { prisma } from "@/lib/prisma";
 import { getSessionUser, isOrgRole } from "@/lib/auth";
 import { getServerMessages } from "@/lib/i18n";
-import { getGazaDateParts, getReservationTargetDate } from "@/lib/dates";
-import type { DoctorStats } from "@/lib/appointments";
+import { getReservationTargetDate } from "@/lib/dates";
+import { appointmentToday, type DoctorStats } from "@/lib/appointments";
 import { buildDashboardStats, type DashboardStats } from "@/lib/dashboardStats";
 
 export async function getDashboardStatsAction(): Promise<
@@ -49,13 +49,13 @@ export async function getDoctorStatsAction(): Promise<
     const doctor = await prisma.doctor.findUnique({ where: { userId: sessionUser.id }, select: { id: true } });
     if (!doctor) return { success: true, stats: { patients: 0, upcoming: 0, pending: 0 } };
 
-    const { year, month, day } = getGazaDateParts();
+    const today = appointmentToday();
     const [patients, upcoming, pending] = await Promise.all([
       prisma.appointment.groupBy({ by: ["patientId"], where: { doctorId: doctor.id, status: { not: "CANCELLED" } } }),
       prisma.appointment.count({
-        where: { doctorId: doctor.id, status: "CONFIRMED", preferredDate: { gte: new Date(Date.UTC(year, month - 1, day)) } },
+        where: { doctorId: doctor.id, status: "CONFIRMED", preferredDate: { gte: today } },
       }),
-      prisma.appointment.count({ where: { doctorId: doctor.id, status: "PENDING" } }),
+      prisma.appointment.count({ where: { doctorId: doctor.id, status: "PENDING", preferredDate: { gte: today } } }),
     ]);
     return { success: true, stats: { patients: patients.length, upcoming, pending } };
   } catch (error) {

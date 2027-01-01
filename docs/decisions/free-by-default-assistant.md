@@ -2,7 +2,7 @@
 title: Free by default assistant
 type: decision
 created: 2026-11-04
-updated: 2026-12-29
+updated: 2026-12-30
 sources:
   - code: lib/rag/providers.ts
   - code: lib/rag/extractive.ts
@@ -11,7 +11,7 @@ sources:
   - code: lib/rag/gemini.ts
   - code: lib/rag/generate.ts
   - raw: docs/assistant-setup.md
-verified_at: 76a6dfe
+verified_at: d2d86b7
 ---
 
 # Free by default assistant
@@ -24,7 +24,7 @@ set (Gemini free tier), and Claude only when `LLM_PROVIDER=anthropic` is set exp
 which matters for health content for families in Gaza. Embeddings are local and the database is a free
 Supabase tier.
 
-**How extractive answers are built.** The sentences that share words with the question or their synonyms are ranked (`lib/rag/extractive.ts`; filler words are ignored and synonyms weigh half); the opening line comes from the highest-ranked passage that has a matching sentence (retrieval's judgement beats a sentence that merely shares more words), avoiding one that opens with a word such as "After" when another is available, the next best sentences are cited bullets, at most two per passage, and passages scoring far below the best are skipped. If no sentence matches, it falls back to the opening of the top passage. A general request for tips (see [[nutrition-assistant]]) is answered by `buildOverviewAnswer`: one cited point per passage, each its opening sentence, under a localized introduction.
+**How extractive answers are built.** The sentences that share words with the question or their synonyms are ranked (`lib/rag/extractive.ts`; filler words are ignored and synonyms weigh half); the opening line comes from the highest-ranked passage that has a matching sentence (retrieval's judgement beats a sentence that merely shares more words), avoiding one that opens with a word such as "After" when another is available, the next best sentences are cited bullets, at most two per passage, and passages scoring far below the best are skipped. If no sentence matches, it falls back to the opening of the top passage. A general request for tips (see [[nutrition-assistant]]) is answered by `buildOverviewAnswer`: one cited point per passage, each its opening sentence, under a localized introduction. Where quoting loosely matched sentences would be unsafe, `GUARDS` quote only warning sentences and `lib/rag/guidance.ts` gives a fixed, sourced reply.
 
 **Cost of the choice.** Extractive answers read less smoothly than a model's and cannot combine
 passages. Gemini's free tier has rate limits and its model names change (`GEMINI_MODEL` overrides the

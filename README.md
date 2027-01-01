@@ -30,9 +30,9 @@
 
 Finding a hot meal in Gaza shouldn't depend on luck, and cooking with what's in the cupboard shouldn't depend on guesswork.
 
-I built NutriFlow to put a few small, useful things in one calm place: where the community kitchens are serving today (and how many places are left), recipes that stretch short supplies, plain-language advice from doctors and dietitians, and a simple tracker for people who want to keep an eye on their calories, and an assistant that answers food and nutrition questions from sourced material instead of guessing.
+I built NutriFlow to put a few small, useful things in one calm place: where the community kitchens are serving today (and how much room is left), recipes that stretch short supplies, plain-language health advice, and a simple tracker for people who want to keep an eye on their calories, and an assistant that answers food and nutrition questions from sourced material instead of guessing.
 
-It's written in **Arabic and English**, works on a phone, and keeps the interface quiet on purpose: warm paper colours, olive green, clay red, very little noise.
+It's written in **Arabic and English**, works on a phone, and keeps the interface quiet on purpose: white surfaces, olive-leaf green, embroidery red, very little noise.
 
 <br>
 
@@ -43,7 +43,7 @@ It's written in **Arabic and English**, works on a phone, and keeps the interfac
 <td width="50%" valign="top">
 
 ### 🍲 Community kitchens
-See what each kitchen is serving today, at what time, and how many meals are left. Filter by region (North, Gaza, Middle, Khan Younis, Rafah) and **reserve tomorrow's meal** so the kitchen knows how much to cook. Reservations run in a serializable transaction, so a kitchen can't be over-booked by two people at once.
+See what each kitchen is serving today, at what time, and how much of the capacity the organiser entered is left. Filter by region (North, Gaza, Middle, Khan Younis, Rafah) and **reserve tomorrow's meal** so the kitchen knows how much to cook. Reservations run in a serializable transaction, so a kitchen can't be over-booked by two people at once.
 
 </td>
 <td width="50%" valign="top">
@@ -85,7 +85,7 @@ Residents can report a neighbourhood or camp that distribution isn't reaching. K
 <td colspan="2" valign="top">
 
 ### 🤖 Nutrition assistant
-Ask a question in Arabic or English ("my child has diarrhoea, what do I do?", "how do I make water safe to drink?") and get a short answer built **only from the knowledge base**: the app's own recipes, tips and kitchens plus 19 curated documents on nutrition and food safety in Gaza (WHO, UNICEF, the Nutrition Cluster, IPC, CDC), each with its source. Every sentence carries a `[1]`-style citation. If the sources do not cover a question it says so instead of guessing, urgent signs ("my baby is not breathing") get a fixed "go to the nearest clinic now" reply, and it never gives medication doses. **Free to run**: no API key is needed. See [docs/assistant-setup.md](docs/assistant-setup.md).
+Ask a question in Arabic or English ("my child has diarrhoea, what do I do?", "how do I make water safe to drink?") and get a short answer built **only from the knowledge base**: the app's own recipes, tips and kitchens plus 33 curated documents on nutrition and food safety in Gaza (WHO, UNICEF, the Nutrition Cluster, IPC, CDC), each with its source. Every sentence carries a `[1]`-style citation. If the sources do not cover a question it says so instead of guessing, urgent signs ("my baby is not breathing") get a fixed "go to the nearest clinic now" reply, and it never gives medication doses. **Free to run**: no API key is needed. See [docs/assistant-setup.md](docs/assistant-setup.md).
 
 </td>
 </tr>
@@ -97,7 +97,7 @@ Ask a question in Arabic or English ("my child has diarrhoea, what do I do?", "h
 
 ## A look around
 
-> Every screenshot below was taken from the running app, in its own colours.
+> The screenshots below were taken from the running app before the current colour theme.
 
 ### The home page
 
@@ -155,10 +155,20 @@ npm install              # also runs prisma generate
 # One statement, in the Supabase SQL editor or psql (the schema has a vector column):
 #   CREATE EXTENSION IF NOT EXISTS vector;
 npx prisma db push       # create the tables
-npx prisma db seed       # recipes, tips, doctors and kitchens to play with
+npx prisma db seed       # sample data. It wipes content tables, so it refuses a database with users
 npm run ingest           # build the assistant's knowledge base from the database and data/knowledge
 npm run dev              # http://localhost:3000
 ```
+
+> **The seed is destructive.** It deletes kitchens, reservations, appointments, doctors, recipes, tips and favourites before writing the sample data, so never point it at your live database. It stops if the database already has users or appointments; `SEED_FORCE=1 npx prisma db seed` overrides that.
+
+**Roles.** Everyone who signs up is a `USER`. To make the first administrator, or a kitchen organiser, change the role in SQL after signing up:
+
+```sql
+UPDATE "User" SET role = 'ADMIN' WHERE email = 'you@example.com';  -- or 'ORG'
+```
+
+An administrator can then connect a doctor's profile to their account from **Dashboard → Doctor accounts**.
 
 Without the last two setup steps everything except the assistant works; the assistant still greets you but answers real questions with "not available right now". If it does, see the troubleshooting table in [docs/assistant-setup.md](docs/assistant-setup.md): the server log line `chat: retrieval failed:` ends with a database error code that tells you which step is missing. Kitchens saved in the app update the assistant by themselves; recipes, tips and the documents in `data/knowledge/` are picked up by a nightly job on Vercel, or run `npm run ingest`.
 
@@ -169,7 +179,8 @@ Without the last two setup steps everything except the assistant works; the assi
 
 | Variable | What it's for |
 | --- | --- |
-| `DATABASE_URL`, `DIRECT_URL` | PostgreSQL connection strings (pooled for the app, direct for migrations) |
+| `DATABASE_URL` | PostgreSQL connection string, used by the app, the seed and the Prisma CLI. Prisma's `db push` reads this one too, so point it at a direct or session-mode connection while you run it |
+| `DIRECT_URL` | Only read by the live assistant evaluation (`tests/eval/run-live.mjs`) |
 | `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Supabase client |
 | `SUPABASE_SERVICE_ROLE_KEY` | Server only. Used by sign-up to create users |
 | `CRON_SECRET` | Required in production for `/api/cron/keep-alive` and the nightly `/api/cron/sync-knowledge` (`Authorization: Bearer <secret>`) |
@@ -227,11 +238,11 @@ CI (`.github/workflows/ci.yml`) runs lint, typecheck, tests and a build against 
 
 ### The look
 
-The palette is warm paper with olive as the working colour and clay for emphasis, with ink instead of pure black. Surfaces are flat and separated by thin lines rather than shadows, radii stay small, and headings never go heavier than semibold. The tokens live in `app/globals.css`.
+The palette is white and near-white surfaces with a deep olive-leaf green as the working colour, embroidery red for emphasis, lentil yellow for underlines and sea blue for information. Surfaces are flat and separated by thin lines rather than shadows, cards are rounded, buttons are pills, and headings never go heavier than semibold. The tokens live in `app/globals.css`.
 
-| Paper | Paper deep | Ink | Olive | Olive light | Clay | Ochre | Sea |
+| Paper | Paper deep | Ink | Olive | Olive light | Red | Yellow | Sea |
 | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| ![#f6f0e3](https://img.shields.io/badge/%20%20%20%20%20%20-f6f0e3-f6f0e3?style=flat-square) | ![#ede4d1](https://img.shields.io/badge/%20%20%20%20%20%20-ede4d1-ede4d1?style=flat-square) | ![#2b261f](https://img.shields.io/badge/%20%20%20%20%20%20-2b261f-2b261f?style=flat-square) | ![#4d5a2c](https://img.shields.io/badge/%20%20%20%20%20%20-4d5a2c-4d5a2c?style=flat-square) | ![#879852](https://img.shields.io/badge/%20%20%20%20%20%20-879852-879852?style=flat-square) | ![#b5613c](https://img.shields.io/badge/%20%20%20%20%20%20-b5613c-b5613c?style=flat-square) | ![#b68b35](https://img.shields.io/badge/%20%20%20%20%20%20-b68b35-b68b35?style=flat-square) | ![#548096](https://img.shields.io/badge/%20%20%20%20%20%20-548096-548096?style=flat-square) |
+| ![#fbfbf8](https://img.shields.io/badge/%20%20%20%20%20%20-fbfbf8-fbfbf8?style=flat-square) | ![#f1f4ee](https://img.shields.io/badge/%20%20%20%20%20%20-f1f4ee-f1f4ee?style=flat-square) | ![#15211b](https://img.shields.io/badge/%20%20%20%20%20%20-15211b-15211b?style=flat-square) | ![#1e5b43](https://img.shields.io/badge/%20%20%20%20%20%20-1e5b43-1e5b43?style=flat-square) | ![#6ba287](https://img.shields.io/badge/%20%20%20%20%20%20-6ba287-6ba287?style=flat-square) | ![#b0302a](https://img.shields.io/badge/%20%20%20%20%20%20-b0302a-b0302a?style=flat-square) | ![#f2b33d](https://img.shields.io/badge/%20%20%20%20%20%20-f2b33d-f2b33d?style=flat-square) | ![#2a6f8f](https://img.shields.io/badge/%20%20%20%20%20%20-2a6f8f-2a6f8f?style=flat-square) |
 
 Motion is kept light: content fades in as you scroll, numbers count up, progress bars fill, hearts pop when you save a recipe. All of it is skipped when the browser asks for reduced motion.
 

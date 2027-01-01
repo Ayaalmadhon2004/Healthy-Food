@@ -118,7 +118,7 @@ test("the curated source rejects an unreadable folder and invalid files", async 
 
 const form = (token, contact) => {
   const fd = new FormData();
-  for (const [k, v] of Object.entries({ nameAr: `مطبخ-${token}`, nameEn: `Kitchen-${token}`, regionId: "Rafah", capacity: "20", contact })) fd.set(k, v);
+  for (const [k, v] of Object.entries({ nameAr: `مطبخ-${token}`, nameEn: `Kitchen-${token}`, regionId: "Rafah", capacity: "20", contact, mealAr: "عدس", mealEn: "Lentils", timeAr: "12:00", timeEn: "12:00" })) fd.set(k, v);
   return fd;
 };
 const kitchenChunksOf = (id) => prisma.$queryRaw`SELECT content FROM knowledge_chunks WHERE "sourceKey" LIKE ${`kitchen:${id}:%`}`;

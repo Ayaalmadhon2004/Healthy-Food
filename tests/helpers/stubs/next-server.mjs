@@ -3,3 +3,5 @@ globalThis.__afterTasks ??= [];
 export function after(task) {
   globalThis.__afterTasks.push(task);
 }
+// Route handlers use the real response classes.
+export { NextRequest, NextResponse } from "next/server.js";

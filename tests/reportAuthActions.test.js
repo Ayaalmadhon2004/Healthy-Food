@@ -1,7 +1,7 @@
 import { after, afterEach, describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { cleanup, createUser, hasDatabase, prisma, resetRevalidated, revalidated, signInAs } from "./helpers/db.js";
-import { getAllReportsAction, submitAreaReportAction, updateReportStatusAction } from "../app/actions/reportActions.ts";
+import { getRecentReportsAction, submitAreaReportAction, updateReportStatusAction } from "../app/actions/reportActions.ts";
 import { checkOrgAccess, getCurrentUserRole } from "../app/actions/authActions.ts";
 import { readFileSync } from "node:fs";
 import { createLoginSchema, createSignupSchema } from "../lib/validations/auth.ts";
@@ -67,23 +67,24 @@ describe("reportActions (real Postgres)", { skip: !hasDatabase && "DATABASE_URL 
     assert.equal(rows[0].areaName.length, 200);
   });
 
-  it("only ORG and ADMIN can list reports, and each report carries the author's name and email", async () => {
+  it("only ORG and ADMIN can list reports, and gets only the newest few without the author's details", async () => {
     const author = await createUser("USER");
     signInAs(author);
     await submit(form({ areaName: "North camp", description: "No water" }));
 
     for (const viewer of [null, await createUser("USER")]) {
       signInAs(viewer);
-      assert.deepEqual(await getAllReportsAction(), { success: false, error: "Unauthorized" });
+      assert.deepEqual(await getRecentReportsAction(), { success: false, error: "Unauthorized" });
     }
 
     for (const role of ["ORG", "ADMIN"]) {
       signInAs(await createUser(role));
-      const res = await getAllReportsAction();
+      const res = await getRecentReportsAction();
       assert.equal(res.success, true, role);
-      const mine = res.reports.find((r) => r.userId === author.id);
+      assert.ok(res.reports.length <= 5);
+      const mine = res.reports.find((r) => r.areaName === "North camp");
       assert.equal(mine.areaName, "North camp");
-      assert.deepEqual(mine.user, { name: author.name, email: author.email });
+      assert.equal(mine.user, undefined);
     }
   });
 

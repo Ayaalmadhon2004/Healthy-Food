@@ -55,6 +55,9 @@ interface UserState {
   listenToAuth: () => { unsubscribe: () => void };
 }
 
+// Several components ask for the user at the same moment on a first load; they share one request.
+let userRequest: Promise<void> | null = null;
+
 export const useUserData = create<UserState>((set, get) => ({ 
   user: null,
   hint: null,
@@ -84,7 +87,8 @@ export const useUserData = create<UserState>((set, get) => ({
         if (cancelled) return;
         subscription = supabase.auth.onAuthStateChange(async (event, session) => {
           if (session?.user) {
-            set({ loading: true, error: null });
+            // Supabase repeats SIGNED_IN whenever the tab is focused again; the same user needs no refetch.
+            if (get().user?.id === session.user.id) return;
             await get().fetchUser();
           } else if (event === 'SIGNED_OUT') {
             get().clearUser();
@@ -101,8 +105,10 @@ export const useUserData = create<UserState>((set, get) => ({
     };
   },
 
-  fetchUser: async () => {
-    set({ loading: true, error: null });
+  fetchUser: () => {
+    userRequest ??= (async () => {
+    // "loading" means "we do not know who this is yet"; a background refresh must not blank the page.
+    set({ loading: !get().user, error: null });
     try {
       const res = await fetch("/api/auth/me");
       if (!res.ok) throw new Error("Session expired or server error");
@@ -122,13 +128,7 @@ export const useUserData = create<UserState>((set, get) => ({
         if (favRes.ok) {
           const favData = await favRes.json();
           if (favData.favorites) {
-            const localFavs = useFavStore.getState().favItems;
-            const serverFavs = favData.favorites;
-            const combinedMap = new Map();
-            [...localFavs, ...serverFavs].forEach(item => {
-              if (item.id) combinedMap.set(item.id, item);
-            });
-            useFavStore.getState().setFavItems(Array.from(combinedMap.values()));
+            await useFavStore.getState().syncWithAccount(favData.favorites);
           }
         }
       } catch (favErr) {
@@ -152,6 +152,10 @@ export const useUserData = create<UserState>((set, get) => ({
     } finally {
       set({ loading: false });
     }
+    })().finally(() => {
+      userRequest = null;
+    });
+    return userRequest;
   },
 
 }));

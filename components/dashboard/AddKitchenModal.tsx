@@ -1,10 +1,11 @@
 "use client";
 
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { pickText, type LocalizedField } from "@/lib/types";
 import { Plus, X, Utensils, MapPin, Clock, Salad, Users, Phone, ChevronDown, ImageIcon } from "lucide-react";
 import { addKitchenAction } from "@/app/actions/kitchenActions";
 import ImagePreview from "@/components/dashboard/ImagePreview";
+import { KITCHEN_LIMITS } from "@/lib/validations/kitchen";
 import { useRouter } from "next/navigation";
 
 // يجب أن تطابق هذه المصفوفة تماماً المصفوفة الموجودة في صفحة العرض (Filter)
@@ -29,6 +30,9 @@ export default function AddKitchenModal({ lang = "en", kitchens = [], onSuccess 
   const [imageInput, setImageInput] = useState("");
   const [error, setError] = useState("");
   const router = useRouter();
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  const openerRef = useRef<HTMLButtonElement>(null);
+  const firstFieldRef = useRef<HTMLInputElement>(null);
 
   const translations = {
     ar: {
@@ -42,10 +46,15 @@ export default function AddKitchenModal({ lang = "en", kitchens = [], onSuccess 
       timeAr: "وقت التوزيع (بالعربية)",
       timeEn: "وقت التوزيع (بالإنجليزية)",
       capacity: "السعة (عدد الوجبات)",
+      locationAr: "العنوان (بالعربية، اختياري)",
+      locationEn: "العنوان (بالإنجليزية، اختياري)",
+      accessAr: "كيفية الحصول على وجبة (بالعربية، اختياري)",
+      accessEn: "كيفية الحصول على وجبة (بالإنجليزية، اختياري)",
+      offline: "تعذّر الحفظ. تحقّق من الاتصال وحاول مرة أخرى.",
       contact: "رقم التواصل",
       save: "حفظ المطبخ",
       cancel: "إلغاء",
-      duplicateWarn: "هذا الاسم موجود مسبقاً",
+      duplicateWarn: "الاسم موجود، سيُضاف إليه رقم",
       selectRegion: "اختر المنطقة من القائمة...",
       photo: "رابط الصورة (اختياري)",
       photoHint: "رابط https:// أو مسار يبدأ بـ /assets/. اتركه فارغاً لعرض الرسم التوضيحي.",
@@ -62,10 +71,15 @@ export default function AddKitchenModal({ lang = "en", kitchens = [], onSuccess 
       timeAr: "Distribution Time (Arabic)",
       timeEn: "Distribution Time (English)",
       capacity: "Capacity (Meals Count)",
+      locationAr: "Address (Arabic, optional)",
+      locationEn: "Address (English, optional)",
+      accessAr: "How to get a meal (Arabic, optional)",
+      accessEn: "How to get a meal (English, optional)",
+      offline: "Could not save. Check your connection and try again.",
       contact: "Contact Number",
       save: "Save Kitchen",
       cancel: "Cancel",
-      duplicateWarn: "Name already exists",
+      duplicateWarn: "Name exists; a number will be added",
       selectRegion: "Select a region...",
       photo: "Photo link (optional)",
       photoHint: "An https:// link or a path starting with /assets/. Leave empty to show the illustration.",
@@ -75,14 +89,17 @@ export default function AddKitchenModal({ lang = "en", kitchens = [], onSuccess 
 
   const t = translations[lang as keyof typeof translations] || translations.ar;
 
-  // Escape closes the dialog.
+  // A modal <dialog> keeps the keyboard inside it, closes on Escape and hides the page behind it.
   useEffect(() => {
     if (!isOpen) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setIsOpen(false);
+    const dialog = dialogRef.current;
+    const opener = openerRef.current;
+    dialog?.showModal();
+    firstFieldRef.current?.focus();
+    return () => {
+      dialog?.close();
+      opener?.focus();
     };
-    document.addEventListener("keydown", onKeyDown);
-    return () => document.removeEventListener("keydown", onKeyDown);
   }, [isOpen]);
   const isAr = lang === "ar";
 
@@ -113,6 +130,7 @@ export default function AddKitchenModal({ lang = "en", kitchens = [], onSuccess 
       }
     } catch (error) {
       console.error("Error:", error);
+      setError(t.offline);
     } finally {
       setLoading(false);
     }
@@ -121,8 +139,9 @@ export default function AddKitchenModal({ lang = "en", kitchens = [], onSuccess 
   return (
     <>
       <button 
+        ref={openerRef}
         type="button"
-        onClick={() => setIsOpen(true)}
+        onClick={() => { setError(""); setIsOpen(true); }}
         className="bg-green-600 text-white px-6 py-3 rounded-lg font-bold flex items-center gap-2 hover:bg-green-700 transition-all shadow-sm text-sm"
       >
         <Plus size={20} />
@@ -130,8 +149,13 @@ export default function AddKitchenModal({ lang = "en", kitchens = [], onSuccess 
       </button>
 
       {isOpen && (
-        <div className="modal-backdrop fixed inset-0 z-[999] flex items-center justify-center bg-ink/50 p-4 overflow-y-auto">
-          <div role="dialog" aria-modal="true" aria-labelledby="add-kitchen-title" className="modal-panel bg-white rounded-xl w-full max-w-2xl shadow-2xl overflow-hidden my-8">
+          <dialog
+            ref={dialogRef}
+            aria-labelledby="add-kitchen-title"
+            dir={isAr ? "rtl" : "ltr"}
+            onCancel={(e) => { e.preventDefault(); setIsOpen(false); }}
+            className="modal-panel m-auto bg-white rounded-xl w-[calc(100%-2rem)] max-w-2xl max-h-[calc(100dvh-2rem)] overflow-y-auto shadow-2xl backdrop:bg-ink/50"
+          >
             
             <div className="p-6 border-b border-gray-100 flex justify-between items-center bg-gray-50/50">
               <h2 id="add-kitchen-title" className="text-xl font-black flex items-center gap-2 text-gray-800">
@@ -142,35 +166,35 @@ export default function AddKitchenModal({ lang = "en", kitchens = [], onSuccess 
               </button>
             </div>
 
-            <form onSubmit={handleSubmit} className="p-8 grid grid-cols-1 md:grid-cols-2 gap-5">
+            <form onSubmit={handleSubmit} className="p-4 md:p-8 grid grid-cols-1 md:grid-cols-2 gap-5">
               
               {/* اسم المطبخ - عربي */}
               <div className="space-y-2">
-                <label htmlFor="add-kitchen-nameAr" className="text-[10px] font-bold text-ink-mute uppercase tracking-widest flex items-center justify-between">
+                <label htmlFor="add-kitchen-nameAr" className="text-xs font-bold text-ink-mute flex items-center justify-between">
                   <span className="flex items-center gap-1"><Utensils size={12} /> {t.nameAr}</span>
                   {isDuplicate && <span className="text-brick-600 animate-pulse">{t.duplicateWarn}</span>}
                 </label>
-                <input id="add-kitchen-nameAr" name="nameAr" required className="form-input" placeholder="مثال: مطبخ الأمل" onChange={(e) => setNameInput(e.target.value)} />
+                <input ref={firstFieldRef} id="add-kitchen-nameAr" name="nameAr" required maxLength={KITCHEN_LIMITS.name} className="field" placeholder="مثال: مطبخ الأمل" onChange={(e) => setNameInput(e.target.value)} />
               </div>
 
               {/* اسم المطبخ - إنجليزي */}
               <div className="space-y-2">
-                <label htmlFor="add-kitchen-nameEn" className="text-[10px] font-bold text-ink-mute uppercase tracking-widest flex items-center gap-1">
+                <label htmlFor="add-kitchen-nameEn" className="text-xs font-bold text-ink-mute flex items-center gap-1">
                   <Utensils size={12} /> {t.nameEn}
                 </label>
-                <input id="add-kitchen-nameEn" name="nameEn" required className="form-input" placeholder="e.g. Al-Amal Kitchen" />
+                <input id="add-kitchen-nameEn" name="nameEn" required maxLength={KITCHEN_LIMITS.name} className="field" placeholder="e.g. Al-Amal Kitchen" />
               </div>
 
               {/* المنطقة (قائمة خيارات) */}
               <div className="md:col-span-2 space-y-2">
-                <label htmlFor="add-kitchen-regionId" className="text-[10px] font-bold text-ink-mute uppercase tracking-widest flex items-center gap-1">
+                <label htmlFor="add-kitchen-regionId" className="text-xs font-bold text-ink-mute flex items-center gap-1">
                   <MapPin size={12} /> {t.region}
                 </label>
                 <div className="relative group">
                   <select 
                     id="add-kitchen-regionId" name="regionId" // نرسل الـ ID للسيرفر ليعرف أي منطقة تم اختيارها
                     required 
-                    className="form-input appearance-none cursor-pointer pr-10"
+                    className="field appearance-none cursor-pointer pr-10"
                   >
                     <option value="">{t.selectRegion}</option>
                     {REGION_OPTIONS.map(opt => (
@@ -185,46 +209,64 @@ export default function AddKitchenModal({ lang = "en", kitchens = [], onSuccess 
 
               {/* السعة */}
               <div className="space-y-2">
-                <label htmlFor="add-kitchen-capacity" className="text-[10px] font-bold text-ink-mute uppercase tracking-widest flex items-center gap-1">
+                <label htmlFor="add-kitchen-capacity" className="text-xs font-bold text-ink-mute flex items-center gap-1">
                   <Users size={12} /> {t.capacity}
                 </label>
-                <input type="number" id="add-kitchen-capacity" name="capacity" required min="1" max="100000" step="1" className="form-input" placeholder="500" />
+                <input type="number" id="add-kitchen-capacity" name="capacity" required min="1" max="100000" step="1" className="field" placeholder="500" />
               </div>
 
               {/* التواصل */}
               <div className="space-y-2">
-                <label htmlFor="add-kitchen-contact" className="text-[10px] font-bold text-ink-mute uppercase tracking-widest flex items-center gap-1">
+                <label htmlFor="add-kitchen-contact" className="text-xs font-bold text-ink-mute flex items-center gap-1">
                   <Phone size={12} /> {t.contact}
                 </label>
-                <input type="text" id="add-kitchen-contact" name="contact" required className="form-input text-left" dir="ltr" placeholder="059XXXXXXXX" />
+                <input type="text" id="add-kitchen-contact" name="contact" required maxLength={KITCHEN_LIMITS.contact} className="field text-left" dir="ltr" placeholder="059XXXXXXXX" />
               </div>
 
               {/* وجبة اليوم - عربي وإنجليزي */}
               <div className="space-y-2">
-                <label htmlFor="add-kitchen-mealAr" className="text-[10px] font-bold text-ink-mute uppercase tracking-widest flex items-center gap-1"><Salad size={12} /> {t.mealAr}</label>
-                <input id="add-kitchen-mealAr" name="mealAr" required className="form-input" placeholder="مثال: أرز مع دجاج" />
+                <label htmlFor="add-kitchen-mealAr" className="text-xs font-bold text-ink-mute flex items-center gap-1"><Salad size={12} /> {t.mealAr}</label>
+                <input id="add-kitchen-mealAr" name="mealAr" required maxLength={KITCHEN_LIMITS.meal} className="field" placeholder="مثال: أرز مع دجاج" />
               </div>
               <div className="space-y-2">
-                <label htmlFor="add-kitchen-mealEn" className="text-[10px] font-bold text-ink-mute uppercase tracking-widest flex items-center gap-1"><Salad size={12} /> {t.mealEn}</label>
-                <input id="add-kitchen-mealEn" name="mealEn" required className="form-input" placeholder="e.g. Rice with Chicken" />
+                <label htmlFor="add-kitchen-mealEn" className="text-xs font-bold text-ink-mute flex items-center gap-1"><Salad size={12} /> {t.mealEn}</label>
+                <input id="add-kitchen-mealEn" name="mealEn" required maxLength={KITCHEN_LIMITS.meal} className="field" placeholder="e.g. Rice with Chicken" />
               </div>
 
               {/* وقت التوزيع - عربي وإنجليزي */}
               <div className="space-y-2">
-                <label htmlFor="add-kitchen-timeAr" className="text-[10px] font-bold text-ink-mute uppercase tracking-widest flex items-center gap-1"><Clock size={12} /> {t.timeAr}</label>
-                <input id="add-kitchen-timeAr" name="timeAr" required className="form-input" placeholder="مثال: 12:00 ظهراً" />
+                <label htmlFor="add-kitchen-timeAr" className="text-xs font-bold text-ink-mute flex items-center gap-1"><Clock size={12} /> {t.timeAr}</label>
+                <input id="add-kitchen-timeAr" name="timeAr" required maxLength={KITCHEN_LIMITS.time} className="field" placeholder="مثال: 12:00 ظهراً" />
               </div>
               <div className="space-y-2">
-                <label htmlFor="add-kitchen-timeEn" className="text-[10px] font-bold text-ink-mute uppercase tracking-widest flex items-center gap-1"><Clock size={12} /> {t.timeEn}</label>
-                <input id="add-kitchen-timeEn" name="timeEn" required className="form-input" placeholder="e.g. 12:00 PM" />
+                <label htmlFor="add-kitchen-timeEn" className="text-xs font-bold text-ink-mute flex items-center gap-1"><Clock size={12} /> {t.timeEn}</label>
+                <input id="add-kitchen-timeEn" name="timeEn" required maxLength={KITCHEN_LIMITS.time} className="field" placeholder="e.g. 12:00 PM" />
+              </div>
+
+              {/* العنوان وطريقة الحصول على وجبة */}
+              <div className="space-y-2">
+                <label htmlFor="add-kitchen-locationAr" className="text-xs font-bold text-ink-mute block">{t.locationAr}</label>
+                <input id="add-kitchen-locationAr" name="locationAr" maxLength={KITCHEN_LIMITS.location} dir="rtl" className="field" />
+              </div>
+              <div className="space-y-2">
+                <label htmlFor="add-kitchen-locationEn" className="text-xs font-bold text-ink-mute block">{t.locationEn}</label>
+                <input id="add-kitchen-locationEn" name="locationEn" maxLength={KITCHEN_LIMITS.location} dir="ltr" className="field" />
+              </div>
+              <div className="space-y-2">
+                <label htmlFor="add-kitchen-accessAr" className="text-xs font-bold text-ink-mute block">{t.accessAr}</label>
+                <input id="add-kitchen-accessAr" name="accessAr" maxLength={KITCHEN_LIMITS.access} dir="rtl" className="field" />
+              </div>
+              <div className="space-y-2">
+                <label htmlFor="add-kitchen-accessEn" className="text-xs font-bold text-ink-mute block">{t.accessEn}</label>
+                <input id="add-kitchen-accessEn" name="accessEn" maxLength={KITCHEN_LIMITS.access} dir="ltr" className="field" />
               </div>
 
               {/* الصورة (اختياري) */}
               <div className="md:col-span-2 space-y-2">
-                <label htmlFor="add-kitchen-image" className="text-[10px] font-bold text-ink-mute uppercase tracking-widest flex items-center gap-1">
+                <label htmlFor="add-kitchen-image" className="text-xs font-bold text-ink-mute flex items-center gap-1">
                   <ImageIcon size={12} aria-hidden="true" /> {t.photo}
                 </label>
-                <input type="text" id="add-kitchen-image" name="image" value={imageInput} onChange={(e) => setImageInput(e.target.value)} maxLength={500} dir="ltr" aria-describedby="add-kitchen-image-hint" className="form-input text-left" placeholder="https://..." />
+                <input type="text" id="add-kitchen-image" name="image" value={imageInput} onChange={(e) => setImageInput(e.target.value)} maxLength={500} dir="ltr" aria-describedby="add-kitchen-image-hint" className="field text-left" placeholder="https://..." />
                 <p id="add-kitchen-image-hint" className="text-xs text-ink-mute">{t.photoHint}</p>
                 <ImagePreview value={imageInput} alt={t.photoPreview} />
               </div>
@@ -240,27 +282,9 @@ export default function AddKitchenModal({ lang = "en", kitchens = [], onSuccess 
                 </button>
               </div>
             </form>
-          </div>
-        </div>
+          </dialog>
       )}
 
-      <style jsx>{`
-        .form-input {
-          width: 100%;
-          padding: 0.85rem 1rem;
-          background-color: #f9fafb;
-          border: 1px solid #f3f4f6;
-          border-radius: 1rem;
-          outline: none;
-          font-size: 0.9rem;
-          transition: all 0.2s;
-        }
-        .form-input:focus {
-          border-color: #16a34a;
-          background-color: white;
-          box-shadow: 0 0 0 4px rgba(22, 163, 74, 0.05);
-        }
-      `}</style>
     </>
   );
 }

@@ -66,6 +66,11 @@ Append-only. Newest entries at the bottom.
 - Updated `meal-tracker`, `community-kitchens`, `doctors-and-appointments`, `auth-and-roles`, `reports-and-support`, `overview`, `gaza-time-and-reservation-day` (sha only).
 - Added one trap to `nutrition-assistant` without moving `verified_at`: that page, `knowledge-base`, `assistant-evaluation`, `assistant-setup` and `free-by-default-assistant` still need a full check.
 
+## [2026-12-30] sync | pages brought to d2d86b7
+
+- Updated `overview`, `gaza-time-and-reservation-day`, `auth-and-roles`, `community-kitchens`, `doctors-and-appointments`, `meal-tracker`, `recipes-tips-and-favorites`, `reports-and-support`, `nutrition-assistant`, `free-by-default-assistant`, `environment-variables`, `npm-scripts-and-ci`, `local-setup-and-deploy`, `assistant-evaluation`.
+- `assistant-setup`, `knowledge-base`: checked, no body change.
+
 ## [2027-01-01] grow | assistant benchmark
 
 - Added allergy and numeric-fact questions, `tests/eval/score.mjs` (shared with the live run), `npm run benchmark` and

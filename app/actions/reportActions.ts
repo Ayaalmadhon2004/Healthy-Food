@@ -43,7 +43,8 @@ export async function submitAreaReportAction(formData: FormData): Promise<{ succ
   return { success: true };
 }
 
-export async function getAllReportsAction() {
+// The dashboard shows the newest few; /dashboard/reports pages through the rest itself.
+export async function getRecentReportsAction() {
   try {
     const sessionUser = await getSessionUser();
     if (!sessionUser || !isOrgRole(sessionUser.role)) {
@@ -51,17 +52,9 @@ export async function getAllReportsAction() {
     }
 
     const reports = await prisma.areaReport.findMany({
-      orderBy: {
-        createdAt: 'desc', 
-      },
-      include: {
-        user: {
-          select: {
-            name: true,
-            email: true
-          }
-        }
-      }
+      orderBy: { createdAt: "desc" },
+      take: 5,
+      select: { id: true, areaName: true, description: true, status: true, createdAt: true },
     });
 
     return { success: true, reports };

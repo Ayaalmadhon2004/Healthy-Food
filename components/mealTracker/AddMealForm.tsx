@@ -10,7 +10,7 @@ export interface NewMealInput {
   option: string;
 }
 
-const AddMealForm = memo(({ onAdd }: { onAdd: (meal: NewMealInput) => void }) => {
+const AddMealForm = memo(({ onAdd }: { onAdd: (meal: NewMealInput) => Promise<boolean> }) => {
   const { lang } = useLanguage();
   // "Log this meal" on a recipe links here with ?meal=…&cal=… ; the visitor still confirms with Add.
   const params = useSearchParams();
@@ -22,16 +22,23 @@ const AddMealForm = memo(({ onAdd }: { onAdd: (meal: NewMealInput) => void }) =>
     e.preventDefault();
     if (!mealName || !calories || Number(calories) <= 0) return;
 
-    onAdd({ name: mealName, calories: Number(calories), option: option });
+    const name = mealName;
+    const cal = calories;
     setMealName("");
     setCalories("");
+    void onAdd({ name, calories: Number(cal), option: option }).then((saved) => {
+      // Not saved: give the input back, unless something new has been typed meanwhile.
+      if (saved) return;
+      setMealName((current) => current || name);
+      setCalories((current) => current || cal);
+    });
   };
 
   return (
     <div className="surface p-6">
-      <h3 className="text-lg font-semibold mb-5 text-ink pb-2 border-b border-line">
+      <h2 className="text-lg font-semibold mb-5 text-ink pb-2 border-b border-line">
         {lang === 'ar' ? "أضف وجبة" : "Add a meal"}
-      </h3>
+      </h2>
 
       <form onSubmit={handleSubmit} className="space-y-4">
         {/* حقل اسم الطعام */}
@@ -42,6 +49,10 @@ const AddMealForm = memo(({ onAdd }: { onAdd: (meal: NewMealInput) => void }) =>
           <input
             id="foodName"
             type="text"
+            required
+            maxLength={200}
+            pattern=".*\S.*"
+            title={lang === 'ar' ? "اكتب اسم الطعام" : "Enter the food's name"}
             value={mealName}
             onChange={(e) => setMealName(e.target.value)}
             placeholder={lang === 'ar' ? "مثلاً: شوربة عدس" : "e.g. Lentil soup"}
@@ -59,6 +70,10 @@ const AddMealForm = memo(({ onAdd }: { onAdd: (meal: NewMealInput) => void }) =>
               id="calInput"
               type="number"
               inputMode="numeric"
+              required
+              min="1"
+              step="1"
+              max="20000"
               value={calories}
               onChange={(e) => setCalories(e.target.value)}
               placeholder="0"

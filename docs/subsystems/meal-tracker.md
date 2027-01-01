@@ -2,7 +2,7 @@
 title: Meal tracker
 type: subsystem
 created: 2026-11-04
-updated: 2026-12-29
+updated: 2026-12-30
 sources:
   - code: app/actions/mealActions.ts
   - code: lib/calorieGoal.ts
@@ -17,12 +17,20 @@ sources:
   - code: tests/calorieGoal.test.js
   - code: components/mealTracker/AddMealForm.tsx
   - code: tests/actionInput.test.js
-verified_at: 1ed4b5a
+  - code: app/[lang]/dashboard/tracker/page.tsx
+  - code: lib/countLabel.ts
+  - code: lib/confirmAction.ts
+  - code: lib/clientSession.ts
+verified_at: d2d86b7
 ---
 
 # Meal tracker
 
-Signed-in users log meals (`Meal`: type, food name, calories) and see progress against a daily calorie goal. Pages: `/[lang]/tracker` (today) and `/[lang]/dashboard/tracker/monthly` (month grid and stats); both require login ([[overview]]).
+Signed-in users log meals (`Meal`: type, food name, calories) and see progress against a daily calorie goal. Pages: `/[lang]/tracker` (today) and `/[lang]/dashboard/tracker/monthly` (month grid and stats); both require login ([[overview]]). `/[lang]/dashboard/tracker` is the same page inside the dashboard sidebar. Deleting asks first (`lib/confirmAction.ts`); a failed load, add or delete shows a message, or a sign-in link when the session has ended (`lib/clientSession.ts`). A meal that was not saved gives the typed input back.
+
+> ⚠️ "Today", the current year and the month come from `getGazaDateParts`, also in the browser. The pages pass no user id to the actions.
+
+> ⚠️ Arabic counted nouns change with the number: use `arabicUnit` / `arabicCount` with the nouns in `lib/countLabel.ts`, never a fixed "سعرة" or "وجبة".
 
 ## Actions (`app/actions/mealActions.ts`)
 

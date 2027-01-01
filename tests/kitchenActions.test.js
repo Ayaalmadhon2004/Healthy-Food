@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { asUser, cleanup, createKitchen, createUser, hasDatabase, prisma, resetRevalidated, revalidated, signInAs, trackKitchen } from "./helpers/db.js";
 import { addKitchenAction, deleteKitchenAction, getKitchensAction, updateKitchenAction } from "../app/actions/kitchenActions.ts";
-import { reserveMealAction } from "../app/actions/mealActions.ts";
+import { getMyReservationsAction, reserveMealAction } from "../app/actions/mealActions.ts";
 
 after(cleanup);
 afterEach(() => {
@@ -270,5 +270,63 @@ describe("reservations (real Postgres)", { skip: !hasDatabase && "DATABASE_URL i
 
     mock.timers.setTime(new Date("2026-01-16T10:00:00Z").getTime());
     assert.equal((await reserveMealAction(null, kitchen.id, 1)).success, true);
+  });
+});
+
+describe("kitchen details and my reservations (real Postgres)", { skip: !hasDatabase && "DATABASE_URL is not set" }, () => {
+  it("saves address and access instructions, and an empty address follows the region", async () => {
+    signInAs(await createUser("ORG"));
+    const token = randomUUID();
+    const added = await addKitchenAction(validForm(token, { accessAr: "أحضر وعاء", accessEn: "Bring a container" }));
+    trackKitchen(added.kitchen.id);
+    assert.deepEqual(added.kitchen.location, { ar: "رفح", en: "Rafah" });
+    assert.deepEqual(added.kitchen.accessInfo, { ar: "أحضر وعاء", en: "Bring a container" });
+
+    const moved = await updateKitchenAction(added.kitchen.id, validForm(token, { regionId: "Gaza" }));
+    assert.deepEqual(moved.kitchen.location, { ar: "غزة", en: "Gaza" });
+    assert.deepEqual(moved.kitchen.accessInfo, { ar: "أحضر وعاء", en: "Bring a container" }, "fields not sent are kept");
+
+    const addressed = await updateKitchenAction(added.kitchen.id, validForm(token, { locationEn: "Main street", locationAr: "الشارع الرئيسي" }));
+    assert.deepEqual(addressed.kitchen.location, { ar: "الشارع الرئيسي", en: "Main street" });
+  });
+
+  it("numbers only exact duplicate names", async () => {
+    signInAs(await createUser("ORG"));
+    const token = randomUUID();
+    const long = await addKitchenAction(validForm(token, { nameAr: `${token} الأمل`, nameEn: "Hope" }));
+    const short = await addKitchenAction(validForm(token, { nameAr: token, nameEn: "Short" }));
+    trackKitchen(long.kitchen.id);
+    trackKitchen(short.kitchen.id);
+    assert.deepEqual(short.kitchen.name, { ar: token, en: "Short" });
+  });
+
+  it("rejects too long and blank text fields", async () => {
+    signInAs(await createUser("ORG"));
+    const kitchen = await createKitchen(50);
+    const token = randomUUID();
+    for (const extra of [{ nameEn: "x".repeat(101) }, { contact: "1".repeat(31) }, { accessEn: "x".repeat(301) }]) {
+      assert.equal((await addKitchenAction(validForm(token, extra))).error, "One of the fields is too long");
+      assert.equal((await updateKitchenAction(kitchen.id, validForm(token, extra))).success, false);
+    }
+    assert.equal((await addKitchenAction(validForm(token, { timeEn: "   " }))).success, false);
+  });
+
+  it("keeps a legacy capacity label when the number is not changed", async () => {
+    signInAs(await createUser("ORG"));
+    const kitchen = await createKitchen("350-500 families");
+    await updateKitchenAction(kitchen.id, validForm(randomUUID(), { capacity: "500" }));
+    assert.equal((await prisma.kitchen.findUnique({ where: { id: kitchen.id } })).capacity, "350-500 families");
+  });
+
+  it("lists only the signed-in user's upcoming reservations", async () => {
+    const kitchen = await createKitchen(50);
+    const [me, other] = [await createUser(), await createUser()];
+    signInAs(me);
+    await reserveMealAction(null, kitchen.id, 2);
+    assert.deepEqual((await getMyReservationsAction()).reservations, [{ kitchenId: kitchen.id, quantity: 2, day: "tomorrow" }]);
+    signInAs(other);
+    assert.deepEqual((await getMyReservationsAction()).reservations, []);
+    signInAs(null);
+    assert.equal((await getMyReservationsAction()).success, false);
   });
 });

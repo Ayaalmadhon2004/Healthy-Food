@@ -5,7 +5,9 @@ import { prisma } from "@/lib/prisma";
 import { getSessionUser } from "@/lib/auth";
 import { routeLang, localePath, type LangParams } from "@/lib/i18n-routing";
 import { getReservationTargetDate } from "@/lib/dates";
-import { MAX_DAYS_AHEAD, MAX_NOTE_LENGTH } from "@/lib/appointments";
+import { MAX_DAYS_AHEAD, MAX_NOTE_LENGTH, availableWeekdays } from "@/lib/appointments";
+import { parseId } from "@/lib/data";
+import { getServerMessages } from "@/lib/i18n";
 import { localizedMetadata, NO_INDEX } from "@/lib/seo";
 import { asLocalized } from "@/lib/types";
 import BookingForm from "./BookingForm";
@@ -27,7 +29,10 @@ const COPY = {
     title: "طلب موعد",
     with: "مع",
     back: "العودة إلى الأطباء",
-    privacy: "سيرى الطبيب اسمك ورقم هاتفك (إن أضفته) وملاحظتك، ولا شيء غير ذلك.",
+    hours: "أيام الدوام:",
+    call: "اتصل:",
+    privacy: "سيرى الطبيب اسمك ورقم هاتفك وملاحظتك، ولا شيء غير ذلك.",
+    privacyNoPhone: "سيرى الطبيب اسمك وملاحظتك فقط. لا يوجد رقم هاتف في حسابك، فإن أردت أن يتصل بك فاكتب رقمك في الملاحظة.",
     labels: {
       date: "اليوم المناسب لك",
       note: "ملاحظة للطبيب (اختياري)",
@@ -43,7 +48,10 @@ const COPY = {
     title: "Request an appointment",
     with: "with",
     back: "Back to doctors",
-    privacy: "The doctor will see your name, your phone number (if you added one) and your note, nothing else.",
+    hours: "Available:",
+    call: "Call",
+    privacy: "The doctor will see your name, your phone number and your note, nothing else.",
+    privacyNoPhone: "The doctor will see only your name and your note. Your account has no phone number, so write yours in the note if you want a call.",
     labels: {
       date: "Day that suits you",
       note: "Note for the doctor (optional)",
@@ -64,15 +72,20 @@ export default async function BookPage({ params: routeParams, searchParams }: La
   const [lang, sessionUser, params] = await Promise.all([routeLang(routeParams), getSessionUser(), searchParams]);
   if (!sessionUser) redirect(localePath(lang, "/login"));
 
-  const doctorId = Number(params.doctor);
-  if (!Number.isInteger(doctorId)) notFound();
-  const doctor = await prisma.doctor.findUnique({ where: { id: doctorId }, select: { id: true, name: true, specialty: true } });
+  const doctorId = parseId(String(params.doctor ?? ""));
+  if (doctorId === null) notFound();
+  const doctor = await prisma.doctor.findUnique({
+    where: { id: doctorId },
+    select: { id: true, name: true, specialty: true, availability: true, userId: true, phone: true },
+  });
   if (!doctor) notFound();
 
   const t = COPY[lang];
   const earliest = getReservationTargetDate();
   const latest = new Date(earliest.getTime() + (MAX_DAYS_AHEAD - 1) * 86_400_000);
   const day = (d: Date) => d.toISOString().slice(0, 10);
+  const messages = await getServerMessages(lang);
+  const patient = await prisma.user.findUnique({ where: { id: sessionUser.id }, select: { phone: true } });
 
   return (
     <div className="max-w-xl mx-auto px-5 md:px-8 pt-10 md:pt-16 pb-20" dir={lang === "ar" ? "rtl" : "ltr"}>
@@ -81,14 +94,30 @@ export default async function BookPage({ params: routeParams, searchParams }: La
       <p className="mt-2 text-lg text-ink-soft">
         {t.with} {asLocalized(doctor.name)[lang]} · {asLocalized(doctor.specialty)[lang]}
       </p>
-      <p className="mt-4 mb-8 text-sm text-ink-mute">{t.privacy}</p>
-      <BookingForm
-        doctorId={doctor.id}
-        minDate={day(earliest)}
-        maxDate={day(latest)}
-        maxNote={MAX_NOTE_LENGTH}
-        labels={t.labels}
-      />
+      {doctor.userId ? (
+        <>
+          <p className="mt-4 text-ink-soft">{t.hours} {asLocalized(doctor.availability)[lang]}</p>
+          <p className="mt-2 mb-8 text-sm text-ink-mute">{patient?.phone ? t.privacy : t.privacyNoPhone}</p>
+          <BookingForm
+            doctorId={doctor.id}
+            minDate={day(earliest)}
+            maxDate={day(latest)}
+            maxNote={MAX_NOTE_LENGTH}
+            weekdays={availableWeekdays(doctor.availability)}
+            unavailableDay={messages.appointmentDayUnavailable}
+            labels={t.labels}
+          />
+        </>
+      ) : (
+        <div className="surface mt-6 p-6">
+          <p className="text-ink">{messages.doctorNotAccepting}</p>
+          {/\d/.test(doctor.phone) && (
+            <a href={`tel:${doctor.phone.replace(/[^+\d]/g, "")}`} className="btn btn-primary min-h-11 mt-4">
+              {t.call} <bdi dir="ltr">{doctor.phone}</bdi>
+            </a>
+          )}
+        </div>
+      )}
     </div>
   );
 }

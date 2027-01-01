@@ -16,7 +16,11 @@ sources:
   - code: lib/rag/infantFeeding.ts
   - code: lib/rag/types.ts
   - code: tests/rag-embed-missing.test.js
-verified_at: b4befc6
+  - code: tests/rag-known-gaps.test.js
+  - code: tests/rag-assistant-health.test.js
+  - code: tests/rag-everyday.test.js
+  - code: tests/rag-triage-replies.test.js
+verified_at: d2d86b7
 ---
 
 # Nutrition assistant: evaluation
@@ -156,6 +160,9 @@ answer sentences, takiya, follow-up and repair questions, cooking from the foods
 gas, bulging cans, a nursing mother's own food, intent words as false evidence and stray bullets under a bleach answer.
 `tests/rag-safety-gaps.test.js` pins dialect emergencies (and everyday look-alikes), spoiled food, sea or fuel water,
 medicine doses, a thin child, burns and bites, and follow-ups.
+`tests/rag-known-gaps.test.js`, `tests/rag-assistant-health.test.js`, `tests/rag-everyday.test.js` and
+`tests/rag-triage-replies.test.js` pin later misses: dialect emergencies, self-harm and low blood sugar replies, the
+fixed guidance replies, and everyday wordings that were declined.
 
 Alternatives tried for the free embedding replacement (same cases): the earlier full-text search alone (hit@3 23/25, but
 the colloquial Arabic diarrhoea and breastfeeding questions were declined), hashed n-grams alone (hit@3 25/25 but they

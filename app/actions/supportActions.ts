@@ -14,14 +14,15 @@ export async function createTicketAction(_prev: SupportActionState, formData: Fo
   const sessionUser = await getSessionUser();
   if (!sessionUser) return { ok: false, error: "unauthorized" };
 
-  const limited = await rateLimit(`support:${sessionUser.id}`, { limit: TICKET_LIMIT, windowMs: TICKET_WINDOW_MS });
-  if (!limited.ok) return { ok: false, error: "rate_limited" };
-
   const parsed = createTicketSchema.safeParse({
     subject: formData.get("subject"),
     message: formData.get("message"),
   });
   if (!parsed.success) return { ok: false, error: "invalid" };
+
+  // Counted only for a ticket that would be stored, so fixing a typo does not use up the allowance.
+  const limited = await rateLimit(`support:${sessionUser.id}`, { limit: TICKET_LIMIT, windowMs: TICKET_WINDOW_MS });
+  if (!limited.ok) return { ok: false, error: "rate_limited" };
 
   try {
     await prisma.supportTicket.create({

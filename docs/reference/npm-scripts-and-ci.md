@@ -2,7 +2,7 @@
 title: npm scripts and CI
 type: reference
 created: 2026-11-04
-updated: 2026-12-29
+updated: 2026-12-30
 sources:
   - code: package.json
   - code: .github/workflows/ci.yml
@@ -11,7 +11,7 @@ sources:
   - code: tests/helpers/db.js
   - code: tests/helpers/hooks.mjs
   - code: prisma/rag-setup.sql
-verified_at: 76a6dfe
+verified_at: d2d86b7
 ---
 
 # npm scripts and CI
@@ -28,7 +28,7 @@ verified_at: 76a6dfe
 | `benchmark` | Scores the free assistant on the evaluation questions over the local database and appends to [[assistant-benchmark]] (see [[assistant-evaluation]]) |
 | `ingest` | Rebuilds the assistant knowledge base (see [[nutrition-assistant]]). `npm run ingest -- --dry-run` only validates `data/knowledge/*.json` and prints the chunk counts; it writes nothing and needs no database |
 
-`npm test` runs every `tests/*.test.js` file (30 files). Without a database it reports 321 tests: 315 pass, 2 skipped, 4 `todo` (known defects), 0 fail (counts as of 2026-12-29; they grow as tests are added, so treat them as a snapshot, not a contract). `npm run ingest -- --dry-run` reports 29 curated documents, 58 chunks (29 Arabic, 29 English).
+`npm test` runs every `tests/*.test.js` file (42 files). Without a database it reports 392 tests: 384 pass, 4 skipped, 4 `todo` (known defects), 0 fail (counts as of 2026-12-30; they grow as tests are added, so treat them as a snapshot, not a contract). `npm run ingest -- --dry-run` reports 33 curated documents, 66 chunks (33 Arabic, 33 English).
 
 The Prisma seed command is configured in `package.json` as `node prisma/seed.js`.
 
@@ -40,7 +40,7 @@ The Prisma seed command is configured in `package.json` as `node prisma/seed.js`
 
 ## CI (`.github/workflows/ci.yml`)
 
-Runs on pull requests and pushes to `main`, on Node 22 with a `pgvector/pgvector:pg16` service. Steps in order: `npm ci`, lint, typecheck, create the `vector` extension, `prisma db push`, `npm test`, `prisma db seed`, `npm run build`. Database and Supabase variables are placeholders; see [[environment-variables]].
+Runs on pull requests and pushes to `main`, on Node 22 with a `pgvector/pgvector:pg16` service. Steps in order: `npm ci`, lint, typecheck, create the `vector` extension, `prisma db push`, `npm test`, `prisma db seed` (with `SEED_FORCE=1`, because the tests leave accounts behind), `npm run build`. The workflow token is read-only (`permissions: contents: read`). Database and Supabase variables are placeholders; see [[environment-variables]].
 
 > ⚠️ Action tests run against a real Postgres and are skipped when `DATABASE_URL` is unset (`skip: !hasDatabase` in `tests/*.test.js`). A local `npm test` without a database passes while skipping the reservation, booking, meal and report tests, which is why those protections ([[community-kitchens]], [[doctors-and-appointments]]) need a database to be exercised.
 

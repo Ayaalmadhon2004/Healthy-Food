@@ -303,21 +303,54 @@ export async function checkUserReservation(_userId: unknown, kitchenId: number |
 }
 
 export async function cancelMealAction(_userId: unknown, kitchenId: number | string) {
-  const sessionUser = await getSessionUser();
-  if (!sessionUser) return { success: false, error: (await getServerMessages()).unauthorized };
-  const userId = sessionUser.id;
-  const kId = Number(kitchenId);
-  if (!Number.isInteger(kId)) return { success: false, error: (await getServerMessages()).invalidData };
-  const tomorrow = getReservationTargetDate();
+  try {
+    const sessionUser = await getSessionUser();
+    if (!sessionUser) return { success: false, error: (await getServerMessages()).unauthorized };
+    const userId = sessionUser.id;
+    const kId = Number(kitchenId);
+    if (!Number.isInteger(kId)) return { success: false, error: (await getServerMessages()).invalidData };
+    const tomorrow = getReservationTargetDate();
 
-  const orders = await prisma.mealOrder.findMany({
-    where: { userId, kitchenId: kId, targetDate: tomorrow },
-    select: { quantity: true },
-  });
-  await prisma.mealOrder.deleteMany({
-    where: { userId, kitchenId: kId, targetDate: tomorrow }
-  });
-  const quantity = orders.reduce((sum, o) => sum + o.quantity, 0);
-  revalidateLocalized("/gaza-kitchen");
-  return { success: true, quantity };
+    const orders = await prisma.mealOrder.findMany({
+      where: { userId, kitchenId: kId, targetDate: tomorrow },
+      select: { quantity: true },
+    });
+    await prisma.mealOrder.deleteMany({
+      where: { userId, kitchenId: kId, targetDate: tomorrow }
+    });
+    const quantity = orders.reduce((sum, o) => sum + o.quantity, 0);
+    revalidateLocalized("/gaza-kitchen");
+    return { success: true, quantity };
+  } catch (error) {
+    console.error("mealActions error:", error);
+    return { success: false, error: (await getServerMessages()).somethingWrong };
+  }
+}
+
+// The signed-in user's reservations that are still to be collected: today's and tomorrow's (Gaza days).
+export async function getMyReservationsAction() {
+  try {
+    const sessionUser = await getSessionUser();
+    if (!sessionUser) return { success: false as const, reservations: [] };
+    const tomorrow = getReservationTargetDate();
+    const today = new Date(tomorrow.getTime() - 24 * 60 * 60 * 1000);
+
+    const orders = await prisma.mealOrder.findMany({
+      where: { userId: sessionUser.id, targetDate: { in: [today, tomorrow] } },
+      orderBy: [{ targetDate: "asc" }, { kitchenId: "asc" }],
+      select: { kitchenId: true, quantity: true, targetDate: true },
+    });
+
+    return {
+      success: true as const,
+      reservations: orders.map((o) => ({
+        kitchenId: o.kitchenId,
+        quantity: o.quantity,
+        day: o.targetDate.getTime() === tomorrow.getTime() ? ("tomorrow" as const) : ("today" as const),
+      })),
+    };
+  } catch (error) {
+    console.error("mealActions error:", error);
+    return { success: false as const, reservations: [] };
+  }
 }

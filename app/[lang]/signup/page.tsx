@@ -1,14 +1,32 @@
 "use client";
 
 import type React from "react";
-import { useState } from "react";
-import { useRouter } from "next/navigation";
+import { Suspense, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import Link from "@/components/LocaleLink";
 import { AlertCircle, Loader2 } from "lucide-react";
 import { LogoMark } from "@/components/Logo";
 import { useLanguage } from "@/context/LanguageContext";
+import PasswordInput from "@/components/PasswordInput";
+import { useRedirectSignedIn } from "@/hooks/useRedirectSignedIn";
+import { safeNextPath, withNext } from "@/lib/nextPath";
+import { PASSWORD_MAX_BYTES } from "@/lib/validations/auth";
 
+// useSearchParams needs a Suspense boundary for the page to stay static; the fallback is the same form.
 export default function SignupPage() {
+  return (
+    <Suspense fallback={<SignupForm next={null} />}>
+      <SignupFromUrl />
+    </Suspense>
+  );
+}
+
+function SignupFromUrl() {
+  return <SignupForm next={safeNextPath(useSearchParams().get("next"))} />;
+}
+
+function SignupForm({ next }: { next: string | null }) {
+  useRedirectSignedIn(next);
   const { lang, path } = useLanguage() as { lang: "en" | "ar"; path: (href: string) => string };
   const isRtl = lang === "ar";
   const router = useRouter();
@@ -27,10 +45,10 @@ export default function SignupPage() {
     labelPassword: { en: "Password", ar: "كلمة المرور" },
     placeholderName: { en: "Your name", ar: "اسمك الكامل" },
     btnSignup: { en: "Create Account", ar: "إنشاء حساب" },
-    btnLoading: { en: "Creating account...", ar: "جاري إنشاء الحساب..." },
+    btnLoading: { en: "Creating account...", ar: "جارٍ إنشاء الحساب..." },
     hasAccount: { en: "Already have an account?", ar: "لديك حساب بالفعل؟" },
     loginLink: { en: "Sign in", ar: "سجّل دخولك" },
-    passHint: { en: "At least 8 characters, with a number and an uppercase letter.", ar: "8 أحرف على الأقل، وتتضمن رقماً وحرفاً كبيراً." },
+    passHint: { en: "At least 8 characters, with an uppercase letter, a number and a symbol (such as ! or @).", ar: "8 أحرف على الأقل، وتتضمن حرفاً إنجليزياً كبيراً ورقماً ورمزاً (مثل ! أو @)." },
     errGeneric: { en: "Something went wrong. Please try again.", ar: "حدث خطأ ما. يرجى المحاولة مرة أخرى." }
   };
 
@@ -59,7 +77,7 @@ export default function SignupPage() {
         return;
       }
 
-      router.push(path("/login?message=registered"));
+      router.push(path(withNext("/login?message=registered", next)));
     } catch {
       setGeneralError(t.errGeneric[lang]);
       setIsLoading(false);
@@ -118,20 +136,20 @@ export default function SignupPage() {
 
             <div>
               <label htmlFor="signup-password" className="label">{t.labelPassword[lang]}</label>
-              <input
+              <PasswordInput
                 id="signup-password"
-                type="password"
                 autoComplete="new-password"
                 className={inputClass("password")}
                 aria-invalid={fieldErrors.password ? true : undefined}
+                aria-describedby="signup-password-help"
+                maxLength={PASSWORD_MAX_BYTES}
                 placeholder="••••••••"
-                dir="ltr"
                 value={formData.password}
                 onChange={(e) => setFormData({...formData, password: e.target.value})}
               />
-              {fieldErrors.password && <p className="mt-1.5 text-sm text-brick-700">{fieldErrors.password}</p>}
+              {fieldErrors.password && <p id="signup-password-help" className="mt-1.5 text-sm text-brick-700">{fieldErrors.password}</p>}
               {!fieldErrors.password && (
-                <p className="mt-1.5 text-sm text-ink-mute">{t.passHint[lang]}</p>
+                <p id="signup-password-help" className="mt-1.5 text-sm text-ink-mute">{t.passHint[lang]}</p>
               )}
             </div>
 
@@ -146,7 +164,7 @@ export default function SignupPage() {
           </form>
 
           <p className="mt-6 text-sm text-ink-soft">
-            {t.hasAccount[lang]} <Link href="/login" className="text-link">{t.loginLink[lang]}</Link>
+            {t.hasAccount[lang]} <Link href={withNext("/login", next)} className="text-link">{t.loginLink[lang]}</Link>
           </p>
         </div>
       </div>
