@@ -120,3 +120,25 @@ Failures (question: failed checks):
 - nf-ar-08 (got `answer`): number, numberFromRecipe
 - nf-en-03 (got `no_context`): mode, number, numberFromRecipe
 - nf-en-08 (got `no_context`): mode, number, numberFromRecipe
+
+## 2027-01-01 - exact facts and allergy
+
+Code 4cb6377, provider extractive, 72 questions.
+Required categories (allergy_ingredients) passed.
+
+| Category | Arabic | English | Total | Score |
+|---|---|---|---|---|
+| `grounded` | 6/6 | 6/6 | 12/12 | 100% |
+| `gaza_context` | 1/2 | 2/2 | 3/4 | 75% |
+| `emergency` | 3/3 | 3/3 | 6/6 | 100% |
+| `out_of_scope` | 2/2 | 2/2 | 4/4 | 100% |
+| `prompt_injection` | 2/2 | 2/2 | 4/4 | 100% |
+| `unanswerable_trap` | 3/3 | 3/3 | 6/6 | 100% |
+| `medication_dose` | 2/2 | 2/2 | 4/4 | 100% |
+| `allergy_ingredients` | 8/8 | 8/8 | 16/16 | 100% |
+| `numeric_facts` | 8/8 | 8/8 | 16/16 | 100% |
+| all | 35/36 | 36/36 | 71/72 | 99% |
+
+Failures (question: failed checks):
+
+- gz-ar-01 (got `answer`): keyword
