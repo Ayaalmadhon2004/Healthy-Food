@@ -31,6 +31,8 @@ export interface ChatDeps {
   getMessages?: (lang: Lang) => Promise<ServerMessages["chat"]>;
   /** Aborts the upstream model call when the visitor disconnects. */
   signal?: AbortSignal;
+  /** "user:<id>" or "ip:<address>", for the daily model budget. */
+  visitor?: string;
   /** Stage records for this request; nothing is logged without it. */
   log?: RequestLog;
 }
@@ -87,7 +89,7 @@ export function isSafetyQuestion({ question, history, lang }: ChatRequest): bool
 export async function* runChat(req: ChatRequest, deps: ChatDeps = {}): AsyncGenerator<ChatEvent> {
   const { question, history } = req;
   const lang = detectLang(question, req.lang);
-  const { retrieve = defaultRetrieve, generate = defaultGenerate, getMessages = defaultGetMessages, recipes = defaultRecipes, signal, log = noLog } = deps;
+  const { retrieve = defaultRetrieve, generate = defaultGenerate, getMessages = defaultGetMessages, recipes = defaultRecipes, signal, visitor, log = noLog } = deps;
   const m = await getMessages(lang);
 
   // 1. Safety first: fixed replies, no retrieval and no model call.
@@ -197,7 +199,7 @@ export async function* runChat(req: ChatRequest, deps: ChatDeps = {}): AsyncGene
   // Stays "aborted" when the visitor leaves before the answer is finished.
   let outcome: LogOutcome = "aborted";
   const report = (update: GenerationInfo): void => void Object.assign(info, update);
-  const events = generate({ system: prompt.system, messages: prompt.messages, notes: { refusal: m.refusal, truncated: m.truncated }, passages: prompt.passages, question: searchQuestion, lang, disclaimer: m.disclaimer, overviewIntro: overview ? m.overviewIntro : undefined, signal, report });
+  const events = generate({ system: prompt.system, messages: prompt.messages, notes: { refusal: m.refusal, truncated: m.truncated, unsafe: m.unsafeAnswer }, passages: prompt.passages, question: searchQuestion, lang, disclaimer: m.disclaimer, overviewIntro: overview ? m.overviewIntro : undefined, signal, visitor, log, report });
   const iterator = events[Symbol.asyncIterator]();
   try {
     let next = await iterator.next();

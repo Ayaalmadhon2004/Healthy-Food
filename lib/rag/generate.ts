@@ -3,6 +3,7 @@
 import Anthropic, { APIConnectionError, APIError, AuthenticationError, RateLimitError } from "@anthropic-ai/sdk";
 import type { MessageParam, MessageStreamEvent, StopReason, TextBlockParam } from "@anthropic-ai/sdk/resources/messages";
 import { CHAT_MAX_TOKENS, CHAT_MODEL } from "@/lib/rag/constants";
+import type { RequestLog } from "@/lib/rag/log";
 import type { Lang, RetrievedChunk } from "@/lib/rag/types";
 
 const REQUEST_TIMEOUT_MS = 60_000;
@@ -12,7 +13,7 @@ export interface GenerateInput {
   system: TextBlockParam[];
   messages: MessageParam[];
   /** Localized fixed notes appended when the model refuses or is cut off. */
-  notes: { refusal: string; truncated: string };
+  notes: { refusal: string; truncated: string; unsafe?: string };
   /** The numbered passages the prompt was built from; used by generators that do not call a model. */
   passages?: readonly RetrievedChunk[];
   /** The visitor's question, used by generators that pick sentences instead of calling a model. */
@@ -23,6 +24,10 @@ export interface GenerateInput {
   /** Set for a general request for tips: the answer is one point per passage under this introduction. */
   overviewIntro?: string;
   signal?: AbortSignal;
+  /** "user:<id>" or "ip:<address>", for the daily model budget. Never logged. */
+  visitor?: string;
+  /** This request's log, for the budget and output check records. */
+  log?: RequestLog;
   /** Tells the request log which provider ran, what it used and why it failed. Never receives request text. */
   report?: (info: GenerationInfo) => void;
 }

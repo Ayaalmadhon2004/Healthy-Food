@@ -112,8 +112,8 @@ async function answer(request: Request, context: RequestContext): Promise<Respon
 
   // Guests are allowed: the key is the signed-in user when there is one, otherwise the client address.
   const user = await getSessionUser();
-  const key = user ? `chat:user:${user.id}` : `chat:ip:${getClientIp(request)}`;
-  const limit = await rateLimit(key, CHAT_RATE_LIMIT);
+  const visitor = user ? `user:${user.id}` : `ip:${getClientIp(request)}`;
+  const limit = await rateLimit(`chat:${visitor}`, CHAT_RATE_LIMIT);
   const abort = new AbortController();
   // A shared address can use up the allowance; that must never hide an emergency reply.
   if (!limit.ok && !isSafetyQuestion(parsed.data)) {
@@ -124,5 +124,5 @@ async function answer(request: Request, context: RequestContext): Promise<Respon
 
   // Stop the upstream model call as soon as the visitor goes away.
   request.signal.addEventListener("abort", () => abort.abort(), { once: true });
-  return sseResponse(runChat(parsed.data, { signal: abort.signal, log: context.log }), abort, context);
+  return sseResponse(runChat(parsed.data, { signal: abort.signal, visitor, log: context.log }), abort, context);
 }

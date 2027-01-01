@@ -181,6 +181,7 @@
       "invalidRequest": "The question could not be read. Please write a shorter question and try again.",
       "refusal": "I cannot answer this. Please ask a doctor or a nutrition worker.",
       "truncated": "The answer was cut short. Ask me to continue or to be more specific.",
+      "unsafeAnswer": "I have left out the rest of this answer because it may not be safe. Do not stop or change a medicine, and do not take a dose, on the word of this assistant. I cannot confirm that any food is safe for an allergy. Ask a doctor, a pharmacist or the nearest medical point.",
       "disclaimer": "This is general information, not medical advice. For a health problem, ask a doctor.",
       "recipeCalories": "Calories",
       "recipeProtein": "Protein",

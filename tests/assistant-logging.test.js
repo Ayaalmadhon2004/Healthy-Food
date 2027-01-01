@@ -19,7 +19,7 @@ const { streamChat } = await import("../components/assistant/chatStream.ts");
 after(cleanup);
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
-const ALLOWED_KEYS = new Set(["log", "requestId", "stage", "ms", "outcome", "status", "mode", "chunks", "provider", "inputTokens", "outputTokens", "rating", "error"]);
+const ALLOWED_KEYS = new Set(["log", "requestId", "stage", "ms", "outcome", "status", "mode", "chunks", "provider", "inputTokens", "outputTokens", "rating", "scope", "used", "limit", "rule", "error"]);
 
 // Markers that stand for the private things a request carries. None may appear in any console output.
 const SECRET = {
