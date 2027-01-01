@@ -41,7 +41,7 @@ The README targets Vercel with Supabase PostgreSQL; the repo has no Vercel confi
 
 > ⚠️ With `CRON_SECRET` unset, the route is open in development and returns 401 in production. Set the secret before relying on it.
 
-After a deploy, run `/docs-sync` (see `docs/CLAUDE.md`).
+After a deploy, run `/docs-sync` (see the project conventions).
 
 > ⚠️ `.gitignore` ignores `.env*`, so `.env.example` needs its own `!.env.example` line. It was missed once: the file
 > existed only on one machine, the README told everyone to copy it, and a fresh clone had nothing to copy. Keep real

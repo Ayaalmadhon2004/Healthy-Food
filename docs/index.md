@@ -3,7 +3,7 @@
 Bilingual (Arabic/English) food and nutrition app for Gaza: community kitchens, recipes, a meal tracker, doctors, and a free retrieval-based nutrition assistant.
 
 This directory is a wiki maintained by an LLM: linked markdown pages, nothing outside the
-repository. The rules are in [`CLAUDE.md`](CLAUDE.md).
+repository.
 
 ## Start here
 
