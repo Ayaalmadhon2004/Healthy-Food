@@ -6,7 +6,6 @@ import { loadCuratedDocuments, KNOWLEDGE_DIR } from "@/lib/rag/sources";
 import { curatedToChunks } from "@/lib/rag/chunking";
 import type { ChunkInput } from "@/lib/rag/types";
 
-const BATCH = 16;
 let usedDatabase = false;
 
 function summarize(chunks: ChunkInput[]): string[] {
@@ -45,32 +44,19 @@ async function main(): Promise<void> {
   }
 
   usedDatabase = true;
-  const { recipeChunks, tipChunks, kitchenChunks } = await import("@/lib/rag/sources");
   const { retrieverMode } = await import("@/lib/rag/mode");
   const useEmbeddings = retrieverMode() === "pgvector";
-  const { embedPassages } = useEmbeddings ? await import("@/lib/rag/embed") : { embedPassages: async (texts: string[]) => texts.map(() => null) };
-  const { upsertChunks, deleteStaleChunks } = await import("@/lib/rag/store");
+  const embed = useEmbeddings ? (await import("@/lib/rag/embed")).embedPassages : undefined;
+  const { appSources, reconcileKnowledge } = await import("@/lib/rag/sync");
 
-  const chunks = [...(await recipeChunks()), ...(await tipChunks()), ...(await kitchenChunks()), ...curated];
-  console.log(`Built ${chunks.length} chunks:`);
-  for (const line of summarize(chunks)) console.log(line);
-
-  let stored = 0;
-  let withoutVector = 0;
-  for (let i = 0; i < chunks.length; i += BATCH) {
-    const batch = chunks.slice(i, i + BATCH);
-    const embeddings = await embedPassages(batch.map((c) => c.content));
-    withoutVector += embeddings.filter((e) => e === null).length;
-    stored += await upsertChunks(batch, embeddings);
-  }
-  console.log(`Upserted ${stored} chunks.`);
-
-  // Drop chunks of anything that no longer exists. Only kinds that produced chunks this run are pruned,
-  // so an empty source (for instance no curated documents yet) never erases what is stored.
-  const producedKinds = [...new Set(chunks.map((c) => c.kind))];
-  const removed = await deleteStaleChunks(producedKinds, chunks.map((c) => c.sourceKey));
-  if (removed) console.log(`Removed ${removed} stale chunk(s).`);
-  if (useEmbeddings && withoutVector) console.warn(`${withoutVector} chunk(s) have no embedding (embedder unavailable): full-text search only.`);
+  const report = await reconcileKnowledge({ sources: appSources(dir), embed, reembedAll: true });
+  console.log(`Built ${report.chunks.length} chunks:`);
+  for (const line of summarize(report.chunks)) console.log(line);
+  console.log(`Upserted ${report.stored} chunks.`);
+  if (report.removed) console.log(`Removed ${report.removed} stale chunk(s).`);
+  if (report.notEmbedded) console.warn(`${report.notEmbedded} chunk(s) have no embedding (embedder unavailable): full-text search only.`);
+  for (const { kind, error } of report.failed) console.error(`${kind} was not synced:`, error);
+  if (report.failed.length) process.exitCode = 1;
 }
 
 main()

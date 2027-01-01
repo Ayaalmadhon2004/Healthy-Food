@@ -70,3 +70,9 @@ Append-only. Newest entries at the bottom.
 
 - Added allergy and numeric-fact questions, `tests/eval/score.mjs` (shared with the live run), `npm run benchmark` and
   [[assistant-benchmark]]. No assistant behaviour changed.
+
+## [2027-01-01] grow | knowledge sync
+
+- Kitchen saves now update their chunks, and a nightly cron (`vercel.json`) reconciles all chunks with the database.
+- Updated [[knowledge-base]], [[nutrition-assistant]], [[environment-variables]] and [[local-setup-and-deploy]].
+- Not verified on Vercel: the schedule itself and the embedding model inside a function.

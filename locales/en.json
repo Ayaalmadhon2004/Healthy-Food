@@ -135,6 +135,7 @@
     "recipeNotFound": "Recipe not found",
     "favoritesUpdateFailed": "Failed to update favorites",
     "cronUnauthorized": "Unauthorized",
+    "cronSyncFailed": "The knowledge sync did not finish",
     "cronWakeFailed": "Failed to wake up DB",
     "emailRequired": "Email is required",
     "emailInvalidAddress": "Please enter a valid email address",

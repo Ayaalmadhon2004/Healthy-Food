@@ -40,6 +40,16 @@ const PROTECTED_PAGES = [
   `/${LOCALE}/support`,
 ];
 
+// What the optional local embedding model brings into a function.
+const LOCAL_MODEL_FILES = [
+  "./node_modules/onnxruntime-node/**/*",
+  "./node_modules/onnxruntime-web/**/*",
+  "./node_modules/onnxruntime-common/**/*",
+  "./node_modules/@huggingface/**/*",
+  "./node_modules/@img/**/*",
+  "./node_modules/sharp/**/*",
+];
+
 const nextConfig: NextConfig = {
   // The local embedding model ships native binaries (onnxruntime); keep it out of the webpack bundle.
   serverExternalPackages: ["@huggingface/transformers", "onnxruntime-node", "sharp"],
@@ -57,21 +67,14 @@ const nextConfig: NextConfig = {
     optimizePackageImports: ["lucide-react"],
   },
   outputFileTracingRoot: process.cwd(),
+  // The nightly knowledge sync reads the curated documents at run time, so they must ship with its function.
+  outputFileTracingIncludes: { "/api/cron/sync-knowledge": ["./data/knowledge/*.json"] },
   // Vercel caps a function at 250 MB and the local embedding model's runtime alone goes past it. Only
   // `RAG_RETRIEVER=pgvector` uses the model (without it, search falls back to full text), so leave it out otherwise.
   outputFileTracingExcludes:
     process.env.RAG_RETRIEVER === "pgvector"
       ? {}
-      : {
-          "/api/chat": [
-            "./node_modules/onnxruntime-node/**/*",
-            "./node_modules/onnxruntime-web/**/*",
-            "./node_modules/onnxruntime-common/**/*",
-            "./node_modules/@huggingface/**/*",
-            "./node_modules/@img/**/*",
-            "./node_modules/sharp/**/*",
-          ],
-        },
+      : { "/api/chat": LOCAL_MODEL_FILES, "/api/cron/sync-knowledge": LOCAL_MODEL_FILES },
   async headers() {
     return [
       { source: "/:path*", headers: securityHeaders },

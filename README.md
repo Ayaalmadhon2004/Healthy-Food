@@ -160,7 +160,7 @@ npm run ingest           # build the assistant's knowledge base from the databas
 npm run dev              # http://localhost:3000
 ```
 
-Without the last two setup steps everything except the assistant works; the assistant still greets you but answers real questions with "not available right now". If it does, see the troubleshooting table in [docs/assistant-setup.md](docs/assistant-setup.md): the server log line `chat: retrieval failed:` ends with a database error code that tells you which step is missing. Run `npm run ingest` again after you change recipes, tips, kitchens or the documents in `data/knowledge/`.
+Without the last two setup steps everything except the assistant works; the assistant still greets you but answers real questions with "not available right now". If it does, see the troubleshooting table in [docs/assistant-setup.md](docs/assistant-setup.md): the server log line `chat: retrieval failed:` ends with a database error code that tells you which step is missing. Kitchens saved in the app update the assistant by themselves; recipes, tips and the documents in `data/knowledge/` are picked up by a nightly job on Vercel, or run `npm run ingest`.
 
 <details>
 <summary><b>Environment variables</b></summary>
@@ -172,7 +172,7 @@ Without the last two setup steps everything except the assistant works; the assi
 | `DATABASE_URL`, `DIRECT_URL` | PostgreSQL connection strings (pooled for the app, direct for migrations) |
 | `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Supabase client |
 | `SUPABASE_SERVICE_ROLE_KEY` | Server only. Used by sign-up to create users |
-| `CRON_SECRET` | Required in production for `/api/cron/keep-alive` (`Authorization: Bearer <secret>`) |
+| `CRON_SECRET` | Required in production for `/api/cron/keep-alive` and the nightly `/api/cron/sync-knowledge` (`Authorization: Bearer <secret>`) |
 | `NEXT_PUBLIC_SITE_URL` | Public origin, used for canonical URLs, Open Graph, sitemap and robots |
 | `GEMINI_API_KEY`, `GEMINI_MODEL` | Optional. A free Google AI Studio key makes the assistant's wording smoother; without it answers are assembled from the sources |
 | `LLM_PROVIDER` | Optional. `extractive` (default), `gemini` or `anthropic`. `anthropic` is paid and is never chosen unless set |

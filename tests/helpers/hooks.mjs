@@ -8,6 +8,7 @@ const STUBS = {
   "next/cache": stub("next-cache.mjs"),
   "next/headers": stub("next-headers.mjs"),
   "next/navigation": stub("next-navigation.mjs"),
+  "next/server": stub("next-server.mjs"),
   "@/lib/supabase/server": stub("supabase-server.mjs"),
 };
 

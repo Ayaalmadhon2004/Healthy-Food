@@ -135,6 +135,7 @@
     "recipeNotFound": "الوصفة غير موجودة",
     "favoritesUpdateFailed": "تعذر تحديث المفضلة",
     "cronUnauthorized": "غير مصرح",
+    "cronSyncFailed": "لم تكتمل مزامنة قاعدة المعرفة",
     "cronWakeFailed": "تعذر إيقاظ قاعدة البيانات",
     "emailRequired": "البريد الإلكتروني مطلوب",
     "emailInvalidAddress": "يرجى إدخال بريد إلكتروني صالح",

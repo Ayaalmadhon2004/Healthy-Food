@@ -2,7 +2,7 @@
 title: Local setup and deploy
 type: operation
 created: 2026-11-04
-updated: 2026-12-29
+updated: 2027-01-01
 sources:
   - code: README.md
   - code: .env.example
@@ -11,6 +11,8 @@ sources:
   - code: prisma/rag-setup.sql
   - code: app/api/cron/keep-alive/route.ts
   - code: next.config.ts
+  - code: app/api/cron/sync-knowledge/route.ts
+  - code: vercel.json
 verified_at: 76a6dfe
 ---
 
@@ -33,11 +35,15 @@ Assistant-specific setup is in `docs/assistant-setup.md`; variable meanings are 
 
 ## Deploy
 
-The README targets Vercel with Supabase PostgreSQL; the repo has no Vercel config file (unverified how the platform is configured beyond the README). On Vercel the production URL is detected automatically for canonical links. Set `CRON_SECRET` and the Supabase variables in the platform. `RAG_RETRIEVER` is also read at build time (`next.config.ts`); see [[nutrition-assistant]] before setting it to `pgvector`.
+The README targets Vercel with Supabase PostgreSQL; `vercel.json` only schedules the nightly knowledge sync (unverified how the platform is configured beyond that and the README). On Vercel the production URL is detected automatically for canonical links. Set `CRON_SECRET` and the Supabase variables in the platform. `RAG_RETRIEVER` is also read at build time (`next.config.ts`); see [[nutrition-assistant]] before setting it to `pgvector`.
+
+## Nightly knowledge sync
+
+`vercel.json` calls `GET /api/cron/sync-knowledge` daily at 01:37 UTC. Set `CRON_SECRET` in the Vercel project and redeploy; Vercel runs crons on the production deployment only. The function may run up to 60 seconds. What it does is in [[knowledge-base]].
 
 ## Keep-alive route
 
-`GET /api/cron/keep-alive` runs one trivial query so a sleeping free-tier database wakes up. It requires `Authorization: Bearer <CRON_SECRET>` (what Vercel Cron sends). No cron schedule is defined in the repo, so something external must call it (unverified).
+`GET /api/cron/keep-alive` runs one trivial query so a sleeping free-tier database wakes up. It requires `Authorization: Bearer <CRON_SECRET>` (what Vercel Cron sends). No schedule for it is defined in the repo, so something external must call it (unverified).
 
 > ⚠️ With `CRON_SECRET` unset, the route is open in development and returns 401 in production. Set the secret before relying on it.
 

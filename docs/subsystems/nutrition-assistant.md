@@ -34,6 +34,7 @@ sources:
   - code: lib/rag/store.ts
   - code: app/api/chat/route.ts
   - code: scripts/ingest-knowledge.ts
+  - code: lib/rag/sync.ts
   - code: data/knowledge
   - code: prisma/rag-setup.sql
   - code: .github/workflows/ci.yml
@@ -91,6 +92,8 @@ user or IP, then `runChat` (`lib/rag/chat.ts`) does, in order:
 - `npm run ingest` (`scripts/ingest-knowledge.ts`) rebuilds chunks from the database plus
   `data/knowledge/*.json`. See `docs/knowledge-base.md` for how documents are added and how the current
   batch was gathered.
+- Kitchen changes made in the app update their chunks after the save; a nightly cron reconciles everything else
+  (`lib/rag/sync.ts`). See "Keeping chunks up to date" in [[knowledge-base]].
 - Default retrieval needs no embeddings. In `pgvector` mode embeddings are local (`lib/rag/embed.ts`, multilingual-e5-small);
   if the model cannot load, search degrades to full-text only. `npm run ingest` skips embedding in the default mode.
 
