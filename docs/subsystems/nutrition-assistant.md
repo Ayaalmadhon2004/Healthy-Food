@@ -95,6 +95,11 @@ user or IP, then `runChat` (`lib/rag/chat.ts`) does, in order:
    generator (`lib/rag/extractive.ts`) picks sentences by the typed words plus their synonyms, ignores filler words, and
    does not open with a sentence that continues another ("After ...", "بعد ...").
 
+## Logs and feedback
+
+Each request has an ID (`X-Request-Id`) and writes one record per stage; completed replies take a thumbs up or down.
+No request text is ever logged. See [[assistant-logs]].
+
 ## Knowledge base
 
 - Table `knowledge_chunks` (`KnowledgeChunk` in `prisma/schema.prisma`), pgvector column set up by
@@ -271,7 +276,7 @@ user or IP, then `runChat` (`lib/rag/chat.ts`) does, in order:
 > `components/assistant/sseParser.ts`, or the chat client silently drops the reply. The mode union is declared twice
 > (`lib/rag/types.ts`, `components/assistant/types.ts`); `components/assistant/MessageBubble.tsx` decides how it looks.
 
-> ⚠️ The retrieval-failure log (`describeFailure` in `lib/rag/chat.ts`) prints only error names, kinds and short
+> ⚠️ The retrieval-failure log (`describeFailure` in `lib/describeFailure.ts`) prints only error names, kinds and short
 > codes, never messages or the question. With the `pg` driver adapter the Postgres code is not in `meta.code` but in
 > `meta.driverAdapterError.cause.originalCode`, and an unreachable server has only `cause.kind`. See [[assistant-setup]].
 

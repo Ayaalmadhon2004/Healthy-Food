@@ -23,6 +23,16 @@ export interface GenerateInput {
   /** Set for a general request for tips: the answer is one point per passage under this introduction. */
   overviewIntro?: string;
   signal?: AbortSignal;
+  /** Tells the request log which provider ran, what it used and why it failed. Never receives request text. */
+  report?: (info: GenerationInfo) => void;
+}
+
+export interface GenerationInfo {
+  provider?: "extractive" | "gemini" | "anthropic";
+  inputTokens?: number;
+  outputTokens?: number;
+  /** An error name or HTTP status, never a message. */
+  error?: string;
 }
 
 export type GenerateEvent = { type: "delta"; text: string } | { type: "error"; code: "unavailable" };
@@ -42,7 +52,10 @@ export interface AnthropicLike {
       },
       options?: { signal?: AbortSignal; timeout?: number; maxRetries?: number },
     ): AsyncIterable<MessageStreamEvent> & {
-      finalMessage(): Promise<{ stop_reason: StopReason | null }>;
+      finalMessage(): Promise<{
+        stop_reason: StopReason | null;
+        usage?: { input_tokens: number; output_tokens: number; cache_read_input_tokens?: number | null; cache_creation_input_tokens?: number | null };
+      }>;
       abort?(): void;
     };
   };
@@ -83,6 +96,7 @@ export function createGenerator(getAnthropic: () => AnthropicLike | null = getCl
     const client = getAnthropic();
     if (!client) {
       console.error("chat: ANTHROPIC_API_KEY is not set");
+      input.report?.({ error: "no API key" });
       yield { type: "error", code: "unavailable" };
       return;
     }
@@ -101,7 +115,13 @@ export function createGenerator(getAnthropic: () => AnthropicLike | null = getCl
           yield { type: "delta", text: event.delta.text };
         }
       }
-      const { stop_reason } = await stream.finalMessage();
+      const { stop_reason, usage } = await stream.finalMessage();
+      if (usage) {
+        input.report?.({
+          inputTokens: usage.input_tokens + (usage.cache_read_input_tokens ?? 0) + (usage.cache_creation_input_tokens ?? 0),
+          outputTokens: usage.output_tokens,
+        });
+      }
       if (stop_reason === "refusal") {
         yield { type: "delta", text: (emitted ? "\n\n" : "") + input.notes.refusal };
       } else if (stop_reason === "max_tokens" || stop_reason === "model_context_window_exceeded") {
@@ -112,6 +132,7 @@ export function createGenerator(getAnthropic: () => AnthropicLike | null = getCl
     } catch (error) {
       // The visitor left: nothing to report to anyone.
       if (input.signal?.aborted) return;
+      input.report?.({ error: describeError(error) });
       yield { type: "error", code: classify(error) };
     } finally {
       // Consumer stopped early (client disconnect): cancel the upstream request so it stops billing.

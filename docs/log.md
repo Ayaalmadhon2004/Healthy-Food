@@ -83,3 +83,9 @@ Append-only. Newest entries at the bottom.
   amounts and crash diets are declined; a face or mouth swelling or hard breathing "after eating" is an emergency.
 - Updated [[nutrition-assistant]], [[assistant-evaluation]] and [[assistant-benchmark]]. The first two pages were not
   re-checked in full, so their `verified_at` is unchanged.
+
+## [2027-01-01] grow | request logs and feedback
+
+- Chat requests have an ID and log each stage with its duration (`lib/rag/log.ts`); replies take a thumbs up or down
+  that is only logged. Rate limiter and session errors are now logged by name and code, not by message.
+- Added [[assistant-logs]]; updated [[nutrition-assistant]]. Not verified on Vercel.

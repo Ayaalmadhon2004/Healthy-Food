@@ -1,3 +1,4 @@
+import { describeFailure } from "@/lib/describeFailure";
 import { prisma } from "@/lib/prisma";
 import { decide, getClientIp } from "@/lib/rateLimitCore";
 import type { RateLimitOptions, RateLimitResult } from "@/lib/rateLimitCore";
@@ -44,7 +45,8 @@ export async function rateLimit(key: string, opts: RateLimitOptions): Promise<Ra
     // Express the DB result as a WindowState relative to "now = 0".
     return decide({ windowStart: Number(row.remaining_ms) - windowMs, count: Number(row.count) }, 0, { limit, windowMs });
   } catch (error) {
-    console.error("Rate limiter unavailable, failing open:", error instanceof Error ? error.message : error);
+    // Names and codes only: a database message can quote the key, which holds an address or a user id.
+    console.error("Rate limiter unavailable, failing open:", describeFailure(error));
     return { ok: true, retryAfter: 0 };
   }
 }
@@ -56,6 +58,6 @@ async function cleanupExpired(windowMs: number): Promise<void> {
       DELETE FROM "rate_limits"
       WHERE "windowStart" < (now() AT TIME ZONE 'UTC') - (${retention}::double precision * interval '1 millisecond')`;
   } catch (error) {
-    console.error("Rate limit cleanup failed:", error instanceof Error ? error.message : error);
+    console.error("Rate limit cleanup failed:", describeFailure(error));
   }
 }

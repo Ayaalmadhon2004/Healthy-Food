@@ -32,3 +32,7 @@ export const RETRIEVE_TIMEOUT_MS = 12_000;
 
 /** Per signed-in user or IP: this many questions per window. */
 export const CHAT_RATE_LIMIT = { limit: 15, windowMs: 10 * 60 * 1000 } as const;
+
+/** Thumbs up/down: higher than the question limit, so a changed mind on every answer still fits. */
+export const FEEDBACK_RATE_LIMIT = { limit: 40, windowMs: 10 * 60 * 1000 } as const;
+export const MAX_FEEDBACK_BODY_CHARS = 300;

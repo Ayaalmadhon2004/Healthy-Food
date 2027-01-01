@@ -122,7 +122,7 @@ export default function AssistantChat({ lang, t }: Props) {
       };
 
       try {
-        await streamChat(request, controller.signal, onEvent);
+        await streamChat(request, controller.signal, onEvent, (requestId) => patch(assistantId, (m) => ({ ...m, requestId })));
         patch(assistantId, (m) => (m.status === "streaming" ? { ...m, status: "done" } : m));
       } catch {
         patch(assistantId, (m) =>

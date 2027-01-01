@@ -8,7 +8,12 @@ type ErrorEvent = Extract<ChatEvent, { type: "error" }>;
  * Reads POST /api/chat and calls `onEvent` for every event as soon as it arrives. Throws on network failure or when
  * the caller aborts. A stream that goes quiet for STREAM_IDLE_TIMEOUT_MS is aborted and reported as "unavailable".
  */
-export async function streamChat(request: ChatRequest, signal: AbortSignal, onEvent: (event: ChatEvent) => void): Promise<void> {
+export async function streamChat(
+  request: ChatRequest,
+  signal: AbortSignal,
+  onEvent: (event: ChatEvent) => void,
+  onRequestId?: (requestId: string) => void,
+): Promise<void> {
   const inner = new AbortController();
   const forwardAbort = (): void => inner.abort();
   if (signal.aborted) inner.abort();
@@ -27,7 +32,7 @@ export async function streamChat(request: ChatRequest, signal: AbortSignal, onEv
   };
 
   try {
-    await readStream(request, inner.signal, emit, idle.reset);
+    await readStream(request, inner.signal, emit, idle.reset, onRequestId);
   } catch (error) {
     if (!stalled || signal.aborted) throw error;
     // The user did not stop it; it just went quiet.
@@ -39,7 +44,13 @@ export async function streamChat(request: ChatRequest, signal: AbortSignal, onEv
   if (!sawTerminal && !signal.aborted) emit({ type: "error", code: "unavailable" });
 }
 
-async function readStream(request: ChatRequest, signal: AbortSignal, emit: (event: ChatEvent) => void, onActivity: () => void): Promise<void> {
+async function readStream(
+  request: ChatRequest,
+  signal: AbortSignal,
+  emit: (event: ChatEvent) => void,
+  onActivity: () => void,
+  onRequestId?: (requestId: string) => void,
+): Promise<void> {
   const response = await fetch("/api/chat", {
     method: "POST",
     headers: { "Content-Type": "application/json", Accept: "text/event-stream" },
@@ -47,6 +58,8 @@ async function readStream(request: ChatRequest, signal: AbortSignal, emit: (even
     signal,
   });
   onActivity();
+  const requestId = response.headers.get("X-Request-Id");
+  if (requestId) onRequestId?.(requestId);
 
   if (!response.body) {
     emit(errorFromStatus(response.status, response.headers.get("Retry-After")));

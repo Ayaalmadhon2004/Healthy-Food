@@ -1,12 +1,15 @@
 // Orchestrator: triage -> retrieve -> (decline | generate). Emits the ChatEvent protocol documented in ./types.
+import { describeFailure } from "@/lib/describeFailure";
 import { getServerMessages } from "@/lib/i18n";
 import type { ServerMessages } from "@/lib/i18n";
 import { buildSearchQuestion, previousUserQuestion } from "@/lib/rag/context";
 import { MIN_RELEVANCE, RETRIEVE_TIMEOUT_MS, RETRIEVE_TOP_K } from "@/lib/rag/constants";
 import { detectLang } from "@/lib/rag/language";
+import { noLog, since } from "@/lib/rag/log";
+import type { LogOutcome, RequestLog } from "@/lib/rag/log";
 import { OVERVIEW_MAX_POINTS, OVERVIEW_TOPICS, isOverviewRequest } from "@/lib/rag/overview";
 import { generate as defaultGenerate } from "@/lib/rag/providers";
-import type { AnswerGenerator } from "@/lib/rag/generate";
+import type { AnswerGenerator, GenerationInfo } from "@/lib/rag/generate";
 import { buildPrompt, uniqueChunks } from "@/lib/rag/prompt";
 import { answerRecipeQuestion, readRecipeQuestion } from "@/lib/rag/recipeQuestions";
 import type { RecipeFactsRow } from "@/lib/rag/recipeQuestions";
@@ -15,6 +18,8 @@ import type { ChatEvent, ChatRequest, Citation, Lang, RetrieveOptions, Retrieved
 
 /** How many earlier user turns triage may read for a baby's age. */
 const RECENT_USER_TURNS = 3;
+
+export { describeFailure };
 
 export type Retriever = (question: string, options: RetrieveOptions) => Promise<RetrievedChunk[]>;
 
@@ -26,40 +31,13 @@ export interface ChatDeps {
   getMessages?: (lang: Lang) => Promise<ServerMessages["chat"]>;
   /** Aborts the upstream model call when the visitor disconnects. */
   signal?: AbortSignal;
+  /** Stage records for this request; nothing is logged without it. */
+  log?: RequestLog;
 }
 
 const defaultRetrieve: Retriever = async (question, options) => (await import("@/lib/rag/retrieve")).retrieve(question, options);
 const defaultRecipes = async (): Promise<RecipeFactsRow[]> => (await import("@/lib/prisma")).prisma.foodRecipe.findMany({ orderBy: { id: "asc" } });
 const defaultGetMessages = async (lang: Lang): Promise<ServerMessages["chat"]> => (await getServerMessages(lang)).chat;
-
-// A database error code (Prisma "P2010", Postgres "42P01"): letters and digits only, so no request text can leak in.
-// https://regex101.com/?regex=%5E%5BA-Z0-9%5D%7B3%2C6%7D%24
-const ERROR_CODE = /^[A-Z0-9]{3,6}$/;
-// A driver adapter error kind ("TableDoesNotExist", "DatabaseNotReachable"): letters only.
-// https://regex101.com/?regex=%5E%5BA-Za-z%5D%7B1%2C40%7D%24
-const ERROR_KIND = /^[A-Za-z]{1,40}$/;
-
-/** The parts of a Prisma error that are read here. With a driver adapter the database's code is under driverAdapterError. */
-interface DatabaseErrorFields {
-  code?: unknown;
-  meta?: { code?: unknown; driverAdapterError?: { cause?: { originalCode?: unknown; kind?: unknown } } };
-}
-
-/** What went wrong, safe for the server log: error names, kinds and database codes, never messages or the question. */
-export function describeFailure(error: unknown): string {
-  const parts: string[] = [];
-  let current: unknown = error;
-  for (let depth = 0; depth < 3 && current instanceof Error; depth++) {
-    const { code, meta } = current as DatabaseErrorFields;
-    const adapter = meta?.driverAdapterError?.cause;
-    const codes = [code, meta?.code, adapter?.originalCode].filter((c): c is string => typeof c === "string" && ERROR_CODE.test(c));
-    // The kind tells apart failures that have no database code, such as an unreachable server.
-    const kind = typeof adapter?.kind === "string" && ERROR_KIND.test(adapter.kind) ? [adapter.kind] : [];
-    parts.push([current.name, ...codes, ...kind].join(" "));
-    current = current.cause;
-  }
-  return parts.length ? parts.join(" <- ") : typeof error;
-}
 
 /** Rejects if `work` takes longer than `ms`, so a stuck database or model download cannot hang the stream. */
 async function withTimeout<T>(work: Promise<T>, ms: number): Promise<T> {
@@ -109,12 +87,14 @@ export function isSafetyQuestion({ question, history, lang }: ChatRequest): bool
 export async function* runChat(req: ChatRequest, deps: ChatDeps = {}): AsyncGenerator<ChatEvent> {
   const { question, history } = req;
   const lang = detectLang(question, req.lang);
-  const { retrieve = defaultRetrieve, generate = defaultGenerate, getMessages = defaultGetMessages, recipes = defaultRecipes, signal } = deps;
+  const { retrieve = defaultRetrieve, generate = defaultGenerate, getMessages = defaultGetMessages, recipes = defaultRecipes, signal, log = noLog } = deps;
   const m = await getMessages(lang);
 
   // 1. Safety first: fixed replies, no retrieval and no model call.
+  const triageStart = performance.now();
   const recentUserTurns = history.filter((turn) => turn.role === "user").slice(-RECENT_USER_TURNS).map((turn) => turn.content);
   const verdict = triage(question, lang, recentUserTurns);
+  log({ stage: "triage", ms: since(triageStart) });
   if (verdict === "emergency") {
     yield* fixedReply("emergency", emergencyKind(question) === "self_harm" ? m.selfHarm : `${m.emergency}\n\n${m.emergencyDoctors}`);
     return;
@@ -154,15 +134,17 @@ export async function* runChat(req: ChatRequest, deps: ChatDeps = {}): AsyncGene
   // 1c. Calories, nutrition and allergies of a recipe are read from its database row: exact, and no model call.
   if (readRecipeQuestion(question)) {
     let rows: RecipeFactsRow[];
+    const lookupStart = performance.now();
     try {
       rows = await withTimeout(recipes(), RETRIEVE_TIMEOUT_MS);
     } catch (error) {
-      console.error("chat: reading recipes failed:", describeFailure(error));
+      log({ stage: "recipe_lookup", ms: since(lookupStart), outcome: "error", error: describeFailure(error) });
       yield { type: "meta", mode: "answer", citations: [] };
       yield { type: "error", code: "unavailable" };
       return;
     }
     const answer = answerRecipeQuestion({ question, previous: previousUserQuestion(history), lang, rows, messages: m });
+    log({ stage: "recipe_lookup", ms: since(lookupStart), outcome: "ok" });
     if (answer) {
       // The citation names the recipe itself; its id is the FoodRecipe id.
       const citations: Citation[] = answer.recipes.map(({ id, title }) => ({ id, kind: "RECIPE", title, sourceName: null, sourceUrl: null, sourceDate: null }));
@@ -174,6 +156,7 @@ export async function* runChat(req: ChatRequest, deps: ChatDeps = {}): AsyncGene
   }
 
   // 2. Retrieve. Any failure of the knowledge store reads as "unavailable"; the cause is logged without the question.
+  const retrievalStart = performance.now();
   // A general request for tips names no topic, so it is answered with the best passage of each core topic instead.
   const overview = isOverviewRequest(question);
   // A follow-up ("وكم مرة في اليوم؟") is searched together with the previous user question; everything else keeps the question.
@@ -191,11 +174,13 @@ export async function* runChat(req: ChatRequest, deps: ChatDeps = {}): AsyncGene
       chunks = uniqueChunks(found.filter((c) => c.score >= MIN_RELEVANCE)).slice(0, RETRIEVE_TOP_K);
     }
   } catch (error) {
-    console.error("chat: retrieval failed:", describeFailure(error));
+    log({ stage: "retrieval", ms: since(retrievalStart), outcome: "error", error: describeFailure(error) });
     yield { type: "meta", mode: "answer", citations: [] };
     yield { type: "error", code: "unavailable" };
     return;
   }
+
+  log({ stage: "retrieval", ms: since(retrievalStart), outcome: "ok", chunks: chunks.length });
 
   // 3. Nothing relevant: decline plainly instead of letting the model guess.
   if (chunks.length === 0) {
@@ -207,7 +192,12 @@ export async function* runChat(req: ChatRequest, deps: ChatDeps = {}): AsyncGene
   const prompt = buildPrompt({ question, lang, chunks, history });
   yield { type: "meta", mode: "answer", citations: prompt.passages.map(toCitation) };
 
-  const events = generate({ system: prompt.system, messages: prompt.messages, notes: { refusal: m.refusal, truncated: m.truncated }, passages: prompt.passages, question: searchQuestion, lang, disclaimer: m.disclaimer, overviewIntro: overview ? m.overviewIntro : undefined, signal });
+  const generationStart = performance.now();
+  const info: GenerationInfo = {};
+  // Stays "aborted" when the visitor leaves before the answer is finished.
+  let outcome: LogOutcome = "aborted";
+  const report = (update: GenerationInfo): void => void Object.assign(info, update);
+  const events = generate({ system: prompt.system, messages: prompt.messages, notes: { refusal: m.refusal, truncated: m.truncated }, passages: prompt.passages, question: searchQuestion, lang, disclaimer: m.disclaimer, overviewIntro: overview ? m.overviewIntro : undefined, signal, report });
   const iterator = events[Symbol.asyncIterator]();
   try {
     let next = await iterator.next();
@@ -215,14 +205,22 @@ export async function* runChat(req: ChatRequest, deps: ChatDeps = {}): AsyncGene
       if (signal?.aborted) return;
       const event = next.value;
       if (event.type === "error") {
+        outcome = "error";
         yield { type: "error", code: event.code };
         return;
       }
       yield { type: "delta", text: event.text };
       next = await iterator.next();
     }
+    if (!signal?.aborted) outcome = "ok";
     yield { type: "done" };
+  } catch (error) {
+    outcome = "error";
+    info.error = describeFailure(error);
+    throw error;
   } finally {
     await iterator.return?.();
+    const { provider, inputTokens, outputTokens, error } = info;
+    log({ stage: "generation", ms: since(generationStart), outcome, provider, inputTokens, outputTokens, error });
   }
 }

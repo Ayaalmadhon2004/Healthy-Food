@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { AlertTriangle, Info, RotateCcw } from "lucide-react";
 import AnswerBody from "./AnswerBody";
+import FeedbackButtons from "./FeedbackButtons";
 import SourceList from "./SourceList";
 import type { AssistantDict, ChatMessage } from "./types";
 import type { Lang } from "@/lib/types";
@@ -118,6 +119,9 @@ export default function MessageBubble({ message, t, lang, canRetry, onRetry }: P
         {message.status === "stopped" && <p className="mt-2 text-sm text-ink-mute">{t.stopped}</p>}
         {message.status === "error" && <ErrorNotice message={message} t={t} lang={lang} onRetry={canRetry ? onRetry : () => undefined} />}
         {message.status !== "error" && <SourceList citations={message.citations} anchor={anchor} t={t} />}
+        {message.status === "done" && message.requestId && mode !== "greeting" && (
+          <FeedbackButtons requestId={message.requestId} mode={mode} t={t} />
+        )}
       </article>
     </div>
   );

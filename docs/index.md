@@ -47,6 +47,7 @@ repository.
 ## operations
 
 - [[local-setup-and-deploy]] -- install, db push, seed, run, deploy, cron routes
+- [[assistant-logs]] -- request log records, reading them on Vercel, thumbs up/down
 - [[assistant-setup]] -- free setup, env vars, first run
 - [[knowledge-base]] -- adding documents, source policy, how the current batch was gathered
 - [[assistant-evaluation]] -- evaluation set, targets, offline and live runs

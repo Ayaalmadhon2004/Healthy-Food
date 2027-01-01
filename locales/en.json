@@ -93,6 +93,13 @@
       "blood_in_stool": "Blood in stool: see a doctor",
       "infant_feeding": "Feeding a baby under 6 months"
     },
+    "feedback": {
+      "question": "Was this answer helpful?",
+      "up": "Yes, helpful",
+      "down": "No, not helpful",
+      "thanks": "Thank you for your feedback.",
+      "failed": "Your feedback was not sent. Please try again."
+    },
     "retry": "Try again",
     "errors": {
       "rate_limited": "You have asked many questions in a short time. Please wait {time} before asking again.",

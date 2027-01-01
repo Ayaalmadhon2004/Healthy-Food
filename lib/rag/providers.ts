@@ -31,6 +31,7 @@ const gemini = createGeminiGenerator();
 /** The generator used in production; chosen per call so tests and env changes take effect immediately. */
 export const generate: AnswerGenerator = (input) => {
   const provider = chooseProvider();
+  input.report?.({ provider });
   if (provider === "anthropic") return generateWithClaude(input);
   if (provider === "gemini") return gemini(input);
   return generateExtractive(input);
