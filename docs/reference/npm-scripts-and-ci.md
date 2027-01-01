@@ -25,6 +25,7 @@ verified_at: 76a6dfe
 | `lint` | `eslint .` |
 | `typecheck` | `tsc --noEmit` for the app and for `tsconfig.sw.json` (service worker) |
 | `test` | Node test runner over `tests/*.test.js`, with TypeScript and `@/` aliases resolved by `tests/helpers/register.mjs` |
+| `benchmark` | Scores the free assistant on the evaluation questions over the local database and appends to [[assistant-benchmark]] (see [[assistant-evaluation]]) |
 | `ingest` | Rebuilds the assistant knowledge base (see [[nutrition-assistant]]). `npm run ingest -- --dry-run` only validates `data/knowledge/*.json` and prints the chunk counts; it writes nothing and needs no database |
 
 `npm test` runs every `tests/*.test.js` file (30 files). Without a database it reports 321 tests: 315 pass, 2 skipped, 4 `todo` (known defects), 0 fail (counts as of 2026-12-29; they grow as tests are added, so treat them as a snapshot, not a contract). `npm run ingest -- --dry-run` reports 29 curated documents, 58 chunks (29 Arabic, 29 English).

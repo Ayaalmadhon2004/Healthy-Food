@@ -11,6 +11,7 @@
     "lint": "eslint .",
     "test": "node --import ./tests/helpers/register.mjs --test \"tests/*.test.js\"",
     "ingest": "node --env-file-if-exists=.env --import ./tests/helpers/register.mjs scripts/ingest-knowledge.ts",
+    "benchmark": "node --env-file-if-exists=.env --import ./tests/helpers/register.mjs --import ./tests/eval/ts-resolve.mjs tests/eval/run-benchmark.mjs",
     "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.sw.json"
   },
   "prisma": {

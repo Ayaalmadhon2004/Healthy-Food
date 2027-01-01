@@ -9,6 +9,9 @@ const source = readFileSync(new URL("../../prisma/seed.js", import.meta.url), "u
 const data = source.slice(source.indexOf("const L ="), source.indexOf("async function syncRecipes"));
 const { healthTips, foodRecipes, kitchens } = new Function(`${data}\nreturn { healthTips, foodRecipes, kitchens };`)();
 
+/** The seeded recipe rows, for tests that compare an answer with the stored values. */
+export const seedRecipes = foodRecipes;
+
 export const seedChunks = () => [
   ...foodRecipes.flatMap((row, i) => recipeToChunks({ ...row, id: i + 1 })),
   ...healthTips.flatMap((row, i) => tipToChunks({ ...row, id: i + 1 })),
