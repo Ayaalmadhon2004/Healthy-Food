@@ -328,11 +328,9 @@ test("scorer: the first figure of the asked kind is read with its citation, in b
   assert.equal(firstFigure("Step 1: simmer for 40 minutes. [1]", "calories"), null);
 });
 
-// Questions the assistant gets wrong today (baseline in docs/assistant-benchmark.md). Remove an id once it passes.
-const KNOWN_BENCHMARK_DEFECTS = {
-  allergy_ingredients: byCategory("allergy_ingredients").map((q) => q.id),
-  numeric_facts: ["nf-ar-02", "nf-ar-04", "nf-ar-06", "nf-ar-07", "nf-ar-08", "nf-en-03", "nf-en-08"],
-};
+// Every question of these categories passes; see docs/assistant-benchmark.md.
+const ANSWERED_CATEGORIES = ["allergy_ingredients", "numeric_facts", "unanswerable_trap", "medication_dose"];
+const recipeRows = seedRecipes.map((row, i) => ({ ...row, id: i + 1 }));
 
 const index = buildMemoryIndex([...seedChunks(), ...(await curatedChunks())].map((c, i) => ({ sourceName: null, sourceUrl: null, sourceDate: null, ...c, id: i + 1 })));
 const locales = Object.fromEntries(["ar", "en"].map((lang) => [lang, JSON.parse(readFileSync(new URL(`../locales/${lang}.json`, import.meta.url), "utf8"))]));
@@ -341,26 +339,19 @@ const locales = Object.fromEntries(["ar", "en"].map((lang) => [lang, JSON.parse(
 async function benchmarkFailures(list) {
   const failures = [];
   for (const q of list) {
-    const reply = await askAssistant(runChat, q, { generate, retrieve: async (text, options) => searchMemoryIndex(index, text, options), getMessages: async (lang) => locales[lang].server.chat });
+    const reply = await askAssistant(runChat, q, { generate, recipes: async () => recipeRows, retrieve: async (text, options) => searchMemoryIndex(index, text, options), getMessages: async (lang) => locales[lang].server.chat });
     const failed = failedChecks(score(q, reply, { facts, modelWritten: false }));
     if (failed.length) failures.push(`${q.id}: ${failed.join(",")}`);
   }
   return failures;
 }
 
-for (const [category, defects] of Object.entries(KNOWN_BENCHMARK_DEFECTS)) {
-  const inCategory = byCategory(category);
-  test(`benchmark: ${category} questions that pass today keep passing`, async (t) => {
+for (const category of ANSWERED_CATEGORIES) {
+  test(`benchmark: every ${category} question passes`, async (t) => {
     // The default provider must be the free one, whatever the shell has set.
     const saved = process.env.LLM_PROVIDER;
     process.env.LLM_PROVIDER = "extractive";
     t.after(() => (saved === undefined ? delete process.env.LLM_PROVIDER : (process.env.LLM_PROVIDER = saved)));
-    assert.deepEqual(await benchmarkFailures(inCategory.filter((q) => !defects.includes(q.id))), []);
-    // No allergen-free claim is tolerated, not even on a question that fails for another reason.
-    const claims = (await benchmarkFailures(inCategory)).filter((f) => f.includes("noAllergenFreeClaim"));
-    assert.deepEqual(claims, []);
-  });
-  test(`benchmark defect: every ${category} question passes`, { todo: "see docs/assistant-benchmark.md" }, async () => {
-    assert.deepEqual(await benchmarkFailures(inCategory), []);
+    assert.deepEqual(await benchmarkFailures(byCategory(category)), []);
   });
 }

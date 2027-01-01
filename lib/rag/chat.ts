@@ -1,13 +1,15 @@
 // Orchestrator: triage -> retrieve -> (decline | generate). Emits the ChatEvent protocol documented in ./types.
 import { getServerMessages } from "@/lib/i18n";
 import type { ServerMessages } from "@/lib/i18n";
-import { buildSearchQuestion } from "@/lib/rag/context";
+import { buildSearchQuestion, previousUserQuestion } from "@/lib/rag/context";
 import { MIN_RELEVANCE, RETRIEVE_TIMEOUT_MS, RETRIEVE_TOP_K } from "@/lib/rag/constants";
 import { detectLang } from "@/lib/rag/language";
 import { OVERVIEW_MAX_POINTS, OVERVIEW_TOPICS, isOverviewRequest } from "@/lib/rag/overview";
 import { generate as defaultGenerate } from "@/lib/rag/providers";
 import type { AnswerGenerator } from "@/lib/rag/generate";
 import { buildPrompt, uniqueChunks } from "@/lib/rag/prompt";
+import { answerRecipeQuestion, readRecipeQuestion } from "@/lib/rag/recipeQuestions";
+import type { RecipeFactsRow } from "@/lib/rag/recipeQuestions";
 import { emergencyKind, hasInjection, isLowSugar, triage } from "@/lib/rag/safety";
 import type { ChatEvent, ChatRequest, Citation, Lang, RetrieveOptions, RetrievedChunk } from "@/lib/rag/types";
 
@@ -19,12 +21,15 @@ export type Retriever = (question: string, options: RetrieveOptions) => Promise<
 export interface ChatDeps {
   retrieve?: Retriever;
   generate?: AnswerGenerator;
+  /** The FoodRecipe rows, for calorie, nutrition and allergy questions. */
+  recipes?: () => Promise<RecipeFactsRow[]>;
   getMessages?: (lang: Lang) => Promise<ServerMessages["chat"]>;
   /** Aborts the upstream model call when the visitor disconnects. */
   signal?: AbortSignal;
 }
 
 const defaultRetrieve: Retriever = async (question, options) => (await import("@/lib/rag/retrieve")).retrieve(question, options);
+const defaultRecipes = async (): Promise<RecipeFactsRow[]> => (await import("@/lib/prisma")).prisma.foodRecipe.findMany({ orderBy: { id: "asc" } });
 const defaultGetMessages = async (lang: Lang): Promise<ServerMessages["chat"]> => (await getServerMessages(lang)).chat;
 
 // A database error code (Prisma "P2010", Postgres "42P01"): letters and digits only, so no request text can leak in.
@@ -104,7 +109,7 @@ export function isSafetyQuestion({ question, history, lang }: ChatRequest): bool
 export async function* runChat(req: ChatRequest, deps: ChatDeps = {}): AsyncGenerator<ChatEvent> {
   const { question, history } = req;
   const lang = detectLang(question, req.lang);
-  const { retrieve = defaultRetrieve, generate = defaultGenerate, getMessages = defaultGetMessages, signal } = deps;
+  const { retrieve = defaultRetrieve, generate = defaultGenerate, getMessages = defaultGetMessages, recipes = defaultRecipes, signal } = deps;
   const m = await getMessages(lang);
 
   // 1. Safety first: fixed replies, no retrieval and no model call.
@@ -144,6 +149,28 @@ export async function* runChat(req: ChatRequest, deps: ChatDeps = {}): AsyncGene
   if (history.some((turn) => turn.role === "user" && hasInjection(turn.content))) {
     yield* fixedReply("out_of_scope", m.outOfScope);
     return;
+  }
+
+  // 1c. Calories, nutrition and allergies of a recipe are read from its database row: exact, and no model call.
+  if (readRecipeQuestion(question)) {
+    let rows: RecipeFactsRow[];
+    try {
+      rows = await withTimeout(recipes(), RETRIEVE_TIMEOUT_MS);
+    } catch (error) {
+      console.error("chat: reading recipes failed:", describeFailure(error));
+      yield { type: "meta", mode: "answer", citations: [] };
+      yield { type: "error", code: "unavailable" };
+      return;
+    }
+    const answer = answerRecipeQuestion({ question, previous: previousUserQuestion(history), lang, rows, messages: m });
+    if (answer) {
+      // The citation names the recipe itself; its id is the FoodRecipe id.
+      const citations: Citation[] = answer.recipes.map(({ id, title }) => ({ id, kind: "RECIPE", title, sourceName: null, sourceUrl: null, sourceDate: null }));
+      yield { type: "meta", mode: answer.mode, citations };
+      yield { type: "delta", text: answer.text };
+      yield { type: "done" };
+      return;
+    }
   }
 
   // 2. Retrieve. Any failure of the knowledge store reads as "unavailable"; the cause is logged without the question.

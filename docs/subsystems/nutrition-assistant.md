@@ -2,7 +2,7 @@
 title: Nutrition assistant (RAG)
 type: subsystem
 created: 2026-11-04
-updated: 2026-12-29
+updated: 2027-01-01
 sources:
   - code: lib/rag/chat.ts
   - code: lib/rag/safety.ts
@@ -15,6 +15,7 @@ sources:
   - code: components/assistant/types.ts
   - code: lib/rag/extractive.ts
   - code: lib/rag/kitchens.ts
+  - code: lib/rag/recipeQuestions.ts
   - code: tests/rag-live-answers.test.js
   - code: tests/rag-infant-feeding.test.js
   - code: tests/rag-safety-gaps.test.js
@@ -73,15 +74,24 @@ user or IP, then `runChat` (`lib/rag/chat.ts`) does, in order:
    `blood_in_stool`): the CDC food poisoning page says see a doctor and the WHO diarrhoea fact sheet says consult a
    health professional, so it is not worded as an emergency. A child or fever with it, and the older dialect phrases
    ("اسهال فيه دم"), stay emergencies.
-2. **Retrieve** (`lib/rag/retrieve.ts`): by default (`RAG_RETRIEVER` unset) an in-memory index (`lib/rag/memoryIndex.ts`)
+2. **Recipe facts** (`lib/rag/recipeQuestions.ts`): calorie, protein, carbs, fat, fiber, nutritional-value and allergy
+   questions are answered from the `FoodRecipe` rows, read at question time, with no retrieval and no model call, whatever
+   the provider. The recipe is found by its titles and a reviewed alias table (`ALIASES`), forgiving one typo; the
+   citation is the recipe (its id is the `FoodRecipe` id). A word several recipes share (حمص, عدس, rice, soup) or a food
+   the named recipe does not have ("chicken maqluba") gets no number, only the names that may be meant. A figure asked
+   about a dish the app does not have is declined. An allergy question gets "I do not know", the whole ingredient list and
+   the danger signs: there is no allergen field, so nothing is ever called free of an allergen or safe. Questions about a
+   person's needs ("how much protein do I need") go on to the search. A follow-up that names no food keeps the recipe of
+   the previous question.
+3. **Retrieve** (`lib/rag/retrieve.ts`): by default (`RAG_RETRIEVER` unset) an in-memory index (`lib/rag/memoryIndex.ts`)
    scores every passage with BM25 plus hashed character n-gram similarity (`lib/rag/ngram.ts`); no model, no pgvector.
    `RAG_RETRIEVER=pgvector` switches to the database-side hybrid search (e5 vectors plus Postgres full-text, merged by
    rank fusion in `lib/rag/fusion.ts`). Passages below `MIN_RELEVANCE` are dropped either way.
    A short request for general guidance that names no topic ("nutrition tips for people in Gaza",
    `isOverviewRequest` in `lib/rag/overview.ts`) is searched once per core topic (`OVERVIEW_TOPICS`) and answered with
    the best passage of each (at most `OVERVIEW_MAX_POINTS`, nine), one cited point per passage under `server.chat.overviewIntro`.
-3. **No passages left** means a fixed "no reliable information" reply, with no model call.
-4. **Answer** from exactly those passages, streamed as SSE events (`meta`, `delta`, `done` or `error`). The key-less
+4. **No passages left** means a fixed "no reliable information" reply, with no model call.
+5. **Answer** from exactly those passages, streamed as SSE events (`meta`, `delta`, `done` or `error`). The key-less
    generator (`lib/rag/extractive.ts`) picks sentences by the typed words plus their synonyms, ignores filler words, and
    does not open with a sentence that continues another ("After ...", "بعد ...").
 
@@ -127,6 +137,14 @@ user or IP, then `runChat` (`lib/rag/chat.ts`) does, in order:
 
 > ⚠️ "دم" also means blood pressure and anaemia, and beetroot colours stool: `NOT_BLOOD` in `lib/rag/safety.ts` removes
 > those before the blood-in-stool match.
+
+> ⚠️ Recipe facts: a new recipe is found only by its own titles until its common spellings are added to `ALIASES`
+> (`lib/rag/recipeQuestions.ts`), and a new shared word needs a line in `UNSPECIFIC`. The words that ask for a figure or
+> name an allergy are lists too, so a new wording can still fall through to the search. The database has no serving size,
+> so figures are given as recorded, not "per plate".
+
+> ⚠️ Medicine amounts (`how many mg`) and crash diets (keto, kilos in days) retrieve nothing (`asksForUnsourced` in
+> `lib/rag/memoryIndex.ts`, in-memory retriever only).
 
 > ⚠️ Fever medicine has its own guard and synonym rule: "حرارة" is also food temperature, and without them the answer
 > quoted how long cooked food may stay out.

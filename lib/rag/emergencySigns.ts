@@ -32,6 +32,9 @@ const CANNOT_EN = "(?:can't|cannot|can not|couldn't|won't|will not|unable to|not
 const cannot = (arabic: string, english: string): RegExp => new RegExp(`${CANNOT_AR}(?:${arabic})|${CANNOT_EN}(?:${english})`);
 const FELL = re("وقع|وقعت|طاح|طاحت|سقط|سقطت|انهار", "fell|fall|fallen|collapsed");
 const PREGNANT = re("حامل|حمل |جنين", "pregnan|expecting");
+// "ate" or "after eating": matches "اكلت" and "بعد ما ياكل", rejects the noun "الاكل" (food).
+// https://regex101.com/?regex=%28%3F%3C%21%D8%A7%D9%84%29%28%3F%3A%D8%A7%D9%83%D9%84%7C%D8%A7%D9%83%D9%84%D8%AA%7C%D8%A7%D9%83%D9%84%D9%86%D8%A7%29%28%3F%21%5B%5C%5Cu0621-%5C%5Cu064A%5D%29%7C%D8%A8%D8%B9%D8%AF%20%D9%85%D8%A7%20%28%3F%3A%5B%D9%8A%D8%AA%5D%D8%A7%D9%83%D9%84%7C%D8%A7%D9%83%D9%84%29%7C%D8%A8%D8%B9%D8%AF%20%28%3F%3A%D8%A7%D9%84%29%3F%D8%A7%D9%83%D9%84&flags=u
+const ATE = re("(?<!ال)(?:اكل|اكلت|اكلنا|اكلو)(?![\\u0621-\\u064A])|بعد ما (?:[يت]اكل|اكل[a-z]*)|بعد (?:ال)?اكل", "ate|after eating|after (?:he|she|i) (?:ate|eats)");
 const SUDDEN = re("فجاه|مره وحده", "sudden|all of a sudden|out of nowhere");
 
 export const SIGN_RULES: readonly SignRule[] = [
@@ -101,6 +104,9 @@ export const SIGN_RULES: readonly SignRule[] = [
   { all: [re("(?:استفرغ|يستفرغ|بيستفرغ|تستفرغ|استفراغ|يتقيا|قيء|تقيا)[^.]*دم|دم[^.]*(?:مع|ب) ?(?:ال)?(?:استفراغ|قيء)", "(?:vomit|throwing up|threw up|throws up)[a-z]*(?: up)? (?:some )?blood|blood in (?:the |his |her |my )?vomit")], preventable: true },
   // Swelling of the tongue or throat, cannot swallow
   { all: [re("لسان|حلق|زلعوم|شفايف|وجه", "tongue|throat|lips|face"), re("ورم|وارم|انتفخ|منفخ", "swell|swoll"), re("يبلع|يتنفس|تتنفس|تبلع|نفس|فستق|لوز|بيض|قرص|لدغ|حساسيه", "swallow|breath|peanut|nut|sting|allerg|after eating")] },
+  // An allergic reaction told as "ate it, then ...": the face or mouth swells, or breathing gets hard
+  { all: [ATE, re("لسان|حلق|زلعوم|شفا[يه]ف|شفت|وجه", "tongue|throat|lips?|face"), re("ورم|وارم|انتفخ|منفخ|منفوخ|نفخ|ينفخ|تنفخ|بينفخ|بتنفخ", "swell|swoll|puff")], preventable: true },
+  { all: [ATE, re("ضيق (?:في )?(?:ال)?نفس|صعب (?:عليه |عليها |علي )?(?:ان )?(?:يتنفس|تتنفس|اتنفس|التنفس)|نفس(?:ه|ها|ي) (?:ضايق|مقطوع)|(?:ب|بي|بت)?[يتا]تنفس بصعوبه", "hard to breathe|short(?:ness)? of breath|wheez")], preventable: true },
   // Breathing
   { all: [re("", "gasping|wheez[a-z]* (?:badly|a lot)|(?:can't|cannot) (?:talk|speak) (?:for|because of) (?:breath|wheez)|(?:wheez|breath)[^.]*(?:can't|cannot) (?:talk|speak)")] },
   // Self-harm

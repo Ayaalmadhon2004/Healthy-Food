@@ -93,8 +93,11 @@ No network, database, embedding model or Anthropic call is made. The embedding m
 - the real `triage` from `lib/rag/safety.ts` over every question;
 - Arabic normalisation, query term extraction, `buildTsQuery` injection safety;
 - retrieval ranking with the real pure functions of `lib/rag/fusion.ts` (RRF, cosine and lexical score mapping, language bonus, de-duplication) on a 12-chunk in-memory corpus, including "gibberish retrieves nothing";
-- the allergy and numeric questions through the real `runChat` over the seeded recipes and curated documents (no database).
-  Questions that fail today are listed in `KNOWN_BENCHMARK_DEFECTS` and covered by `todo` tests.
+- the allergy, numeric, trap and medication questions through the real `runChat` over the seeded recipes and curated
+  documents (no database); every one of them must pass.
+
+`tests/rag-recipe-questions.test.js` asks for figures and ingredients in wordings the benchmark does not use: dialect and
+typos, ambiguous and unknown dishes, follow-ups, reactions after eating, and a very long ingredient list.
 
 `tests/rag-contracts.test.js`
 - `chatRequestSchema`: empty, whitespace, over `MAX_QUESTION_CHARS`, bad `lang`, too much history, wrong types;

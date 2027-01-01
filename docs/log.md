@@ -76,3 +76,10 @@ Append-only. Newest entries at the bottom.
 - Kitchen saves now update their chunks, and a nightly cron (`vercel.json`) reconciles all chunks with the database.
 - Updated [[knowledge-base]], [[nutrition-assistant]], [[environment-variables]] and [[local-setup-and-deploy]].
 - Not verified on Vercel: the schedule itself and the embedding model inside a function.
+
+## [2027-01-01] grow | recipe facts and allergy answers
+
+- Calorie, nutrition and allergy questions are answered from the recipe rows (`lib/rag/recipeQuestions.ts`); medicine
+  amounts and crash diets are declined; a face or mouth swelling or hard breathing "after eating" is an emergency.
+- Updated [[nutrition-assistant]], [[assistant-evaluation]] and [[assistant-benchmark]]. The first two pages were not
+  re-checked in full, so their `verified_at` is unchanged.
